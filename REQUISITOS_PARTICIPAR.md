@@ -137,3 +137,9 @@ Devolución del vale vista. 12° de lunes a jueves de 9.00 a 11.00 desde el día
 ## Cómo volver a medir
 
 En el shell de Claude, sobre una copia de la base fuera de la carpeta. python3 -m pruebas.medir_requisitos RUTA_COPIA --guardar --frases. Conviene repetirlo cuando la base tenga muchas ediciones nuevas, porque la advertencia de patrón roto usa la tabla guardada y no se actualiza sola.
+
+## Cambios del 26 de Noviembre de 2026
+
+Diego pidió mostrar la firma electrónica con que se firma el acta si uno se adjudica (requisito FIRMA ELECTRÓNICA), porque hay que tenerla lista antes del remate. Es una excepción a dejar lo de después de adjudicar para el futuro. Se leen 73 causas en 14 tribunales, con el medio exacto del aviso.
+Cédula, contacto, formulario, persona jurídica y compra para otro ya no se pierden cuando la misma oración habla después del pago del saldo (C-10209-2025 del 9° Civil). Y "datos de contacto" se lee como dejar contacto.
+La tabla de patrones se midió de nuevo el 26 de Noviembre con 831 causas (ediciones del 21 de Octubre al 26 de Noviembre). La tabla de más arriba es la del 13 de Noviembre y queda como registro. Lo vigente está en db\requisitos_patron.json. Patrones fuertes al 26 de Noviembre. 2° cédula, contacto y link por correo. 3° correo, Oficina Judicial Virtual, contacto y link por correo. 4° correo, cédula, contacto y link por correo. 5° Oficina Judicial Virtual, contacto y link. 6° Oficina Judicial Virtual. 7° Clave Única, cédula y contacto. 9° cédula y link. 11° cédula. 12° Oficina Judicial Virtual y link. 13° correo. 15° correo y contacto. 16° contacto y formulario. 18° contacto. 19° Oficina Judicial Virtual y link. 20° link. 21° cédula y contacto. 22° contacto, formulario y link. 23° cédula y contacto. 26° formulario. 27° Clave Única, formulario y link. 28° contacto. 29° correo, Oficina Judicial Virtual, cédula, contacto y link. 30° cédula y contacto.

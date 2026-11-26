@@ -1,110 +1,121 @@
 {
- "medido_el": "13 de Noviembre de 2026",
+ "medido_el": "26 de Noviembre de 2026",
  "ediciones": [
   "2026-10-21",
-  "2026-11-12"
+  "2026-11-26"
  ],
- "causas": 574,
+ "causas": 831,
  "cuenta_por": "causa, con su aviso más nuevo",
  "tribunales": {
   "1° Juzgado Civil de Santiago": {
-   "causas": 21,
+   "causas": 36,
    "requisitos": {
     "clave": 1,
-    "cedula": 12,
-    "contacto": 12,
-    "formulario": 11
+    "cedula": 17,
+    "contacto": 18,
+    "formulario": 20
    }
   },
   "2° Juzgado Civil de Santiago": {
-   "causas": 15,
+   "causas": 25,
    "requisitos": {
-    "cedula": 13,
-    "contacto": 13,
+    "clave": 1,
+    "firma_acta": 1,
+    "cedula": 23,
+    "contacto": 23,
     "tercero": 1,
-    "link_por_correo": 12
+    "link_por_correo": 22,
+    "equipo": 2
    }
   },
   "3° Juzgado Civil de Santiago": {
-   "causas": 25,
+   "causas": 37,
    "requisitos": {
-    "correo": 23,
-    "ojv": 23,
-    "cedula": 1,
-    "contacto": 25,
-    "formulario": 1,
-    "link_por_correo": 24,
+    "correo": 32,
+    "ojv": 32,
+    "clave": 1,
+    "firma_acta": 1,
+    "cedula": 3,
+    "contacto": 37,
+    "formulario": 2,
+    "persona_juridica": 1,
+    "link": 1,
+    "link_por_correo": 33,
     "equipo": 1,
     "ayuda": 1
    }
   },
   "4° Juzgado Civil de Santiago": {
-   "causas": 15,
+   "causas": 26,
    "requisitos": {
-    "correo": 15,
-    "cedula": 15,
-    "contacto": 13,
-    "link_por_correo": 15,
-    "equipo": 13
+    "correo": 24,
+    "firma_acta": 6,
+    "cedula": 26,
+    "contacto": 26,
+    "link_por_correo": 26,
+    "equipo": 21
    }
   },
   "5° Juzgado Civil de Santiago": {
-   "causas": 15,
+   "causas": 20,
    "requisitos": {
-    "ojv": 14,
-    "clave": 2,
+    "ojv": 19,
+    "clave": 3,
     "cedula": 1,
-    "contacto": 14,
+    "contacto": 18,
     "persona_juridica": 1,
-    "link": 14,
-    "equipo": 2,
-    "ayuda": 8
+    "link": 19,
+    "equipo": 3,
+    "ayuda": 12
    }
   },
   "6° Juzgado Civil de Santiago": {
-   "causas": 20,
+   "causas": 27,
    "requisitos": {
-    "ojv": 17,
-    "clave": 14,
+    "correo": 1,
+    "ojv": 23,
+    "clave": 17,
     "cedula": 1,
-    "contacto": 15,
-    "link_por_correo": 15,
+    "contacto": 20,
+    "link_por_correo": 20,
     "equipo": 1
    }
   },
   "7° Juzgado Civil de Santiago": {
-   "causas": 39,
+   "causas": 58,
    "requisitos": {
-    "clave": 37,
-    "cedula": 38,
-    "contacto": 34,
-    "link": 29,
-    "equipo": 1
+    "clave": 53,
+    "firma_acta": 11,
+    "cedula": 57,
+    "contacto": 54,
+    "link": 46,
+    "equipo": 3
    }
   },
   "8° Juzgado Civil de Santiago": {
-   "causas": 16,
+   "causas": 26,
    "requisitos": {
-    "ayuda": 6
+    "ayuda": 9
    }
   },
   "9° Juzgado Civil de Santiago": {
-   "causas": 27,
+   "causas": 48,
    "requisitos": {
     "correo": 1,
     "ojv": 1,
-    "clave": 1,
-    "cedula": 24,
-    "contacto": 8,
-    "persona_juridica": 24,
-    "link": 27,
+    "clave": 4,
+    "firma_acta": 11,
+    "cedula": 47,
+    "contacto": 15,
+    "persona_juridica": 44,
+    "link": 48,
     "link_por_correo": 1,
-    "minutos": 11,
-    "equipo": 14
+    "minutos": 18,
+    "equipo": 21
    }
   },
   "10° Juzgado Civil de Santiago": {
-   "causas": 12,
+   "causas": 22,
    "requisitos": {
     "cedula": 1,
     "contacto": 1,
@@ -112,162 +123,176 @@
    }
   },
   "11° Juzgado Civil de Santiago": {
-   "causas": 16,
+   "causas": 19,
    "requisitos": {
-    "cedula": 16,
-    "persona_juridica": 1
+    "cedula": 18,
+    "persona_juridica": 1,
+    "tercero": 1
    }
   },
   "12° Juzgado Civil de Santiago": {
-   "causas": 23,
+   "causas": 32,
    "requisitos": {
-    "ojv": 22,
-    "clave": 19,
-    "persona_juridica": 5,
-    "link": 21,
-    "equipo": 18
+    "correo": 1,
+    "ojv": 28,
+    "clave": 25,
+    "firma_acta": 4,
+    "persona_juridica": 6,
+    "link": 29,
+    "link_por_correo": 1,
+    "equipo": 24
    }
   },
   "13° Juzgado Civil de Santiago": {
-   "causas": 20,
+   "causas": 26,
    "requisitos": {
-    "correo": 19,
-    "ojv": 13,
+    "correo": 25,
+    "ojv": 19,
     "clave": 1,
-    "contacto": 13,
-    "link_por_correo": 10,
-    "equipo": 8
+    "contacto": 19,
+    "link_por_correo": 15,
+    "equipo": 13
    }
   },
   "14° Juzgado Civil de Santiago": {
-   "causas": 12,
+   "causas": 17,
    "requisitos": {}
   },
   "15° Juzgado Civil de Santiago": {
-   "causas": 16,
+   "causas": 25,
    "requisitos": {
-    "correo": 14,
-    "clave": 3,
-    "contacto": 13,
+    "correo": 22,
+    "clave": 4,
+    "firma_acta": 1,
+    "contacto": 21,
     "link": 1,
-    "equipo": 1
+    "equipo": 5
    }
   },
   "16° Juzgado Civil de Santiago": {
-   "causas": 19,
+   "causas": 27,
    "requisitos": {
     "clave": 2,
-    "contacto": 17,
-    "formulario": 17,
-    "link_por_correo": 7,
-    "minutos": 3,
-    "equipo": 18,
-    "ayuda": 17
+    "firma_acta": 1,
+    "contacto": 25,
+    "formulario": 25,
+    "link_por_correo": 12,
+    "minutos": 6,
+    "equipo": 26,
+    "ayuda": 25
    }
   },
   "17° Juzgado Civil de Santiago": {
-   "causas": 24,
+   "causas": 37,
    "requisitos": {
-    "correo": 6,
-    "clave": 4,
-    "cedula": 2,
-    "contacto": 6,
-    "persona_juridica": 2,
-    "tercero": 14
+    "correo": 9,
+    "clave": 7,
+    "cedula": 3,
+    "contacto": 9,
+    "persona_juridica": 3,
+    "tercero": 23
    }
   },
   "18° Juzgado Civil de Santiago": {
-   "causas": 35,
+   "causas": 42,
    "requisitos": {
     "correo": 3,
     "clave": 2,
-    "contacto": 35,
-    "persona_juridica": 13,
-    "tercero": 13,
-    "link_en_causa": 12,
-    "equipo": 19
+    "firma_acta": 18,
+    "contacto": 42,
+    "persona_juridica": 17,
+    "tercero": 17,
+    "link_en_causa": 16,
+    "equipo": 24
    }
   },
   "19° Juzgado Civil de Santiago": {
-   "causas": 18,
+   "causas": 28,
    "requisitos": {
-    "ojv": 15,
-    "clave": 4,
-    "cedula": 15,
-    "contacto": 8,
-    "formulario": 8,
-    "link": 17,
+    "ojv": 25,
+    "clave": 5,
+    "cedula": 22,
+    "contacto": 14,
+    "formulario": 14,
+    "link": 27,
     "minutos": 1,
-    "camara": 7,
-    "equipo": 5,
-    "ayuda": 3
+    "camara": 10,
+    "equipo": 7,
+    "ayuda": 5
    }
   },
   "20° Juzgado Civil de Santiago": {
-   "causas": 20,
+   "causas": 26,
    "requisitos": {
     "correo": 1,
     "clave": 2,
     "cedula": 1,
     "persona_juridica": 1,
-    "link": 20,
+    "link": 26,
     "link_en_causa": 5,
-    "equipo": 12
+    "equipo": 14
    }
   },
   "21° Juzgado Civil de Santiago": {
-   "causas": 20,
+   "causas": 23,
    "requisitos": {
-    "cedula": 17,
-    "contacto": 17,
-    "persona_juridica": 17
+    "cedula": 21,
+    "contacto": 21,
+    "persona_juridica": 21
    }
   },
   "22° Juzgado Civil de Santiago": {
-   "causas": 16,
+   "causas": 30,
    "requisitos": {
-    "correo": 4,
-    "clave": 4,
+    "correo": 7,
+    "ojv": 1,
+    "clave": 13,
+    "firma_acta": 5,
     "cedula": 1,
-    "contacto": 15,
-    "formulario": 14,
-    "link": 16,
+    "contacto": 26,
+    "formulario": 24,
+    "link": 28,
+    "link_por_correo": 1,
     "link_en_causa": 1,
-    "equipo": 8
+    "equipo": 17
    }
   },
   "23° Juzgado Civil de Santiago": {
-   "causas": 13,
+   "causas": 17,
    "requisitos": {
-    "clave": 7,
-    "cedula": 11,
-    "contacto": 12,
-    "link_por_correo": 8,
-    "camara": 1,
-    "equipo": 6
+    "clave": 8,
+    "cedula": 15,
+    "contacto": 17,
+    "link_por_correo": 11,
+    "camara": 2,
+    "equipo": 7
    }
   },
   "24° Juzgado Civil de Santiago": {
-   "causas": 10,
+   "causas": 14,
    "requisitos": {
-    "cedula": 7,
+    "cedula": 9,
     "contacto": 1
    }
   },
   "25° Juzgado Civil de Santiago": {
-   "causas": 1,
+   "causas": 4,
    "requisitos": {
-    "ojv": 1,
-    "clave": 1,
-    "contacto": 1
+    "correo": 1,
+    "ojv": 3,
+    "clave": 2,
+    "contacto": 4,
+    "link_por_correo": 1,
+    "equipo": 3
    }
   },
   "26° Juzgado Civil de Santiago": {
-   "causas": 6,
+   "causas": 13,
    "requisitos": {
-    "cedula": 1,
-    "formulario": 6,
-    "tercero": 6
+    "correo": 1,
+    "cedula": 3,
+    "formulario": 12,
+    "tercero": 12
    }
   },
   "27° Juzgado Civil de Santiago": {
@@ -275,43 +300,47 @@
    "requisitos": {
     "ojv": 1,
     "clave": 17,
+    "firma_acta": 7,
     "formulario": 18,
     "link": 19,
     "equipo": 1
    }
   },
   "28° Juzgado Civil de Santiago": {
-   "causas": 41,
+   "causas": 53,
    "requisitos": {
-    "correo": 4,
-    "clave": 29,
-    "contacto": 36,
+    "correo": 5,
+    "clave": 38,
+    "firma_acta": 4,
+    "contacto": 46,
     "tercero": 4,
-    "link_por_correo": 16,
-    "camara": 6,
-    "equipo": 23
+    "link_por_correo": 19,
+    "camara": 8,
+    "equipo": 29
    }
   },
   "29° Juzgado Civil de Santiago": {
-   "causas": 25,
+   "causas": 30,
    "requisitos": {
-    "correo": 23,
-    "ojv": 24,
-    "clave": 17,
-    "cedula": 21,
-    "contacto": 21,
-    "link": 24,
-    "equipo": 14
+    "correo": 28,
+    "ojv": 29,
+    "clave": 21,
+    "firma_acta": 1,
+    "cedula": 26,
+    "contacto": 26,
+    "link": 29,
+    "equipo": 18
    }
   },
   "30° Juzgado Civil de Santiago": {
-   "causas": 15,
+   "causas": 24,
    "requisitos": {
-    "clave": 13,
-    "cedula": 15,
-    "contacto": 15,
-    "link_por_correo": 11,
-    "equipo": 4
+    "clave": 19,
+    "firma_acta": 2,
+    "cedula": 24,
+    "contacto": 24,
+    "link_por_correo": 16,
+    "equipo": 7
    }
   }
  }

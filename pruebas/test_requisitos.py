@@ -106,14 +106,19 @@ revisar("con plazo propio no se agrega el cuándo, y un requisito que no va con 
 revisar("clave. tener activa la Clave Única o firma electrónica avanzada es requisito",
         uno("Para participar en la subasta realizada por videoconferencia, todo postor deberá tener activa su clave única del estado o firma electrónica avanzada, para la eventual suscripción de la pertinente acta de remate.", "clave")["detalle"] == "Clave Única o firma electrónica avanzada")
 revisar("clave. Los postores deberán contar con clave única", claves("Los postores deberán contar con clave única.") == ["clave"])
-revisar("clave. la firma del juez y la del adjudicatario después del remate no son requisitos para participar",
-        claves("El juez y el ministro de fe del tribunal firmarán el acta de remate con su firma electrónica avanzada, dejando constancia en la misma, del hecho de haberse firmado por el adjudicatario a través de su clave única. El acta de remate deberá ser suscrita por el adjudicatario inmediatamente después de realizada la subasta, mediante firma electrónica avanzada o clave única.") == [])
+# CORRECCIÓN del 26 de Noviembre (Diego, C-10209-2025). Hasta el 13 de Noviembre esta prueba exigía que la firma del adjudicatario NO
+# se mostrara (lo de después de adjudicar quedaba para el futuro). Diego pidió mostrarla, porque hay que tenerla lista antes del remate.
+# La firma del juez y del ministro de fe sigue sin contar.
+revisar("firma. la del juez no cuenta y la del adjudicatario sí, con su medio exacto",
+        [r["detalle"] for r in R.leer("El juez y el ministro de fe del tribunal firmarán el acta de remate con su firma electrónica avanzada, dejando constancia en la misma, del hecho de haberse firmado por el adjudicatario a través de su clave única. El acta de remate deberá ser suscrita por el adjudicatario inmediatamente después de realizada la subasta, mediante firma electrónica avanzada o clave única.")] == ["Si te adjudicas, firmas el acta con Clave Única. Tenla lista antes del remate", "Si te adjudicas, firmas el acta con firma electrónica avanzada o Clave Única. Tenla lista antes del remate"])
 revisar("clave. los exceptuados de firmar en persona no son un requisito",
         claves("El acta de remate deberá firmarse personalmente el mismo día de la subasta, solo quedan exceptuados de dicha exigencia aquellos participantes que cuenten con firma electrónica avanzada.") == [])
 revisar("deudores de alimentos no se lee (irrelevante, decisión de Diego)",
         claves("De conformidad a lo establecido en el artículo 29 de Ley 21.389, no se admitirá la participación como postores de personas que cuenten con inscripción vigente en calidad de deudores en el Registro Nacional de Deudores de Alimentos.") == [])
-revisar("lo de después de adjudicar no se lee (queda para el futuro)",
-        claves("El acta de remate se enviará el mismo día en que se realizó la subasta al correo electrónico del adjudicatario, quien deberá firmarla inmediatamente con firma electrónica avanzada remitiéndola antes de las 15:00 horas al correo electrónico jcsantiago18@pjud.cl o presencialmente en secretaria del Tribunal a más tardar el día siguiente.") == [])
+# CORRECCIÓN del 26 de Noviembre (Diego). Antes esta prueba exigía no leer nada de esta frase. Ahora se lee la firma electrónica
+# avanzada del adjudicatario, y nada más (ni el correo del acta ni el plazo de las 15:00, que siguen para el futuro).
+revisar("después de adjudicar. solo se lee la firma electrónica avanzada del adjudicatario",
+        [(r["clave"], r["detalle"], r["correo"]) for r in R.leer("El acta de remate se enviará el mismo día en que se realizó la subasta al correo electrónico del adjudicatario, quien deberá firmarla inmediatamente con firma electrónica avanzada remitiéndola antes de las 15:00 horas al correo electrónico jcsantiago18@pjud.cl o presencialmente en secretaria del Tribunal a más tardar el día siguiente.")] == [("firma_acta", "Si te adjudicas, firmas el acta con firma electrónica avanzada. Tenla lista antes del remate", None)])
 revisar("la devolución del vale vista no se lee",
         claves("La garantía para aquellos postores que no se adjudiquen el bien subastado será devuelta sólo al tomador, a partir del día siguiente a la subasta, exhibiendo cédula de identidad y mandato/personería vigentes.") == [])
 
@@ -163,6 +168,23 @@ revisar("un correo que no es del Poder Judicial no se toma", R.correos("por Edua
 revisar("12° Civil. Mis Remates con Clave Única", [r["clave"] for r in R.leer("Una vez que el postor ha sido aceptado por el tribunal en el sistema computacional, circunstancia que podrá verificar con su clave única del Estado, en el módulo ’Mis Remates’, deberá entregar el vale vista materialmente en el Tribunal, entre las 9:00 y las 13:00 horas del día anterior a la realización de la subasta.")] == ["ojv", "clave"])
 revisar("18° Civil. persona jurídica y compra para un tercero",
         claves("Cada postor que se adjudique para un tercero, deberá presentar ante el juez los documentos suficientes. En el caso de corresponder a una persona jurídica, deberá señalar los datos del representante legal de la misma (nombre completo y rut) y acompañar además copia de personería con firma electrónica verificable.") == ["persona_juridica", "tercero"])
+# 26 de Noviembre (Diego). C-10209-2025 del 9° Civil, frase tal como está en el aviso. Antes no salía la cédula porque la oración habla
+# después del pago del saldo, y salía la advertencia falsa de patrón roto. Ahora sale la cédula, los datos de contacto y la firma.
+T9 = ("Caución 10% del mínimo, en vale vista a la orden del tribunal, entregado el día anterior entre 11:00 y 12:00 horas, junto con copia de "
+      "cédula y datos de contacto, adjudicatario firma con firma electrónica avanzada, saldo pagadero dentro de 5 días.")
+revisar("9° Civil. cédula y datos de contacto aunque después venga el saldo, y firma electrónica avanzada del adjudicatario",
+        claves(T9) == ["firma_acta", "cedula", "contacto"] and uno(T9, "cedula")["plazo"] == "el día anterior entre 11:00 y 12:00 horas"
+        and uno(T9, "firma_acta")["detalle"].endswith("con firma electrónica avanzada. Tenla lista antes del remate"), R.leer(T9))
+revisar("9° Civil. sin advertencia de patrón roto de la cédula", not any("cédula" in a for a in R.para_ficha("9° Juzgado Civil de Santiago", T9, "zoom")["advertencias"]),
+        R.para_ficha("9° Juzgado Civil de Santiago", T9, "zoom")["advertencias"])
+revisar("lo de después de adjudicar que va ANTES del requisito sigue fuera (devolución exhibiendo cédula)",
+        claves("La garantía será devuelta al tomador a partir del día siguiente a la subasta, exhibiendo cédula de identidad y mandato vigentes.") == [])
+revisar("firma. FEA abreviada, firma del juez después de la del adjudicatario y firma a mano",
+        uno("El subastador deberá firmar el acta, la que le será remitida a su correo electrónico para su suscripción con FEA o clave única.", "firma_acta")["detalle"].startswith("Si te adjudicas, firmas el acta con firma electrónica avanzada o Clave Única")
+        and uno("El acta será suscrita con clave única del adjudicatario y con firma electrónica avanzada de la Juez y Secretaria del Tribunal.", "firma_acta")["detalle"].startswith("Si te adjudicas, firmas el acta con Clave Única.")
+        and uno("El acta de remate deberá ser suscrita por adjudicatario inmediatamente después de realizado, manualmente o mediante firma electrónica avanzada.", "firma_acta")["detalle"].startswith("Si te adjudicas, firmas el acta con firma a mano o firma electrónica avanzada"))
+revisar("firma. tener activa la Clave Única para participar sigue como CLAVE ÚNICA y no se repite como firma",
+        claves("Todo interesado en participar en la subasta como postor deberá tener activa su Clave Única del Estado, para la eventual suscripción del acta de remate por el adjudicatario.") == ["clave"])
 revisar("sin texto no hay requisitos y no se cae", R.leer(None) == [] and R.leer("") == [])
 
 # Advertencia de patrón roto. Solo con patrón fuerte (80% de las causas y al menos 10 causas), y nunca asume el requisito.
@@ -210,6 +232,9 @@ html = (RAIZ / "interfaz" / "agenda.html").read_text(encoding="utf-8")
 datos = (RAIZ / "interfaz" / "datos.py").read_text(encoding="utf-8")
 fh = html[html.index("function fichaHTML("):html.index("function irAFicha(")]
 rq = html[html.index("function requisitosHTML("):html.index("/* vista=true")]
+# 26 de Noviembre (Diego). La ficha que se abre desde el buscador o desde un día del calendario trae el botón Agregar al calendario.
+revisar("ficha. Revisar ficha trae Agregar al calendario arriba, solo en la vista y para remates del diario",
+        "${vista&&it.tipo==='diario'&&it.remate_id?`<button class=\"btn\" style=\"min-height:44px\" data-acc=\"agendar\" data-rid=\"${it.remate_id}\">Agregar al calendario</button>`:''}" in fh)
 # 13 de Noviembre (Diego, C-9156-2025). La frase de la regla del vale vista va pegada a Cómo llenar el vale vista y la caja de requisitos
 # después. Al revés la frase quedaba al final de la ficha, como si saliera de la nada.
 revisar("ficha. la caja Requisitos para participar va después de Cómo llenar el vale vista y de la frase del vale vista",

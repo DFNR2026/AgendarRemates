@@ -26,7 +26,7 @@ MIN_CAUSAS = 10        # y el tribunal tiene al menos 10 causas medidas
 # Solo estos requisitos generan advertencia de patrón roto. Los de equipo, minutos, cámara y ayuda son demasiado blandos.
 AVISAN = ("correo", "ojv", "clave", "cedula", "contacto", "formulario", "link", "link_por_correo")
 VIDEO = ("zoom", "en_linea", "mixta")
-TITULO = {"correo": "CORREO AL TRIBUNAL", "ojv": "OFICINA JUDICIAL VIRTUAL", "clave": "CLAVE ÚNICA", "cedula": "CÉDULA",
+TITULO = {"correo": "CORREO AL TRIBUNAL", "ojv": "OFICINA JUDICIAL VIRTUAL", "clave": "CLAVE ÚNICA", "firma_acta": "FIRMA ELECTRÓNICA", "cedula": "CÉDULA",
           "contacto": "DATOS DE CONTACTO", "formulario": "FORMULARIO", "persona_juridica": "PERSONA JURÍDICA",
           "tercero": "COMPRA PARA OTRO", "link": "CONEXIÓN", "link_por_correo": "LINK", "link_en_causa": "LINK",
           "minutos": "ENTRAR ANTES", "camara": "CÁMARA", "equipo": "EQUIPO", "ayuda": "CORREO DEL TRIBUNAL"}
@@ -76,10 +76,19 @@ _CU = r"(?:clave\s+[úu]nica|firma\s+(?:electr[óo]nica|digital)\s+avanzad\w*)"
 _CLAVE = re.compile(r"(?:\bten(?:er|ga|gan|dr[áa]n?)|\bcontar|\bcuenten?|\bmantener|\butilizar)\W+(?:\w+\W+){0,4}?" + _CU +
                     "|" + _CU + r"(?:\s+del\s+estado)?\s+activ|verificar\s+con\s+su\s+clave\s+[úu]nica", re.I)
 _CLAVE_NO = re.compile(r"exceptuad", re.I)
+# 26 de Noviembre (Diego, C-10209-2025 del 9° Civil, "adjudicatario firma con firma electrónica avanzada"). Con qué firma el acta quien se
+# adjudica. Es de después del remate, pero hay que tenerla lista ANTES (la firma electrónica avanzada no se saca en un día), así que Diego
+# pidió avisarlo. No cuenta la firma del juez, del ministro de fe ni de la secretaria, ni la excepción del 1° Civil ("quedan exceptuados
+# ... los que cuenten con firma electrónica avanzada"), que no es una exigencia.
+_FIRMA = re.compile(r"firma\s+(?:electr[óo]nica|digital)\s+avanzad\w*|\bFEA\b|clave\s+[úu]nica|firma\s+electr[óo]nica\s+simple", re.I)
+# "firma electrónica avanzada del Juez y Secretario" (3° y 15° Civil). La firma que sigue con "del juez" es del tribunal.
+_FIRMA_DE_OTRO = re.compile(r"\s*(?:de\s+la|del?)\s+(?:sr\.?\s+|sra\.?\s+|señora?\s+)?(?:juez|ministro|secretari|tribunal)", re.I)
+_FIRMA_QUIEN = re.compile(r"adjudicatari|subastador", re.I)
+_FIRMA_OTRO = re.compile(r"\bjuez|ministro\s+de\s+fe|secretari|\bs\.?\s?s\b", re.I)
 _CEDULA = re.compile(r"(?:foto)?copia[^.]{0,80}?(?:c[ée]dula|carn[ée]t?\b)|(?:c[ée]dula|carn[ée]t?)\b[^.]{0,50}?copia\s+simple|"
                      r"exhibir\s+(?:en\s+c[áa]mara\s+)?(?:su\s+|sus\s+respectivas\s+)?c[ée]dula|exhibici[óo]n\s+de\s+la\s+(?:correspondiente\s+)?c[ée]dula|"
                      r"c[ée]dula\s+de\s+identidad\s+vigente|su\s+c[ée]dula\s+de\s+identidad\s+vigente", re.I)
-_CONTACTO = re.compile(r"(?:correo|e-?mail)[^.]{0,140}?(?:tel[ée]f[oó]n|celular)|(?:tel[ée]f[oó]n|celular)[^.]{0,140}?(?:correo|e-?mail)|registrar\s+correo", re.I)
+_CONTACTO = re.compile(r"(?:correo|e-?mail)[^.]{0,140}?(?:tel[ée]f[oó]n|celular)|(?:tel[ée]f[oó]n|celular)[^.]{0,140}?(?:correo|e-?mail)|registrar\s+correo|datos\s+de\s+contacto", re.I)    # "datos de contacto" del 9° Civil (26 de Noviembre)
 _FORM = re.compile(r"formulario|acta\s+predeterminada|documento\s+anexo|datos\s+necesarios\s+para\s+su\s+individualizaci[óo]n", re.I)
 _PJ = re.compile(r"personer[íi]a|(?:copia|c[ée]dula|datos|rut)[^.]{0,80}representante\s+legal|representante\s+legal[^.]{0,60}(?:nombre|rut)|"
                  r"persona\s+jur[íi]dica[^.]{0,90}(?:exhibir|rut)|rut\s+de\s+la\s+sociedad", re.I)
@@ -250,29 +259,49 @@ def _leer(texto: str | None) -> tuple:
                    else "Sube el comprobante de la garantía por la Oficina Judicial Virtual" if re.search(r"comprobante|copia\s+legible", o, re.I)
                    else "Trámite previo por la Oficina Judicial Virtual")
             pon("ojv", o, m.start(), det, plazo=_plazo(o, m.start()))
-        if not _DESPUES_SUAVE.search(o) and not no_postor:
+        if not no_postor:
+            # 26 de Noviembre (Diego, C-10209-2025 del 9° Civil). Antes se descartaba la oración entera si hablaba del pago del saldo o de
+            # la devolución, y el 9° escribe todo en una oración, "junto con copia de cédula y datos de contacto, adjudicatario firma con
+            # firma electrónica avanzada, saldo pagadero dentro de 5 días". Ahora solo cuenta lo de después de adjudicar que viene ANTES del
+            # requisito ("será devuelta ... exhibiendo cédula" sigue fuera). Lo que viene después es otra orden de la misma oración.
+            def _antes(m):
+                return bool(_DESPUES_SUAVE.search(o, 0, m.start()))
             junto = "Junto con el vale vista" if _VV.search(o) else None
             # 13 de Noviembre (Diego, punto 1). Si la frase va junto con la entrega del vale vista y no trae su propia fecha, el momento es
             # esa entrega, cuya fecha está en la caja Entrega del vale vista. No se calcula ni se asume otra fecha.
             al_vv = AL_ENTREGAR if junto else None
             m = _CEDULA.search(o)
-            if m:
+            if m and not _antes(m):
                 det = ("Copia de la cédula" if re.search(r"copia", o, re.I) else "Muestra tu cédula" if re.match(r"exhib", m.group(0), re.I)
                        else "Lleva tu cédula vigente")
                 pon("cedula", o, m.start(), det, plazo=_plazo(o, m.start()) if junto else None, cuando=al_vv)
             m = _CONTACTO.search(o)
-            if m and not (ms and _AYUDA.search(o) and _AYUDA.search(o).start() < ms[0][0]):
+            if m and not _antes(m) and not (ms and _AYUDA.search(o) and _AYUDA.search(o).start() < ms[0][0]):
                 pon("contacto", o, m.start(), "Deja tu correo y tu teléfono", plazo=_plazo(o, m.start()) if junto else None, cuando=al_vv)
             m = _FORM.search(o)
-            if m:
+            if m and not _antes(m):
                 pon("formulario", o, m.start(), "Se llena al entregar el vale vista" if junto else "Formulario", plazo=_plazo(o, m.start()) if junto else None, cuando=al_vv)
             m = _PJ.search(o)
-            if m:
+            if m and not _antes(m):
                 pon("persona_juridica", o, m.start(), "Si participas como empresa")
             m = _TERCERO.search(o)
-            if m:
+            if m and not _antes(m):
                 pon("tercero", o, m.start(), "Si compras para otra persona, lleva sus datos")
         m = _CLAVE.search(o)
+        if not (m and not _CLAVE_NO.search(o)) and _FIRMA_QUIEN.search(o) and not _CLAVE_NO.search(o):
+            tipos, pos = [], None
+            for f in _FIRMA.finditer(o):
+                izq = o[max(0, f.start() - 90):f.start()]
+                if (_FIRMA_OTRO.search(izq) and not _FIRMA_QUIEN.search(izq)) or _FIRMA_DE_OTRO.match(o, f.end()):
+                    continue                                    # la firma del juez o del ministro de fe
+                tipos.append("fea" if re.match(r"firma\s+(?:electr[óo]nica|digital)\s+avanzad|FEA", f.group(0), re.I) else "cu")
+                pos = f.start() if pos is None else pos
+            if tipos:
+                medio = ("firma electrónica avanzada o Clave Única" if "fea" in tipos and "cu" in tipos
+                         else "firma electrónica avanzada" if "fea" in tipos else "Clave Única")
+                if re.search(r"\bmanualmente\b", o, re.I):            # 4° Civil, "manualmente o mediante firma electrónica avanzada"
+                    medio = "firma a mano o " + medio
+                pon("firma_acta", o, pos, f"Si te adjudicas, firmas el acta con {medio}. Tenla lista antes del remate")
         if m and not _CLAVE_NO.search(o):
             ambas = re.search(r"firma\s+(?:electr[óo]nica|digital)\s+avanzad", o, re.I) and re.search(r"clave\s+[úu]nica", o, re.I)
             solo_fea = not re.search(r"clave\s+[úu]nica", o, re.I)

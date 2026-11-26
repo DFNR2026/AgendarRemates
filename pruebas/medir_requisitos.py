@@ -21,6 +21,8 @@ def causas(ruta):
          "WHERE a.tribunal LIKE '%Juzgado Civil de Santiago' AND a.filtro_estado != 'descartado' ORDER BY e.fecha, a.id")
     ult = {}
     for trib, rol, anio, fecha, texto in con.execute(q):
+        if not re.match(r"\d+° Juzgado Civil de Santiago$", trib or ""):
+            continue          # 26 de Noviembre. 4 avisos con "Juzgado Civil de Santiago" sin número no son de ningún civil medible
         ult[(trib, rol, anio)] = (fecha, texto)          # queda el aviso más nuevo de cada causa
     con.close()
     por = collections.defaultdict(list)

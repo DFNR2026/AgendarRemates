@@ -36,9 +36,18 @@ M=[(R,'if ay and ay.start() < pos:','if ay:'),
  (R,'plazo=_plazo(o, pos) or plazo_previo)','plazo=_plazo(o, pos))'),
  (R,'and not _DESPUES.search(previa) and not correos(previa) else None)','and not correos(previa) else None)'),
  (R,'if k in vistos or (not mas.get("plazo") and any(v[:3] == k[:3] for v in vistos)):','if k in vistos:'),
+ (R,'return bool(_DESPUES_SUAVE.search(o, 0, m.start()))','return bool(_DESPUES_SUAVE.search(o))'),
+ (R,'|registrar\\s+correo|datos\\s+de\\s+contacto", re.I)','|registrar\\s+correo", re.I)'),
+ (R,' or _FIRMA_DE_OTRO.match(o, f.end()):',':'),
+ (R,'|\\bFEA\\b|clave','|clave'),
+ (R,'if re.search(r"\\bmanualmente\\b", o, re.I):','if False:'),
+ (R,'if not (m and not _CLAVE_NO.search(o)) and _FIRMA_QUIEN.search(o)','if _FIRMA_QUIEN.search(o)'),
+ (R,'if (_FIRMA_OTRO.search(izq) and not _FIRMA_QUIEN.search(izq)) or','if False or'),
+ (H,"${vista&&it.tipo==='diario'&&it.remate_id?`<button","${false?`<button"),
 ]
 def limpia():
     for d in ('motor/__pycache__','interfaz/__pycache__','pruebas/__pycache__'): shutil.rmtree(d,ignore_errors=True)
+    if os.environ.get('PYTHONPYCACHEPREFIX'): shutil.rmtree(os.environ['PYTHONPYCACHEPREFIX'],ignore_errors=True)   # 26 de Noviembre, copias compiladas fuera de la carpeta
 def corre():
     r1=subprocess.run([sys.executable,'-m','pruebas.test_requisitos'],capture_output=True,text=True)
     return r1
