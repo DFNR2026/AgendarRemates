@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from interfaz import datos as D
 from interfaz.datos import rol_texto
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -315,3 +316,24 @@ def bienes_en_tabla(conf, con, pedir_fn=None) -> list:
         return []
     marcas = ",".join("?" * len(claves))
     return [r[0] for r in con.execute(f"SELECT id FROM bienes WHERE clave IN ({marcas}) ORDER BY id", claves)]
+
+
+def buscar(conf, con, hoy, tribunal="", rol="", anio="", direccion="", limite=50, pedir_fn=None) -> dict:
+    """Buscador propio de Ventas (Diego, 11 de Diciembre de 2026). Sirve para las propiedades compradas y para proyectar remates
+    que todavía no ocurren, así que busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin filtros escondidos.
+    Trae la publicación más nueva de cada propiedad (la misma búsqueda del calendario con pasados y sin edición). Pide al menos
+    un dato para no traer todo."""
+    pedir_fn = pedir_fn or pedir
+    if not any((x or "").strip() for x in (tribunal, rol, anio, direccion)):
+        return {"total": 0, "mostrados": 0, "resultados": [], "vacio": True}
+    r = D.buscar(con, hoy, tribunal, rol, anio, edicion="", pasados=True, limite=limite, direccion=direccion)
+    en_tabla = set(bienes_en_tabla(conf, con, pedir_fn))
+    salida = []
+    for it in r["resultados"]:
+        fecha = it.get("fecha_remate")
+        salida.append({"remate_id": it["remate_id"], "bien_id": it["bien_id"], "rol": it["rol"], "inmueble": it.get("inmueble"),
+                       "tribunal": it["tribunal"], "caratula": it["caratula"], "direccion": it["direccion"],
+                       "remate_txt": it["remate_corto"], "fecha_remate": fecha, "futuro": bool(fecha and fecha >= hoy),
+                       "minimo": it["minimo"], "en_tabla": it["bien_id"] in en_tabla})
+    return {"total": r["total"], "mostrados": len(salida), "resultados": salida, "vacio": False}
+

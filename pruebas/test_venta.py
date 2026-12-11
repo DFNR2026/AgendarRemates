@@ -164,6 +164,21 @@ V.agregar(CONF, con, remate_id, sb)
 revisar("volver a agregar recupera los montos escritos", f["activa"] is True and f["precio_venta"] == 80_000_000)
 revisar("Buscar remates sabe qué propiedades están en la tabla", V.claves_en_tabla(CONF, sb) == {bien_clave}
         and V.bienes_en_tabla(CONF, con, sb) == [con.execute("SELECT id FROM bienes WHERE clave = ?", (bien_clave,)).fetchone()[0]])
+# Buscador propio de Ventas. Remates pasados y futuros, sin filtros escondidos, marca lo que ya está en la tabla.
+rol_num, anio_num = causa_clave.split("|")[0].split("-")
+revisar("buscador de Ventas sin datos no trae nada", V.buscar(CONF, con, "2026-10-14", pedir_fn=sb)["vacio"] is True)
+b_pas = V.buscar(CONF, con, "2027-06-01", rol=rol_num, anio=anio_num, pedir_fn=sb)
+b_fut = V.buscar(CONF, con, "2026-01-01", rol=rol_num, anio=anio_num, pedir_fn=sb)
+ids_bien = [x["bien_id"] for x in b_pas["resultados"]]
+bien_id = con.execute("SELECT id FROM bienes WHERE clave = ?", (bien_clave,)).fetchone()[0]
+revisar("buscador de Ventas trae remates que ya pasaron", bien_id in ids_bien and not [x for x in b_pas["resultados"] if x["bien_id"] == bien_id][0]["futuro"])
+revisar("buscador de Ventas trae remates que vienen, para proyectar", [x for x in b_fut["resultados"] if x["bien_id"] == bien_id][0]["futuro"] is True)
+revisar("buscador de Ventas marca lo que ya está en la tabla", [x for x in b_pas["resultados"] if x["bien_id"] == bien_id][0]["en_tabla"] is True)
+from interfaz import datos as D_
+_todos = D_.buscar(con, "2027-06-01", direccion="a", pasados=True)["total"]
+revisar("buscador de Ventas no esconde los remates que ya pasaron (el del calendario sí)",
+        V.buscar(CONF, con, "2027-06-01", direccion="a", pedir_fn=sb)["total"] == _todos > 0
+        and D_.buscar(con, "2027-06-01", direccion="a")["total"] == 0, _todos)
 revisar("la tabla trae el rol completo con su letra", V.listar(CONF, con, sb)["filas"][0]["rol_txt"].endswith("-" + causa_clave.split("|")[0]))
 try:
     V.agregar({"url": "", "clave": ""}, con, remate_id, sb); revisar("sin config.py avisa", False)
@@ -192,8 +207,9 @@ c2, _ = llamar("/api/venta/editar", {"bien_clave": bien_clave, "campo": "precio_
 revisar("servidor. guarda una celda", c2 == 200 and llamar("/api/venta")[1]["filas"][0]["precio_venta"] == 90_000_000)
 c3, j3 = llamar("/api/venta/editar", {"bien_clave": bien_clave, "campo": "precio_venta", "valor": "noventa"})
 revisar("servidor. un monto mal escrito vuelve con su mensaje", c3 == 400 and j3["error"] == "Monto no válido (noventa). Escribe solo números.")
-c4, j4 = llamar("/api/venta/bienes")
-revisar("servidor. dice qué propiedades del buscador están en la tabla", c4 == 200 and len(j4["bienes"]) == 1)
+c4, j4 = llamar(f"/api/venta/buscar?rol={rol_num}&anio={anio_num}")
+revisar("servidor. buscador de Ventas con remates pasados y lo que ya está en la tabla",
+        c4 == 200 and any(x["bien_id"] == bien_id and x["en_tabla"] and not x["futuro"] for x in j4["resultados"]))
 c5, _ = llamar("/api/venta/agregar", {"remate_id": remate_id})
 revisar("servidor. agrega desde el buscador", c5 == 200)
 c6, _ = llamar("/api/venta/quitar", {"bien_clave": bien_clave})
@@ -228,13 +244,21 @@ revisar("página. resumen arriba con propiedades, costos máximos y delta", "<sm
         and "<small>Delta esperable sumado" in html)
 revisar("página. la puja sugerida va bajo el margen", "Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b>" in html)
 revisar("página. el promedio avisa cuando hay una sola tasación", """f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>'""" in html)
-revisar("página. Agregar a ventas en las tarjetas del buscador", "Revisar ficha</button>`}${ventaBtn(it)}</div></article>`;}" in html
-        and 'data-acc="ventaAgregar"' in html and "'/api/venta/agregar'" in html)
+_tar = html[html.index("function tarjetaRes("):html.index("function renderRes(")]
+revisar("página. el buscador del calendario no tiene nada de Ventas", "venta" not in _tar.lower() and "ventaBtn" not in html)
+_vb = html[html.index("function ventaBusHTML("):html.index("async function ventaBuscar(")]
+revisar("página. Ventas tiene su propio buscador con tribunal, rol, año y dirección",
+        all(f'data-vbus="{n}"' in html for n in ("trib",)) and "${c('rol','Rol'" in _vb and "${c('anio','Año'" in _vb and "${c('dir','Dirección o comuna'" in _vb
+        and 'data-acc="ventaAgregar"' in _vb and "'/api/venta/buscar?'" in html and "'/api/venta/agregar'" in html)
+revisar("página. el buscador de Ventas dice si el remate ya pasó o viene", "x.futuro?'Remate futuro':'Remate pasado'" in _vb)
+revisar("página. en Ventas no se ve la lupa del calendario ni la fila de El Mercurio del engranaje",
+        "document.querySelector('.riel').hidden=UI.modo==='venta';" in html and ".riel[hidden]{display:none}" in html
+        and "${v?'':`<div class=\"pop-f\"><span>El Mercurio</span>" in cab and "if(UI.modo==='venta')UI.panel=null;" in html)
 revisar("página. guardar una celda y no redibujar la tabla mientras se escribe",
         "if(t.dataset.venta){await ventaEditar(t);return;}" in html and "&&UI.modo!=='venta')cargar();" in html)
 revisar("página. la tabla de venta no muestra el calendario ni la columna de causas",
         "if(UI.modo==='venta'){document.getElementById('centro').innerHTML=h+ventaHTML();return;}" in cen
-        and "document.getElementById('izq').hidden=UI.modo==='venta';" in html and ".izq[hidden]{display:none}" in html)
+        and "document.getElementById('izq').hidden=UI.modo==='venta';" in html and ".izq[hidden],.riel[hidden]{display:none}" in html)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

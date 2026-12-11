@@ -113,7 +113,13 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 :root:not([data-tema="claro"]) h2{letter-spacing:-.01em}:root:not([data-tema="claro"]) .btn,:root:not([data-tema="claro"]) .btn2{text-transform:uppercase;letter-spacing:.06em;font-size:12px}:root:not([data-tema="claro"]) .franja.rojo{background:var(--err);color:var(--tinta);border:2px solid var(--rojo)}:root:not([data-tema="claro"]) .franja.ambar,:root:not([data-tema="claro"]) .al.ambar,:root:not([data-tema="claro"]) .chip.ambar{border:1px solid var(--famb-borde)}:root:not([data-tema="claro"]) .al.rojo,:root:not([data-tema="claro"]) .chip.rojo{border:1px solid var(--rojo)}:root:not([data-tema="claro"]) .chip.verde{border:1px solid var(--verde-borde)}:root:not([data-tema="claro"]) .tag.asu{color:var(--amb-tx);border:1px solid var(--famb-borde)}
 /* 11 de Diciembre de 2026 (Diego). Botón Ventas con la casita, engranaje de configuración y tabla de gestión de venta.
    Bosquejo B (colores por grupo, cajitas solo en lo que escribe Diego), con las líneas verticales del A y el resumen del C. */
-.izq[hidden]{display:none}
+.izq[hidden],.riel[hidden]{display:none}
+.vbus{background:var(--papel);border:1px solid var(--borde);border-radius:calc(14px*var(--r));padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.vbus-campos{display:grid;grid-template-columns:1.6fr .8fr .6fr 1.6fr;gap:8px}
+.vres{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto}
+.vres-f{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,1.1fr) auto;gap:12px;align-items:center;background:var(--blanco);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;font-size:13px}
+.chipv{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-right:6px}.chipv.fut{background:var(--sel);color:var(--lk-tx)}.chipv.pas{background:var(--fondo);color:var(--suave)}
+@media (max-width:900px){.vbus-campos{grid-template-columns:1fr 1fr}.vres-f{grid-template-columns:1fr}}
 .casita{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 22px 0 12px;border:0;background:linear-gradient(135deg,#5CC8DB,#86D19E);color:#082125;border-radius:calc(18px*var(--r));font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(92,200,219,.25)}
 .casita:hover{filter:brightness(1.06)}.casita[aria-pressed="true"]{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px #86D19E}
 .eng-env{position:relative;margin-left:auto}
@@ -240,7 +246,7 @@ function linksHTML(pubs,titulo){if(!pubs||!pubs.length)return '';
 function ufHTML(it){return it.uf?`<div class="ufbox" style="align-self:stretch;text-align:left"><label class="lab" style="color:var(--tinta);font-weight:700">Valor de la UF en pesos<input class="campo" data-uf-in value="${E(UF&&UF.valor?fmtUF(UF.valor).slice(1):'')}" placeholder="Ej. 41.274,20" inputmode="decimal"></label><div class="gris" style="font-size:12px">${UF&&UF.manual?'Escrita a mano. Bórrala para volver a la automática.':'Se actualiza sola cada día. Si la cambias, manda la tuya.'}</div></div>`:'';}
 
 // --- Columna izquierda ---------------------------------------------------------------------------------------------
-function renderIzq(){document.getElementById('izq').hidden=UI.modo==='venta';
+function renderIzq(){document.getElementById('izq').hidden=UI.modo==='venta';document.querySelector('.riel').hidden=UI.modo==='venta';   // en Ventas no se ve nada del calendario (Diego)
   const ag=EST.agenda;   // 11 de Noviembre. Sin el filtro por tribunal (pedido de Diego)
   let h=`<div class="fila"><h2 class="tit">Causas agendadas</h2><span style="display:flex;gap:8px;align-items:center"><button class="btn2" data-acc="historial" title="Lo que agendaste y quitaste, con la fecha y hora">Historial</button><span class="cuenta">${ag.length}</span></span></div>`;
   for(const q of EST.quitados) h+=`<div class="aviso-pub"><b>Una causa que quitaste volvió a publicarse</b><span>${E(q.titulo)}. ${E(q.texto)}</span><div class="fila"><button class="btn2" data-acc="reagendar" data-rid="${q.remate_id}">Volver a agendar</button><button class="btn2" data-acc="ignorarq" data-bien="${q.bien_id}">No, gracias</button></div></div>`;
@@ -382,7 +388,7 @@ function tarjetaRes(it){const sd=!it.modalidad||it.modalidad==='sin_dato';return
   <div class="peq"><span class="gris">Remate</span> ${E(it.remate_corto)} · ${E(it.mod_txt)}</div><div class="peq"><span class="gris">Vale vista</span> ${E(it.vv_txt)}</div>
   <div class="peq"><span class="gris">Monto VV</span> ${E(it.monto)}${etiquetas(it)}${pesosHTML(it)}</div><div class="gris" style="font-size:11px">${E(it.pub_txt)}</div>${linksHTML(it.pubs,'Ver aviso')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${it.en_calendario?`<div class="peq" style="font-weight:700;color:var(--ok);padding:8px 0">Ya está en tu calendario</div><button class="btn2" style="min-height:44px" data-acc="ficha" data-k="b${it.bien_id}">Revisar ficha</button>`
-    :`<button class="btn" data-acc="agendar" data-rid="${it.remate_id}">Agregar al calendario</button><button class="btn2" style="min-height:44px" data-acc="fichaRes" data-rid="${it.remate_id}">Revisar ficha</button>`}${ventaBtn(it)}</div></article>`;}
+    :`<button class="btn" data-acc="agendar" data-rid="${it.remate_id}">Agregar al calendario</button><button class="btn2" style="min-height:44px" data-acc="fichaRes" data-rid="${it.remate_id}">Revisar ficha</button>`}</div></article>`;}
 function renderRes(){const c=document.getElementById('res');if(!c)return;if(!UI.res){c.innerHTML='<p class="peq gris">Buscando...</p>';return;}
   const r=UI.res;c.innerHTML=`<div class="gris" style="font-size:12px">${r.total} resultados${r.total>r.mostrados?`, se muestran los primeros ${r.mostrados}. Usa los filtros para acotar.`:''}</div>`+r.resultados.map(tarjetaRes).join('');}
 async function buscar(){const f=UI.f;const q=new URLSearchParams({trib:f.trib,rol:f.rol,anio:f.anio,dir:f.dir,edicion:f.edicion,pasados:f.pasados?'1':'0',fecha:f.fecha,mod:f.mod});
@@ -441,19 +447,15 @@ const ENGRANAJE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" str
 /* Las 17 columnas después de la dirección, en el orden pedido por Diego. El 1 marca lo que escribe Diego (lleva cajita). */
 const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_agua','Deuda derechos de agua',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
 const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
-const VENTA={filas:null,err_tas:null,error:null,bienes:[]};
+const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null};
 function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
 async function cargarVenta(){try{const r=await api('/api/venta');VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}catch(e){VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}}
-async function cargarVentaBienes(){try{VENTA.bienes=(await api('/api/venta/bienes')).bienes||[];if(UI.panel==='buscar')renderRes();}catch(e){}}
-function ventaBtn(it){if(!it.bien_id)return '';
-  return VENTA.bienes.includes(it.bien_id)?`<span class="peq" style="font-weight:700;color:var(--ok);display:inline-flex;gap:6px;align-items:center">${CASITA(20)}En ventas</span>`
-    :`<button class="btn2" style="min-height:44px;display:inline-flex;gap:6px;align-items:center" data-acc="ventaAgregar" data-rid="${it.remate_id}">${CASITA(20)}Agregar a ventas</button>`;}
 function cabeceraHTML(){const v=UI.modo==='venta';
   return `<header class="cab"><button class="casita" data-acc="venta" aria-pressed="${v}" title="${v?'Volver al calendario':'Gestión de venta de las propiedades compradas'}">${CASITA(34)}<span>Ventas</span></button>
   <div class="eng-env"><button class="eng" data-acc="conf" aria-label="Configuración" aria-expanded="${UI.conf?'true':'false'}">${ENGRANAJE}</button>${UI.conf?`<div class="pop" role="dialog" aria-label="Configuración"><div class="pop-t">Configuración</div>
     <div class="pop-f"><span>Tamaño de la letra</span><span style="display:inline-flex;gap:4px;align-items:center" role="group" aria-label="Tamaño de la letra"><button class="btn2" data-acc="letraMenos" aria-label="Achicar la letra" ${LETRA<=0.8?'disabled':''}>A−</button><button class="btn2" data-acc="letraBase" aria-label="Volver al tamaño normal" title="Volver al 100%">${Math.round(LETRA*100)}%</button><button class="btn2" data-acc="letraMas" aria-label="Agrandar la letra" ${LETRA>=2?'disabled':''}>A+</button></span></div>
     <div class="pop-f"><span>Tema</span><button class="btn2" data-acc="tema">${TEMA()==='claro'?'Modo oscuro':'Modo claro'}</button></div>
-    <div class="pop-f"><span>El Mercurio</span><button class="btn2" data-acc="nubeAct">Actualizar ahora</button></div></div>`:''}</div></header>`;}
+    ${v?'':`<div class="pop-f"><span>El Mercurio</span><button class="btn2" data-acc="nubeAct">Actualizar ahora</button></div>`}</div>`:''}</div></header>`;}
 /* Mínimo en pesos. En UF se pasa con la UF del día del remate si el SII ya la publicó, o con la de hoy, igual que en la ficha. */
 function minimoV(f){if(f.minimo_monto==null)return '<span class="gris">Sin dato</span>';
   if(f.minimo_moneda!=='UF')return fmtCLP(f.minimo_monto);
@@ -473,16 +475,36 @@ function celdaV(f,k,ed,tit){
     return `<td class="num"><span class="pctv ${c}">${String(p).replace('.',',')}%</span></td>`;}
   const v=f[k];return `<td class="num fuerte${k==='delta'&&v<0?' neg':''}">${v==null?'—':fmtSig(v)}</td>`;}
 function ventaHTML(){const V=VENTA;
-  let h=`<section class="venta" aria-label="Gestión de venta"><div class="fila"><div><h2 style="margin:0;font-size:26px;font-weight:800">Gestión de venta</h2><div class="peq gris">Propiedades que agregaste desde Buscar remates. Lo que va en cajitas lo escribes tú. Lo demás lo calcula la agenda. Todo se guarda en Supabase.</div></div><button class="btn2" style="min-height:44px" data-acc="venta">← Volver al calendario</button></div>`;
+  let h=`<section class="venta" aria-label="Gestión de venta"><div class="fila"><div><h2 style="margin:0;font-size:26px;font-weight:800">Gestión de venta</h2><div class="peq gris">Propiedades compradas y proyecciones de remates que vienen. Lo que va en cajitas lo escribes tú. Lo demás lo calcula la agenda. Todo se guarda en Supabase.</div></div><button class="btn2" style="min-height:44px" data-acc="venta">← Volver al calendario</button></div>`;
   if(V.error)h+=`<div class="al rojo" style="font-size:14px">${E(V.error)}</div>`;
   if(!V.filas)return h+(V.error?'':'<p class="peq gris">Cargando la tabla de venta...</p>')+'</section>';
   if(V.err_tas)h+=`<div class="al ambar" style="font-size:14px">${E(V.err_tas)}</div>`;
   const F=V.filas,conDelta=F.filter(f=>f.delta!=null);
   h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con precio de venta)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
-  if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Abre la lupa, busca el remate y aprieta Agregar a ventas.</p></section>';
+  if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
+  h+=ventaBusHTML();
+  if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
   const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th${ed?'':' class="calc"'}>${t}</th>`).join('');
   const filas=F.map(f=>`<tr><td class="dir"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2">${E(f.tribunal||'Sin tribunal')} · ${E(f.rol_txt)}</div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}<td><button class="quitarv" data-acc="ventaQuitar" data-bien="${E(f.bien_clave)}" aria-label="Quitar de la tabla de venta" title="Quitar de la tabla">✕</button></td></tr>`).join('');
   return h+`<div class="marco-v" id="marcoV"><table class="tv"><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}<th class="g" rowspan="2" style="--banda:transparent"></th></tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
+/* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
+   filtros escondidos, porque sirve para lo comprado y para proyectar remates que todavía no ocurren. Basta un campo. */
+function ventaBusHTML(){const f=VENTA.f,c=(n,lab,ph)=>`<label class="lab">${lab}<input class="campo" data-vbus="${n}" value="${E(f[n])}" placeholder="${E(ph)}"></label>`;
+  if(!VENTA.abierto)return `<div><button class="btn2" style="min-height:44px" data-acc="ventaBus">+ Agregar propiedad</button></div>`;
+  return `<section class="vbus" aria-label="Agregar propiedad"><div class="fila"><h3 style="margin:0;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Agregar propiedad</h3><button class="btn2" data-acc="ventaBus">Cerrar</button></div>
+    <div class="peq gris">Busca en todos los remates del diario, los que ya pasaron y los que vienen. Basta un campo.</div>
+    <div class="vbus-campos"><label class="lab">Tribunal<select class="campo" data-vbus="trib"><option value="">Todos los tribunales</option>${(EST.tribunales||[]).map(t=>`<option value="${E(t)}" ${f.trib===t?'selected':''}>${E(t)}</option>`).join('')}</select></label>${c('rol','Rol','Ej. 1180')}${c('anio','Año','Ej. 2024')}${c('dir','Dirección o comuna','Ej. Maipú')}</div>
+    <div class="vres" id="vres">${ventaResHTML()}</div></section>`;}
+function ventaResHTML(){const r=VENTA.res;if(!r||r.vacio)return '<div class="peq gris">Escribe un rol, un año, una dirección o elige un tribunal.</div>';
+  if(!r.resultados.length)return '<div class="peq gris">No hay remates con esos datos.</div>';
+  return `<div class="gris" style="font-size:12px">${r.total} resultados${r.total>r.mostrados?`, se muestran los primeros ${r.mostrados}. Agrega otro dato para acotar.`:''}</div>`+r.resultados.map(x=>`<div class="vres-f">
+    <div><b class="rol">${E(x.rol)}${x.inmueble?' · '+E(x.inmueble):''}</b> <span class="gris">· ${E(x.tribunal)}</span><div class="peq" style="margin-top:2px">${E(x.direccion)}</div></div>
+    <div class="peq"><span class="chipv ${x.futuro?'fut':'pas'}">${x.futuro?'Remate futuro':'Remate pasado'}</span>${E(x.remate_txt)}</div>
+    <div class="peq"><span class="gris">Mínimo</span> ${E(x.minimo)}</div>
+    <div>${x.en_tabla?'<span class="peq" style="font-weight:700;color:var(--ok)">Ya está en la tabla</span>':`<button class="btn" style="min-height:38px" data-acc="ventaAgregar" data-rid="${x.remate_id}">+ Agregar</button>`}</div></div>`).join('');}
+async function ventaBuscar(){const f=VENTA.f,q=new URLSearchParams({trib:f.trib,rol:f.rol,anio:f.anio,dir:f.dir});
+  try{VENTA.res=await api('/api/venta/buscar?'+q);}catch(e){aviso(e.message);return;}
+  const c=document.getElementById('vres');if(c)c.innerHTML=ventaResHTML();}
 /* Guarda una celda al salir de ella o con Enter. Vuelve a dibujar la tabla sin perder el desplazamiento ni la celda a la que se pasó. */
 async function ventaEditar(t){await new Promise(r=>setTimeout(r,0));   // con Tab, el cursor recién pasa a la celda siguiente después del cambio
   const ant=document.activeElement,sig=ant&&ant.dataset&&ant.dataset.venta?[ant.dataset.venta,ant.dataset.bien]:null;
@@ -499,11 +521,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='nubeAct'||a==='nubeReintentar'){if(UI.conf){UI.conf=false;renderCentro();}await actualizarNube();}
   else if(a==='nubeSeguir'||a==='nubeOk'){NUBE.estado='oculto';renderVelo();}
   else if(a==='buscar'){if(!UI.fIni){UI.fIni=true;UI.f.edicion=EST.ediciones[0]||'';}   // abre con la última edición cargada (Diego, 11 de Noviembre)
-    UI.panel='buscar';renderPanel();cargarVentaBienes();if(!UI.res)await buscar();}
+    UI.panel='buscar';renderPanel();if(!UI.res)await buscar();}
   else if(a==='conf'){UI.conf=!UI.conf;renderCentro();}
-  else if(a==='venta'){UI.modo=UI.modo==='venta'?null:'venta';UI.conf=false;render();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}
-  else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVentaBienes();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}catch(er){aviso(er.message);}}
-  else if(a==='ventaQuitar'){try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se quitó de la tabla. Si la vuelves a agregar desde Buscar remates, recupera sus montos.',true);await cargarVenta();renderCentro();cargarVentaBienes();}catch(er){aviso(er.message);}}
+  else if(a==='venta'){UI.modo=UI.modo==='venta'?null:'venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;render();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}
+  else if(a==='ventaBus'){VENTA.abierto=!VENTA.abierto;renderCentro();}
+  else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVenta();await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
+  else if(a==='ventaQuitar'){try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se quitó de la tabla. Si la vuelves a agregar con Agregar propiedad, recupera sus montos.',true);await cargarVenta();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
   else if(a==='cerrar'){UI.panel=null;renderPanel();}
   else if(a==='historial'){UI.panel='historial';UI.hist=null;renderPanel();await cargarHist();}
   else if(a==='restaurarM'){await hacer('/api/restaurar_manual',{historial_id:+b.dataset.h});}
@@ -545,6 +568,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   else if('papMas' in t.dataset){if(t.value){UI.pap.push({k:t.value,min:true,monto:''});renderCentro();}}});
 let espera=null;
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.vbus){VENTA.f[t.dataset.vbus]=t.value;clearTimeout(VENTA.t);VENTA.t=setTimeout(ventaBuscar,300);return;}   // buscador de Ventas
   if(t.dataset.filtro&&!['edicion','pasados','trib','fecha'].includes(t.dataset.filtro)){UI.f[t.dataset.filtro]=t.value;const x=t.parentNode.querySelector('.borrar');if(x)x.hidden=!t.value;clearTimeout(espera);espera=setTimeout(buscar,250);}
   else if(t.dataset.form){UI.form[t.dataset.form]=t.value;}
   else if('papMonto' in t.dataset){UI.pap[+t.dataset.papMonto].monto=t.value;}});

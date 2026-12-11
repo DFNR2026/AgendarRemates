@@ -110,8 +110,9 @@ class Manejador(BaseHTTPRequestHandler):
                     return self._json(D.estado(con, hoy))
                 if u.path == "/api/venta":            # 11 de Diciembre de 2026. Tabla de venta con la Tasación Inciti
                     return self._json({"ok": True, **V.listar(V.leer_config(), con)})
-                if u.path == "/api/venta/bienes":     # propiedades que ya están en la tabla, para que Buscar remates diga En ventas
-                    return self._json({"ok": True, "bienes": V.bienes_en_tabla(V.leer_config(), con)})
+                if u.path == "/api/venta/buscar":     # buscador propio de Ventas, remates pasados y futuros, sin filtros escondidos
+                    return self._json({"ok": True, **V.buscar(V.leer_config(), con, hoy, q.get("trib", ""), q.get("rol", ""),
+                                                              q.get("anio", ""), q.get("dir", ""))})
                 if u.path == "/api/historial":         # 11 de Noviembre. Historial de causas agendadas y quitadas
                     return self._json(D.historial(con))
                 if u.path == "/api/buscar":
