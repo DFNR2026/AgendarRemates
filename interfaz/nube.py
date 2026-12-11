@@ -7,7 +7,7 @@ CARGA_REAL_APROBADA = True (la primera carga real espera la aprobación de Diego
 Necesita en config.py SUPABASE_URL y SUPABASE_KEY (las mismas del proyecto Agendar_Calendario).
 """
 from __future__ import annotations
-import datetime as dt, importlib.util, json, os, shutil, socket, tempfile, threading, urllib.error, zipfile
+import datetime as dt, importlib.util, json, os, shutil, socket, tempfile, threading, time, urllib.error, zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -103,16 +103,42 @@ def actualizar(ruta_base, hoy: str, E=None, raiz: Path = RAIZ, base_real: Path |
             return out | {"ok": False, "error": texto_error(e)}
 
 
+def _tiempos(raiz: Path, hoy: str, t: list) -> None:
+    """11 de Diciembre (Diego). La pantalla "Actualizando con El Mercurio" tardaba 40 a 50 segundos. Se anota cuánto tarda cada etapa
+    en logs\\tiempos_actualizar.txt para saber dónde se va el tiempo antes de cambiar nada. Si no se puede escribir, no pasa nada."""
+    try:
+        (raiz / "logs").mkdir(exist_ok=True)
+        with open(raiz / "logs" / "tiempos_actualizar.txt", "a", encoding="utf-8") as f:
+            f.write(dt.datetime.now().isoformat(timespec="seconds") + f" | hoy {hoy} | " + " | ".join(t) + "\n")
+    except Exception:
+        pass
+
+
 def _actualizar(ruta_base, hoy, E, raiz, crear, dia_largo, out):
+    t0 = time.perf_counter()
+    t = []
+    try:
+        return _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t)
+    finally:
+        t.append(f"total {time.perf_counter() - t0:.1f}s")
+        _tiempos(raiz, hoy, t)
+
+
+def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
     from motor.procesar_edicion import cargar_edicion, retomar_vale_vista, retomar_direccion, VV_ALARMA, DIR_ALARMA
     from motor.republicaciones import registrar_cambios
     h = dt.date.fromisoformat(hoy)
     desde = (h - dt.timedelta(days=DIAS_ATRAS)).isoformat()
+    c = time.perf_counter()
     fechas = sorted(n[:-5] for n in E.listar("marcas/") if n.endswith(".json") and desde <= n[:-5] <= hoy)
+    t.append(f"listar marcas {time.perf_counter() - c:.1f}s")
+    c = time.perf_counter()
     con = crear(ruta_base)
+    t.append(f"abrir base {time.perf_counter() - c:.1f}s")
     try:
         locales = {f: (a or "") for f, a in con.execute("SELECT fecha, alarmas FROM ediciones")}
         cargar, retomar, marcas = [], [], {}
+        c = time.perf_counter()
         for f in fechas:
             m = json.loads(E.leer_texto(f"marcas/{f}.json"))
             marcas[f] = m
@@ -123,19 +149,25 @@ def _actualizar(ruta_base, hoy, E, raiz, crear, dia_largo, out):
                     cargar.append(f)
             elif m.get("estado") == "listo" and any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
                 retomar.append(f)
+        t.append(f"leer {len(fechas)} marcas {time.perf_counter() - c:.1f}s")
         if not cargar and not retomar:
             return out
         tmp = Path(tempfile.mkdtemp())
         try:
+            c = time.perf_counter()
             if E.existe("estado/ia_respuestas.zip"):
                 E.bajar("estado/ia_respuestas.zip", tmp / "ia.zip")
-                _extraer(tmp / "ia.zip", raiz, "ia_respuestas/", solo_nuevos=True)
+                t.append(f"bajar ia_respuestas {time.perf_counter() - c:.1f}s")
+                c = time.perf_counter()
+                nuevos = _extraer(tmp / "ia.zip", raiz, "ia_respuestas/", solo_nuevos=True)
+                t.append(f"extraer ia_respuestas ({nuevos} nuevos) {time.perf_counter() - c:.1f}s")
             ahora = dt.datetime.now().isoformat(timespec="seconds")
             for f in cargar:
                 # F2-08 (1 de Noviembre). Una captura completa que ya está en el PC no se pisa. Una a medias (corte de luz
                 # mientras se extraía) se vuelve a bajar. Se extrae en la carpeta temporal y se mueve entera al final, así
                 # nunca queda otra a medias. Si una edición falla se avisa y se sigue con las demás.
                 carpeta = raiz / "capturas" / f
+                c = time.perf_counter()
                 try:
                     if not captura_completa(carpeta, f):
                         E.bajar(f"capturas/{f}.zip", tmp / f"{f}.zip")
@@ -147,7 +179,9 @@ def _actualizar(ruta_base, hoy, E, raiz, crear, dia_largo, out):
                             shutil.move(str(carpeta), str(tmp / f"a_medias_{f}"))
                         carpeta.parent.mkdir(parents=True, exist_ok=True)
                         shutil.move(str(nueva), str(carpeta))
+                    c2 = time.perf_counter()
                     cargar_edicion(con, f, ahora, carpeta, cliente=None, usar_ia=True)
+                    t.append(f"edición {f} bajar {c2 - c:.1f}s cargar {time.perf_counter() - c2:.1f}s")
                 except Exception as e:
                     _anotar(f"Actualizar, edición del {dia_largo(f)}", e)
                     out["problemas"].append(f"La edición del {dia_largo(f)} no se pudo cargar. {texto_error(e)}")
@@ -156,10 +190,12 @@ def _actualizar(ruta_base, hoy, E, raiz, crear, dia_largo, out):
                 if marcas[f].get("estado") == "incompleta":
                     out["problemas"].append(f"La edición del {dia_largo(f)} llegó incompleta desde la nube. {marcas[f].get('motivo') or ''}".strip())
             for f in retomar:
+                c = time.perf_counter()
                 retomar_vale_vista(con, f, None)
                 retomar_direccion(con, f, None)
                 registrar_cambios(con, f, ahora)
                 out["retomadas"].append(f)
+                t.append(f"retomar {f} {time.perf_counter() - c:.1f}s")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         return out
