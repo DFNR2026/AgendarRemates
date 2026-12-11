@@ -1,0 +1,317 @@
+"""Gestión de venta de las propiedades compradas en remate (pedido de Diego, 11 de Diciembre de 2026).
+
+Una tabla por propiedad que Diego agrega desde Buscar remates. Los montos que escribe Diego se guardan en Supabase, proyecto
+Agendar_Calendario, tabla public.venta_propiedades (creada el 11 de Diciembre con su aprobación). La clave publicable del PC
+puede leer, agregar y editar esa tabla, y NO puede borrar. Quitar una fila la deja con activa = false.
+
+La Tasación Inciti la hace el robot del proyecto Mercurio (D:\\Mercurio, solo de consulta) y queda en Supabase, proyecto
+mercurio-robot, bucket privado "mercurio", archivo estado/tasaciones.csv. La agenda solo lo LEE, con la clave publicable de
+mercurio-robot y una regla que deja leer únicamente ese archivo (agenda_lee_solo_tasaciones, aprobada por Diego el 11 de
+Diciembre). Nunca escribe en el Mercurio.
+
+Cruce de la tasación con la propiedad. El Mercurio guarda la causa como "rol-año|tribunal" con el tribunal tal como lo leyó
+(motor/tasacion.py, _clave). La agenda guarda causas.clave con el tribunal normalizado (db/carga.py, clave_causa). Por eso la
+llave del Mercurio se normaliza con la MISMA función antes de comparar.
+
+Los cálculos (costos máximos, promedio, delta, % de retorno y puja sugerida) se hacen aquí y no se guardan en Supabase,
+así nunca quedan desactualizados. Ninguna prueba llama a Supabase (pruebas/test_venta.py usa una conexión de mentira).
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import importlib.util
+import io
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from interfaz.datos import rol_texto
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+TABLA = "venta_propiedades"
+TASACIONES = "mercurio/estado/tasaciones.csv"         # bucket/archivo en el proyecto mercurio-robot
+TRAMITACION_POR_DEFECTO = 500_000                      # pedido de Diego, editable por fila
+ESPERA_SEG = 15                                        # tiempo máximo por pedido a Supabase. Puesto por Claude.
+CACHE_TASACIONES_SEG = 600                             # se vuelve a bajar a lo más cada 10 minutos. Puesto por Claude.
+
+DEUDAS = ["deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_agua"]
+COSTOS = DEUDAS + ["costo_tramitacion", "costo_remodelacion"]          # todo lo que se gasta, sin la puja
+EDITABLES = COSTOS + ["puja_maxima", "tasacion_propiteq", "precio_venta", "margen_objetivo"]
+FOTO = ["bien_clave", "causa_clave", "direccion", "tribunal", "rol", "anio", "minimo_monto", "minimo_moneda"]
+
+
+def _ahora():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+class ErrorVenta(ValueError):
+    """Error que se muestra tal cual en la página."""
+
+
+# ─────────────────────────── Configuración ───────────────────────────
+
+def leer_config(raiz: Path = RAIZ) -> dict:
+    p = raiz / "config.py"
+    if not p.exists():
+        return {}
+    spec = importlib.util.spec_from_file_location("config_venta", p)
+    c = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(c)
+    return {"url": getattr(c, "SUPABASE_URL", ""), "clave": getattr(c, "SUPABASE_KEY", ""),
+            "merc_url": getattr(c, "MERCURIO_SUPABASE_URL", ""), "merc_clave": getattr(c, "MERCURIO_SUPABASE_KEY", "")}
+
+
+def pedir(url, clave, metodo="GET", cuerpo=None, cabeceras=None):
+    """Un pedido HTTP a Supabase. Devuelve (código, texto). Se reemplaza en las pruebas."""
+    cab = {"apikey": clave, "Authorization": f"Bearer {clave}", **(cabeceras or {})}
+    datos = None
+    if cuerpo is not None:
+        datos = json.dumps(cuerpo).encode("utf-8")
+        cab["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=datos, headers=cab, method=metodo)
+    try:
+        with urllib.request.urlopen(req, timeout=ESPERA_SEG) as r:
+            return r.status, r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+# ─────────────────────────── Números ───────────────────────────
+
+def entero(valor):
+    """Lo que escribe Diego en una celda. Acepta "$20.000.000", "20000000" o vacío (None). Nunca negativo."""
+    if valor is None:
+        return None
+    if isinstance(valor, bool):
+        raise ErrorVenta("Monto no válido.")
+    if isinstance(valor, (int, float)):
+        n = valor
+    else:
+        t = str(valor).strip().replace("$", "").replace(" ", "").replace(".", "")
+        if t == "":
+            return None
+        if "," in t:                                    # los centavos no existen en estos montos
+            t = t.split(",")[0]
+        if not t.isdigit():
+            raise ErrorVenta(f"Monto no válido ({valor}). Escribe solo números.")
+        n = int(t)
+    if n < 0:
+        raise ErrorVenta("El monto no puede ser negativo.")
+    return int(round(n))
+
+
+def calcular(fila: dict, inciti_clp=None) -> dict:
+    """Columnas calculadas de una fila. Una celda vacía cuenta como 0 en las sumas.
+    Costos máximos = deudas + tramitaciones + remodelación + puja máxima.
+    Promedio de tasaciones = promedio de las que existan (una sola si falta la otra).
+    Delta = precio de venta - costos máximos. % de retorno = delta / costos máximos x 100.
+    Puja sugerida = precio de venta - margen deseado - costos (sin la puja)."""
+    costos = sum(fila.get(k) or 0 for k in COSTOS)
+    cmax = costos + (fila.get("puja_maxima") or 0)
+    tas = [x for x in (inciti_clp, fila.get("tasacion_propiteq")) if x]
+    prom = round(sum(tas) / len(tas)) if tas else None
+    venta = fila.get("precio_venta")
+    delta = venta - cmax if venta is not None else None
+    pct = round(delta / cmax * 100, 1) if delta is not None and cmax > 0 else None
+    margen = fila.get("margen_objetivo")
+    sugerida = venta - margen - costos if venta is not None and margen is not None else None
+    return {"costos_sin_puja": costos, "costos_maximos": cmax, "promedio_tasaciones": prom, "n_tasaciones": len(tas),
+            "delta": delta, "retorno_pct": pct, "puja_sugerida": sugerida}
+
+
+# ─────────────────────────── Tasaciones de Inciti (solo lectura) ───────────────────────────
+
+def llave_mercurio(causa: str) -> str | None:
+    """'1180-2024|3° JUZGADO CIVIL DE SANTIAGO' del Mercurio -> '1180-2024|3 juzgado civil de santiago' como causas.clave."""
+    from db.carga import normalizar
+    if not causa or "|" not in causa:
+        return None
+    rol_anio, tribunal = causa.split("|", 1)
+    return f"{rol_anio.strip()}|{normalizar(tribunal)}"
+
+
+def leer_tasaciones(texto: str) -> dict:
+    """Del CSV del Mercurio, la tasación más reciente de cada causa. Si la más reciente no tiene valor, se guarda su texto
+    (por ejemplo "Tasación no encontrada") para mostrarlo en la celda."""
+    por_causa = {}
+    for f in csv.DictReader(io.StringIO(texto)):
+        llave = llave_mercurio(f.get("causa") or "")
+        if not llave:
+            continue
+        orden = (f.get("fecha") or "", f.get("hora") or "")
+        try:
+            clp = int(float(f["valor_clp"])) if (f.get("valor_clp") or "").strip() else None
+        except ValueError:
+            clp = None
+        dato = {"clp": clp, "uf": f.get("valor_uf") or None, "fecha": f.get("fecha") or None,
+                "pdf": f.get("pdf_url") or None, "texto": None if clp else (f.get("resultado") or "Sin tasación"),
+                "_orden": orden}
+        previo = por_causa.get(llave)
+        if previo is None or orden >= previo["_orden"]:
+            por_causa[llave] = dato
+    for d in por_causa.values():
+        d.pop("_orden", None)
+    return por_causa
+
+
+_CACHE = {"cuando": 0.0, "datos": None, "error": None}
+
+
+def tasaciones(conf: dict, pedir_fn=None, ahora=None) -> tuple[dict, str | None]:
+    """(tasaciones por causa, error o None). Si falla, devuelve lo último que se bajó y el error para mostrarlo."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    ahora = time.time() if ahora is None else ahora
+    if _CACHE["datos"] is not None and ahora - _CACHE["cuando"] < CACHE_TASACIONES_SEG:
+        return _CACHE["datos"], _CACHE["error"]
+    if not conf.get("merc_url") or not conf.get("merc_clave"):
+        return {}, "Falta MERCURIO_SUPABASE_URL o MERCURIO_SUPABASE_KEY en config.py, la Tasación Inciti no se puede leer."
+    url = f"{conf['merc_url'].rstrip('/')}/storage/v1/object/authenticated/{TASACIONES}"
+    try:
+        codigo, texto = pedir_fn(url, conf["merc_clave"])
+    except Exception as e:
+        codigo, texto = None, f"{type(e).__name__}"
+    if codigo == 200:
+        _CACHE.update(cuando=ahora, datos=leer_tasaciones(texto), error=None)
+    else:
+        _CACHE.update(cuando=ahora, datos=_CACHE["datos"] or {},
+                      error=f"No se pudo leer la Tasación Inciti del Mercurio ({codigo or texto}).")
+    return _CACHE["datos"], _CACHE["error"]
+
+
+def olvidar_tasaciones():
+    _CACHE.update(cuando=0.0, datos=None, error=None)
+
+
+# ─────────────────────────── Tabla en Supabase ───────────────────────────
+
+def _rest(conf, consulta=""):
+    if not conf.get("url") or not conf.get("clave"):
+        raise ErrorVenta("Falta SUPABASE_URL o SUPABASE_KEY en config.py.")
+    return f"{conf['url'].rstrip('/')}/rest/v1/{TABLA}{consulta}"
+
+
+def _revisar(codigo, texto, que):
+    if codigo not in (200, 201, 204):
+        raise ErrorVenta(f"Supabase no aceptó {que} ({codigo}). {texto[:200]}")
+
+
+def filas_supabase(conf, pedir_fn=None) -> list[dict]:
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    codigo, texto = pedir_fn(_rest(conf, "?select=*&activa=eq.true&order=creado_en.asc"), conf["clave"])
+    _revisar(codigo, texto, "la lectura de la tabla de venta")
+    return json.loads(texto or "[]")
+
+
+# ─────────────────────────── Datos de la base local (solo lectura) ───────────────────────────
+
+_FOTO_SQL = ("SELECT b.id AS bien_id, b.clave AS bien_clave, c.clave AS causa_clave, r.direccion, r.comuna, a.tribunal, a.tipo_id, a.rol, a.anio, "
+             "r.minimo_monto, r.minimo_moneda, r.fecha_remate, r.id AS remate_id, e.fecha AS edicion "
+             "FROM remates r JOIN avisos a ON a.id = r.aviso_id JOIN ediciones e ON e.id = a.edicion_id "
+             "JOIN bienes b ON b.id = r.bien_id LEFT JOIN causas c ON c.id = b.causa_id ")
+
+
+def _dict(cur, fila):
+    return {d[0]: v for d, v in zip(cur.description, fila)} if fila else None
+
+
+def foto_de_remate(con, remate_id: int) -> dict:
+    cur = con.execute(_FOTO_SQL + "WHERE r.id = ?", (remate_id,))
+    f = _dict(cur, cur.fetchone())
+    if not f:
+        raise ErrorVenta("Ese remate no tiene una propiedad identificada, no se puede agregar a la tabla de venta.")
+    return f
+
+
+def foto_de_bien(con, bien_clave: str) -> dict | None:
+    """La publicación más nueva de la propiedad (vale la versión más nueva del aviso, decisión del 17 de Octubre)."""
+    cur = con.execute(_FOTO_SQL + "WHERE b.clave = ? ORDER BY e.fecha DESC, r.id DESC LIMIT 1", (bien_clave,))
+    return _dict(cur, cur.fetchone())
+
+
+def _direccion(f):
+    return ", ".join(x for x in (f.get("direccion"), f.get("comuna")) if x) or None
+
+
+# ─────────────────────────── Acciones de la página ───────────────────────────
+
+def listar(conf, con, pedir_fn=None) -> dict:
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    filas = filas_supabase(conf, pedir_fn)
+    tas, error_tas = tasaciones(conf, pedir_fn)
+    salida = []
+    for f in filas:
+        local = foto_de_bien(con, f["bien_clave"]) if con is not None else None
+        if local:                                       # lo de la base local manda, Supabase guarda la foto por si acaso
+            f = {**f, "direccion": _direccion(local) or f.get("direccion"), "tribunal": local["tribunal"] or f.get("tribunal"),
+                 "rol": local["rol"] or f.get("rol"), "anio": local["anio"] or f.get("anio"),
+                 "minimo_monto": local["minimo_monto"], "minimo_moneda": local["minimo_moneda"],
+                 "causa_clave": local["causa_clave"] or f.get("causa_clave")}
+        t = tas.get(f.get("causa_clave") or "") or {}
+        rol_txt = rol_texto(local["tipo_id"], local["rol"], local["anio"]) if local else (
+            f"{f.get('rol')}-{f.get('anio')}" if f.get("rol") else "Sin rol")
+        salida.append({**{k: f.get(k) for k in FOTO + EDITABLES}, "id": f.get("id"), "rol_txt": rol_txt,
+                       "fecha_remate": local["fecha_remate"] if local else None,
+                       "inciti": t or None, **calcular(f, t.get("clp"))})
+    return {"filas": salida, "error_tasaciones": error_tas}
+
+
+def agregar(conf, con, remate_id: int, pedir_fn=None) -> dict:
+    """Agrega la propiedad del remate a la tabla. Si ya estaba (aunque se hubiera quitado), vuelve a aparecer con sus montos."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    f = foto_de_remate(con, remate_id)
+    foto = {"bien_clave": f["bien_clave"], "causa_clave": f["causa_clave"], "direccion": _direccion(f),
+            "tribunal": f["tribunal"], "rol": f["rol"], "anio": f["anio"], "minimo_monto": f["minimo_monto"],
+            "minimo_moneda": f["minimo_moneda"], "activa": True}
+    codigo, texto = pedir_fn(_rest(conf, "?on_conflict=bien_clave"), conf["clave"], "POST", [foto],
+                             {"Prefer": "resolution=merge-duplicates,return=minimal"})
+    _revisar(codigo, texto, "agregar la propiedad")
+    return {"bien_clave": f["bien_clave"]}
+
+
+def editar(conf, bien_clave: str, campo: str, valor, pedir_fn=None) -> dict:
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    if campo not in EDITABLES:
+        raise ErrorVenta("Esa columna no se puede escribir.")
+    n = entero(valor)
+    if campo == "costo_tramitacion" and n is None:
+        n = TRAMITACION_POR_DEFECTO                    # vacío vuelve al valor de siempre
+    q = "?bien_clave=eq." + urllib.parse.quote(bien_clave, safe="")
+    codigo, texto = pedir_fn(_rest(conf, q), conf["clave"], "PATCH", {campo: n, "actualizado_en": _ahora()},
+                             {"Prefer": "return=representation"})
+    _revisar(codigo, texto, "el cambio")
+    if not json.loads(texto or "[]"):
+        raise ErrorVenta("Esa propiedad ya no está en la tabla de venta.")
+    return {"campo": campo, "valor": n}
+
+
+def quitar(conf, bien_clave: str, pedir_fn=None) -> dict:
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    q = "?bien_clave=eq." + urllib.parse.quote(bien_clave, safe="")
+    codigo, texto = pedir_fn(_rest(conf, q), conf["clave"], "PATCH", {"activa": False, "actualizado_en": _ahora()},
+                             {"Prefer": "return=minimal"})
+    _revisar(codigo, texto, "quitar la propiedad")
+    return {}
+
+
+def claves_en_tabla(conf, pedir_fn=None) -> set:
+    """bien_clave de las propiedades que están en la tabla de venta. Vacío si Supabase no responde."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    try:
+        return {f["bien_clave"] for f in filas_supabase(conf, pedir_fn)}
+    except Exception:
+        return set()
+
+
+def bienes_en_tabla(conf, con, pedir_fn=None) -> list:
+    """bien_id locales de las propiedades que están en la tabla, para que Buscar remates diga "En ventas"."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    claves = sorted(claves_en_tabla(conf, pedir_fn))
+    if not claves:
+        return []
+    marcas = ",".join("?" * len(claves))
+    return [r[0] for r in con.execute(f"SELECT id FROM bienes WHERE clave IN ({marcas}) ORDER BY id", claves)]

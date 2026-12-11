@@ -111,6 +111,40 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 
 /* Solo en el tema Grafito (oscuro). Las alertas llevan el color en el borde y la letra, nunca de relleno. */
 :root:not([data-tema="claro"]) h2{letter-spacing:-.01em}:root:not([data-tema="claro"]) .btn,:root:not([data-tema="claro"]) .btn2{text-transform:uppercase;letter-spacing:.06em;font-size:12px}:root:not([data-tema="claro"]) .franja.rojo{background:var(--err);color:var(--tinta);border:2px solid var(--rojo)}:root:not([data-tema="claro"]) .franja.ambar,:root:not([data-tema="claro"]) .al.ambar,:root:not([data-tema="claro"]) .chip.ambar{border:1px solid var(--famb-borde)}:root:not([data-tema="claro"]) .al.rojo,:root:not([data-tema="claro"]) .chip.rojo{border:1px solid var(--rojo)}:root:not([data-tema="claro"]) .chip.verde{border:1px solid var(--verde-borde)}:root:not([data-tema="claro"]) .tag.asu{color:var(--amb-tx);border:1px solid var(--famb-borde)}
+/* 11 de Diciembre de 2026 (Diego). Botón Ventas con la casita, engranaje de configuración y tabla de gestión de venta.
+   Bosquejo B (colores por grupo, cajitas solo en lo que escribe Diego), con las líneas verticales del A y el resumen del C. */
+.izq[hidden]{display:none}
+.casita{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 22px 0 12px;border:0;background:linear-gradient(135deg,#5CC8DB,#86D19E);color:#082125;border-radius:calc(18px*var(--r));font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(92,200,219,.25)}
+.casita:hover{filter:brightness(1.06)}.casita[aria-pressed="true"]{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px #86D19E}
+.eng-env{position:relative;margin-left:auto}
+.eng{width:52px;height:52px;border:0;background:transparent;color:var(--suave);border-radius:calc(14px*var(--r));cursor:pointer;display:flex;align-items:center;justify-content:center}
+.eng:hover,.eng[aria-expanded="true"]{color:var(--cafe);background:var(--papel)}
+.pop{position:absolute;right:0;top:60px;width:360px;max-width:90vw;background:var(--papel);border:1px solid var(--borde);border-radius:calc(14px*var(--r));padding:14px 16px;box-shadow:0 14px 34px var(--sombra);z-index:30;display:flex;flex-direction:column;gap:12px}
+.pop-t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}
+.pop-f{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--tinta)}
+.venta{display:flex;flex-direction:column;gap:14px}
+.resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{background:var(--papel);border:1px solid var(--borde);border-radius:calc(12px*var(--r));padding:12px 16px}.kpi small{display:block;color:var(--suave);font-size:12px}.kpi b{font-family:var(--mono);font-size:22px}
+.marco-v{overflow-x:auto;border-radius:calc(16px*var(--r));background:var(--papel);border:1px solid var(--borde)}
+.tv{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}
+.tv th{color:var(--suave);font-size:11px;font-weight:600;padding:10px 8px;text-align:right;border-bottom:1px solid var(--borde);border-right:1px solid var(--borde);line-height:1.25;vertical-align:bottom;background:var(--papel)}
+.tv th.calc{color:var(--cafe)}
+.tv th.g{text-align:center;color:var(--tinta);font-size:12px;font-weight:700;letter-spacing:.04em;border-top:4px solid var(--banda);vertical-align:middle}
+.tv th.dirg{text-align:left;padding-left:16px;border-top-color:var(--cafe)}
+.tv td{padding:10px 9px;border-bottom:1px solid var(--linea);border-right:1px solid var(--borde);vertical-align:middle;background:var(--papel)}
+.tv tbody tr:nth-child(odd) td{background:var(--blanco)}
+.tv tbody tr:last-child td{border-bottom:0}
+.tv .dir,.tv th.dirg{position:sticky;left:0;z-index:1;min-width:280px;max-width:340px}
+.tv td.dir{padding-left:16px}.tv .d1{font-size:17px;font-weight:700;line-height:1.25}
+.tv .d2{display:inline-block;margin-top:5px;font-size:11.5px;line-height:1.35;color:var(--suave);background:var(--fondo);border-radius:8px;padding:3px 9px}
+.tv .num{font-family:var(--mono);text-align:right;white-space:nowrap}.tv .fuerte{font-weight:700}.tv .neg{color:var(--rojo)}
+.cv{width:124px;background:var(--fondo);border:1px solid var(--borde);border-radius:8px;padding:6px 8px;color:var(--tinta);font-family:var(--mono);font-size:13px;text-align:right}
+.cv::placeholder{color:var(--suave);font-style:italic;opacity:.7}.cv:focus{outline:2px solid var(--cafe);outline-offset:0}.cv.fijo{border-color:var(--famb-borde)}
+.nota-v{font-size:11px;color:var(--suave);font-family:var(--letra);margin-top:2px}.nota-v a{color:var(--cafe)}
+.pctv{display:inline-block;font-weight:700;border-radius:999px;padding:4px 10px}.pctv.alto{background:var(--verde);color:var(--ok)}.pctv.medio{background:var(--amb);color:var(--amb-tx)}.pctv.bajo{background:var(--err);color:var(--err-tx)}
+.sug{margin-top:6px;font-size:11px;color:var(--suave);font-family:var(--letra)}.sug b{display:inline-block;margin-left:4px;color:var(--sobre);background:var(--ok);border-radius:6px;padding:1px 6px;font-family:var(--mono)}
+.quitarv{width:32px;height:32px;border:1px solid var(--borde);background:transparent;color:var(--suave);border-radius:8px;cursor:pointer}.quitarv:hover{color:var(--rojo);border-color:var(--rojo)}
+@media (max-width:800px){.resumen{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -136,7 +170,7 @@ const SVG={
  nose:s=>`<span style="font-size:${s-3}px;font-weight:800;line-height:1" aria-hidden="true">?</span>`};
 let EST=null;
 const FORM0=()=>({trib:'',rol:'',anio:'',car:'',direccion:'',fecha:'',hora:'',mod:'pres',vd:'',vh:'',monto:''});
-const UI={panel:null,ficha:null,vista:null,verFicha:false,sel:null,off:0,detC:false,detL:false,uf:'',f:{trib:'',rol:'',anio:'',dir:'',edicion:'',pasados:false,fecha:'',mod:'ambas'},fIni:false,dia:null,res:null,form:FORM0(),err:'',pap:null};
+const UI={modo:null,conf:false,panel:null,ficha:null,vista:null,verFicha:false,sel:null,off:0,detC:false,detL:false,uf:'',f:{trib:'',rol:'',anio:'',dir:'',edicion:'',pasados:false,fecha:'',mod:'ambas'},fIni:false,dia:null,res:null,form:FORM0(),err:'',pap:null};
 const clave=it=>it.tipo==='manual'?'m'+it.manual_id:'b'+it.bien_id;
 const item=k=>(EST&&EST.agenda||[]).find(x=>clave(x)===k);
 
@@ -206,7 +240,7 @@ function linksHTML(pubs,titulo){if(!pubs||!pubs.length)return '';
 function ufHTML(it){return it.uf?`<div class="ufbox" style="align-self:stretch;text-align:left"><label class="lab" style="color:var(--tinta);font-weight:700">Valor de la UF en pesos<input class="campo" data-uf-in value="${E(UF&&UF.valor?fmtUF(UF.valor).slice(1):'')}" placeholder="Ej. 41.274,20" inputmode="decimal"></label><div class="gris" style="font-size:12px">${UF&&UF.manual?'Escrita a mano. Bórrala para volver a la automática.':'Se actualiza sola cada día. Si la cambias, manda la tuya.'}</div></div>`:'';}
 
 // --- Columna izquierda ---------------------------------------------------------------------------------------------
-function renderIzq(){
+function renderIzq(){document.getElementById('izq').hidden=UI.modo==='venta';
   const ag=EST.agenda;   // 11 de Noviembre. Sin el filtro por tribunal (pedido de Diego)
   let h=`<div class="fila"><h2 class="tit">Causas agendadas</h2><span style="display:flex;gap:8px;align-items:center"><button class="btn2" data-acc="historial" title="Lo que agendaste y quitaste, con la fecha y hora">Historial</button><span class="cuenta">${ag.length}</span></span></div>`;
   for(const q of EST.quitados) h+=`<div class="aviso-pub"><b>Una causa que quitaste volvió a publicarse</b><span>${E(q.titulo)}. ${E(q.texto)}</span><div class="fila"><button class="btn2" data-acc="reagendar" data-rid="${q.remate_id}">Volver a agendar</button><button class="btn2" data-acc="ignorarq" data-bien="${q.bien_id}">No, gracias</button></div></div>`;
@@ -261,14 +295,9 @@ function mes(y,m,tam,ags){
 function tablaCmp(c,tachar){return `<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:800">${E(c.titulo)}</div><div class="peq gris">${E(c.caratula)}</div><div style="overflow-x:auto"><table class="cmp"><thead><tr><th scope="col">Dato</th><th scope="col">${E(c.antes)}</th><th scope="col">${E(c.despues)}</th></tr></thead><tbody>${c.filas.map(f=>`<tr><th scope="row">${E(f.campo)}</th><td style="color:var(--suave);${tachar?'text-decoration:line-through':''}">${E(f.a)}</td><td style="font-weight:700;${tachar?'color:var(--rojo)':''}">${E(f.b)}</td></tr>`).join('')}${(c.pub_a||c.pub_b)?`<tr><th scope="row">Avisos del Mercurio</th><td>${c.pub_a?linksHTML([c.pub_a],''):''}</td><td>${c.pub_b?linksHTML([c.pub_b],''):''}</td></tr>`:''}</tbody></table></div>${c.nota?`<div class="gris" style="font-size:12px">${E(c.nota)}</div>`:''}</div>`;}
 
 function renderCentro(){
-  let h=`<header class="cab"><div class="ley">
-    <span style="color:var(--cafe)">${SVG.pres(16)}<span class="gris">Presencial</span></span><span style="color:var(--cafe)">${SVG.virt(16)}<span class="gris">Virtual</span></span>
-    <span><span style="width:16px;height:16px;border:2px solid var(--cafe);color:var(--cafe);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">?</span>Sin modalidad</span>
-    <span><span style="width:18px;height:18px;border:2px solid var(--rojo);border-radius:calc(6px*var(--r))"></span>Fecha cambiada</span>
-    <span><span style="width:26px;height:10px;background:var(--vv);border-radius:calc(3px*var(--r))"></span>Ventana del vale vista</span>
-    <span><span style="width:14px;height:18px;border:3px solid var(--hoy);border-radius:calc(4px*var(--r))"></span>Hoy</span>
-    <span style="color:var(--tinta);font-weight:600">Hoy, ${E(EST.hoy_txt.toLowerCase())}</span><span style="display:inline-flex;gap:4px;align-items:center" role="group" aria-label="Tamaño de la letra"><button class="btn2" data-acc="letraMenos" aria-label="Achicar la letra" ${LETRA<=0.8?'disabled':''}>A−</button><button class="btn2" data-acc="letraBase" aria-label="Volver al tamaño normal" title="Volver al 100%">${Math.round(LETRA*100)}%</button><button class="btn2" data-acc="letraMas" aria-label="Agrandar la letra" ${LETRA>=2?'disabled':''}>A+</button></span><button class="btn2" data-acc="tema">${TEMA()==='claro'?'Modo oscuro':'Modo claro'}</button><button class="btn2" data-acc="nubeAct">Actualizar ahora</button></div></header>`;
-  if(EST.franja_negra.length){const [t,...r]=EST.franja_negra;h+=`<section class="franja negra" role="alert"><div style="font-size:22px;font-weight:800">SIN SINCRONIZAR</div>${[t.replace('SIN SINCRONIZAR. ',''),...r].map(x=>`<div style="font-size:14px">${E(x)}</div>`).join('')}<div style="font-size:13px;color:var(--fn-nota)">El calendario puede no estar al día. Aprieta Actualizar ahora. Si siguen faltando, la nube todavía no ha leído esas ediciones. Este aviso no se puede cerrar mientras falten.</div></section>`;}
+  let h=cabeceraHTML();
+  if(UI.modo==='venta'){document.getElementById('centro').innerHTML=h+ventaHTML();return;}   // tabla de venta en vez del calendario
+  if(EST.franja_negra.length){const [t,...r]=EST.franja_negra;h+=`<section class="franja negra" role="alert"><div style="font-size:22px;font-weight:800">SIN SINCRONIZAR</div>${[t.replace('SIN SINCRONIZAR. ',''),...r].map(x=>`<div style="font-size:14px">${E(x)}</div>`).join('')}<div style="font-size:13px;color:var(--fn-nota)">El calendario puede no estar al día. Aprieta Actualizar ahora, en el engranaje de arriba a la derecha. Si siguen faltando, la nube todavía no ha leído esas ediciones. Este aviso no se puede cerrar mientras falten.</div></section>`;}
   if(EST.franja_ambar.length)h+=`<section class="franja ambar" role="status"><div style="font-size:15px;font-weight:800">EDICIONES CARGADAS PERO INCOMPLETAS</div>${EST.franja_ambar.map(x=>`<div style="font-size:13px">${E(x)}</div>`).join('')}</section>`;
   if(EST.cambios.length)h+=`<section class="franja rojo" role="alert"><div class="fila"><div style="flex:1 1 400px;font-size:22px;font-weight:800">${E(EST.titulo_cambios)}</div><button class="btn" style="background:var(--papel);color:var(--rojo)" data-acc="detC">${UI.detC?'Ocultar detalles':'Revisar detalles'}</button></div>${UI.detC?`<div class="detalle">${EST.cambios.map(c=>tablaCmp(c,true)).join('')}<button class="btn" style="align-self:flex-start" data-acc="vistoC">Marcar como visto</button></div>`:''}</section>`;
   if(EST.llamados.length)h+=`<section class="franja llam" role="status"><div class="fila"><div style="flex:1 1 400px"><div style="font-size:19px;font-weight:800">NUEVO LLAMADO EN UNA CAUSA AGENDADA</div><div class="peq" style="color:var(--tinta2)">Un remate que no se hizo vuelve a publicarse. Es un remate nuevo, con sus propias bases.</div></div><button class="btn" data-acc="detL">${UI.detL?'Ocultar detalles':'Revisar detalles'}</button></div>${UI.detL?`<div class="detalle">${EST.llamados.map(c=>tablaCmp(c,false)).join('')}<button class="btn" style="align-self:flex-start" data-acc="vistoL">Marcar como visto</button></div>`:''}</section>`;
@@ -353,7 +382,7 @@ function tarjetaRes(it){const sd=!it.modalidad||it.modalidad==='sin_dato';return
   <div class="peq"><span class="gris">Remate</span> ${E(it.remate_corto)} · ${E(it.mod_txt)}</div><div class="peq"><span class="gris">Vale vista</span> ${E(it.vv_txt)}</div>
   <div class="peq"><span class="gris">Monto VV</span> ${E(it.monto)}${etiquetas(it)}${pesosHTML(it)}</div><div class="gris" style="font-size:11px">${E(it.pub_txt)}</div>${linksHTML(it.pubs,'Ver aviso')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${it.en_calendario?`<div class="peq" style="font-weight:700;color:var(--ok);padding:8px 0">Ya está en tu calendario</div><button class="btn2" style="min-height:44px" data-acc="ficha" data-k="b${it.bien_id}">Revisar ficha</button>`
-    :`<button class="btn" data-acc="agendar" data-rid="${it.remate_id}">Agregar al calendario</button><button class="btn2" style="min-height:44px" data-acc="fichaRes" data-rid="${it.remate_id}">Revisar ficha</button>`}</div></article>`;}
+    :`<button class="btn" data-acc="agendar" data-rid="${it.remate_id}">Agregar al calendario</button><button class="btn2" style="min-height:44px" data-acc="fichaRes" data-rid="${it.remate_id}">Revisar ficha</button>`}${ventaBtn(it)}</div></article>`;}
 function renderRes(){const c=document.getElementById('res');if(!c)return;if(!UI.res){c.innerHTML='<p class="peq gris">Buscando...</p>';return;}
   const r=UI.res;c.innerHTML=`<div class="gris" style="font-size:12px">${r.total} resultados${r.total>r.mostrados?`, se muestran los primeros ${r.mostrados}. Usa los filtros para acotar.`:''}</div>`+r.resultados.map(tarjetaRes).join('');}
 async function buscar(){const f=UI.f;const q=new URLSearchParams({trib:f.trib,rol:f.rol,anio:f.anio,dir:f.dir,edicion:f.edicion,pasados:f.pasados?'1':'0',fecha:f.fecha,mod:f.mod});
@@ -403,16 +432,78 @@ function renderPanel(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${c('vd','date','Vale vista desde')}${c('vh','date','Vale vista hasta')}</div>${c('monto','text','Monto del vale vista (opcional)','Ej. $7.500.000 o 98,5 UF')}
     ${UI.err?`<div class="al rojo" style="font-size:13px">${E(UI.err)}</div>`:''}<button class="btn" style="align-self:flex-start" data-acc="guardarManual">Agregar al calendario</button>`;}
   p.innerHTML=h;if(UI.panel==='buscar')renderRes();}
+/* 11 de Diciembre de 2026 (Diego). GESTIÓN DE VENTA de las propiedades compradas en remate. Una sola tabla, sin meses.
+   Las filas las agrega Diego desde Buscar remates. Los montos que escribe se guardan en Supabase (tabla venta_propiedades) y los
+   cálculos los hace interfaz/venta.py. La Tasación Inciti la lee del Mercurio, solo lectura. La leyenda y la fecha de hoy salieron
+   de la cabecera (decisión de Diego). Tamaño de letra, tema y Actualizar ahora quedan dentro del engranaje. */
+const CASITA=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15 16 5.5 27.5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="12.5" width="17" height="14" rx="3.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/><circle cx="12.5" cy="17.2" r="1.3" fill="currentColor"/><circle cx="19.5" cy="17.2" r="1.3" fill="currentColor"/><path d="M13 20.6q3 2.4 6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="25.5" cy="8.5" r="5" fill="#F2CF7E"/><text x="25.5" y="11.3" text-anchor="middle" font-family="IBM Plex Sans,Arial,sans-serif" font-weight="800" font-size="8" fill="#3A2A05">$</text></svg>`;
+const ENGRANAJE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+/* Las 17 columnas después de la dirección, en el orden pedido por Diego. El 1 marca lo que escribe Diego (lleva cajita). */
+const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_agua','Deuda derechos de agua',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
+const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
+const VENTA={filas:null,err_tas:null,error:null,bienes:[]};
+function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
+async function cargarVenta(){try{const r=await api('/api/venta');VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}catch(e){VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}}
+async function cargarVentaBienes(){try{VENTA.bienes=(await api('/api/venta/bienes')).bienes||[];if(UI.panel==='buscar')renderRes();}catch(e){}}
+function ventaBtn(it){if(!it.bien_id)return '';
+  return VENTA.bienes.includes(it.bien_id)?`<span class="peq" style="font-weight:700;color:var(--ok);display:inline-flex;gap:6px;align-items:center">${CASITA(20)}En ventas</span>`
+    :`<button class="btn2" style="min-height:44px;display:inline-flex;gap:6px;align-items:center" data-acc="ventaAgregar" data-rid="${it.remate_id}">${CASITA(20)}Agregar a ventas</button>`;}
+function cabeceraHTML(){const v=UI.modo==='venta';
+  return `<header class="cab"><button class="casita" data-acc="venta" aria-pressed="${v}" title="${v?'Volver al calendario':'Gestión de venta de las propiedades compradas'}">${CASITA(34)}<span>Ventas</span></button>
+  <div class="eng-env"><button class="eng" data-acc="conf" aria-label="Configuración" aria-expanded="${UI.conf?'true':'false'}">${ENGRANAJE}</button>${UI.conf?`<div class="pop" role="dialog" aria-label="Configuración"><div class="pop-t">Configuración</div>
+    <div class="pop-f"><span>Tamaño de la letra</span><span style="display:inline-flex;gap:4px;align-items:center" role="group" aria-label="Tamaño de la letra"><button class="btn2" data-acc="letraMenos" aria-label="Achicar la letra" ${LETRA<=0.8?'disabled':''}>A−</button><button class="btn2" data-acc="letraBase" aria-label="Volver al tamaño normal" title="Volver al 100%">${Math.round(LETRA*100)}%</button><button class="btn2" data-acc="letraMas" aria-label="Agrandar la letra" ${LETRA>=2?'disabled':''}>A+</button></span></div>
+    <div class="pop-f"><span>Tema</span><button class="btn2" data-acc="tema">${TEMA()==='claro'?'Modo oscuro':'Modo claro'}</button></div>
+    <div class="pop-f"><span>El Mercurio</span><button class="btn2" data-acc="nubeAct">Actualizar ahora</button></div></div>`:''}</div></header>`;}
+/* Mínimo en pesos. En UF se pasa con la UF del día del remate si el SII ya la publicó, o con la de hoy, igual que en la ficha. */
+function minimoV(f){if(f.minimo_monto==null)return '<span class="gris">Sin dato</span>';
+  if(f.minimo_moneda!=='UF')return fmtCLP(f.minimo_monto);
+  const r=String(f.fecha_remate||'').slice(0,10),v=UF&&(!UF.manual&&UF.tabla&&r&&UF.tabla[r]||UF.valor),uf=(+f.minimo_monto).toLocaleString('es-CL',{maximumFractionDigits:4})+' UF';
+  return v?`${fmtCLP(Math.ceil(f.minimo_monto*v))}<div class="nota-v">${E(uf)}</div>`:E(uf);}
+function celdaV(f,k,ed,tit){
+  if(ed){const inp=`<input class="cv${k==='costo_tramitacion'?' fijo':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${f[k]==null?'':fmtCLP(f[k])}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${k==='costo_tramitacion'?' title="Viene con $500.000. Si lo borras vuelve a $500.000."':''}>`;
+    if(k!=='margen_objetivo')return `<td class="num">${inp}</td>`;
+    return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div></td>`;}
+  if(k==='minimo')return `<td class="num">${minimoV(f)}</td>`;
+  if(k==='inciti'){const t=f.inciti;
+    if(t&&t.clp){const pdf=/^https:\/\//.test(t.pdf||'')?`<a href="${E(t.pdf)}" target="_blank" rel="noopener">PDF del informe</a>`:'';
+      return `<td class="num">${fmtCLP(t.clp)}<div class="nota-v">${t.fecha?E(diaCorto(t.fecha))+(pdf?' · ':''):''}${pdf}</div></td>`;}
+    return `<td class="num"><span class="gris">${E(t&&t.texto||'Sin tasación')}</span></td>`;}
+  if(k==='promedio_tasaciones')return `<td class="num">${f[k]==null?'—':fmtCLP(f[k])+(f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>':'')}</td>`;
+  if(k==='retorno_pct'){const p=f[k];if(p==null)return '<td class="num">—</td>';const c=p>=25?'alto':p>=10?'medio':'bajo';
+    return `<td class="num"><span class="pctv ${c}">${String(p).replace('.',',')}%</span></td>`;}
+  const v=f[k];return `<td class="num fuerte${k==='delta'&&v<0?' neg':''}">${v==null?'—':fmtSig(v)}</td>`;}
+function ventaHTML(){const V=VENTA;
+  let h=`<section class="venta" aria-label="Gestión de venta"><div class="fila"><div><h2 style="margin:0;font-size:26px;font-weight:800">Gestión de venta</h2><div class="peq gris">Propiedades que agregaste desde Buscar remates. Lo que va en cajitas lo escribes tú. Lo demás lo calcula la agenda. Todo se guarda en Supabase.</div></div><button class="btn2" style="min-height:44px" data-acc="venta">← Volver al calendario</button></div>`;
+  if(V.error)h+=`<div class="al rojo" style="font-size:14px">${E(V.error)}</div>`;
+  if(!V.filas)return h+(V.error?'':'<p class="peq gris">Cargando la tabla de venta...</p>')+'</section>';
+  if(V.err_tas)h+=`<div class="al ambar" style="font-size:14px">${E(V.err_tas)}</div>`;
+  const F=V.filas,conDelta=F.filter(f=>f.delta!=null);
+  h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con precio de venta)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
+  if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Abre la lupa, busca el remate y aprieta Agregar a ventas.</p></section>';
+  const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th${ed?'':' class="calc"'}>${t}</th>`).join('');
+  const filas=F.map(f=>`<tr><td class="dir"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2">${E(f.tribunal||'Sin tribunal')} · ${E(f.rol_txt)}</div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}<td><button class="quitarv" data-acc="ventaQuitar" data-bien="${E(f.bien_clave)}" aria-label="Quitar de la tabla de venta" title="Quitar de la tabla">✕</button></td></tr>`).join('');
+  return h+`<div class="marco-v" id="marcoV"><table class="tv"><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}<th class="g" rowspan="2" style="--banda:transparent"></th></tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
+/* Guarda una celda al salir de ella o con Enter. Vuelve a dibujar la tabla sin perder el desplazamiento ni la celda a la que se pasó. */
+async function ventaEditar(t){await new Promise(r=>setTimeout(r,0));   // con Tab, el cursor recién pasa a la celda siguiente después del cambio
+  const ant=document.activeElement,sig=ant&&ant.dataset&&ant.dataset.venta?[ant.dataset.venta,ant.dataset.bien]:null;
+  const m=document.getElementById('marcoV'),x=m?m.scrollLeft:0;
+  try{await api('/api/venta/editar',{bien_clave:t.dataset.bien,campo:t.dataset.venta,valor:t.value});await cargarVenta();}catch(er){aviso(er.message);}
+  renderCentro();const m2=document.getElementById('marcoV');if(m2)m2.scrollLeft=x;
+  if(sig){const n=[...document.querySelectorAll('input[data-venta]')].find(i=>i.dataset.venta===sig[0]&&i.dataset.bien===sig[1]);if(n){n.focus();n.select();}}}
 function render(){renderIzq();renderCentro();renderPanel();}
 
 // --- Acciones ------------------------------------------------------------------------------------------------------
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]');if(!b||b.type==='checkbox')return;const a=b.dataset.acc,k=b.dataset.k;
   if(a==='letraMas'||a==='letraMenos'||a==='letraBase'){PONER_LETRA(a==='letraBase'?1:LETRA+(a==='letraMas'?0.1:-0.1));try{localStorage.setItem('letra',LETRA)}catch(e){}renderCentro();}
   else if(a==='tema'){const t=TEMA()==='claro'?'oscuro':'claro';PONER_TEMA(t);try{localStorage.setItem('tema',t)}catch(e){}renderCentro();}
-  else if(a==='nubeAct'||a==='nubeReintentar'){await actualizarNube();}
+  else if(a==='nubeAct'||a==='nubeReintentar'){if(UI.conf){UI.conf=false;renderCentro();}await actualizarNube();}
   else if(a==='nubeSeguir'||a==='nubeOk'){NUBE.estado='oculto';renderVelo();}
   else if(a==='buscar'){if(!UI.fIni){UI.fIni=true;UI.f.edicion=EST.ediciones[0]||'';}   // abre con la última edición cargada (Diego, 11 de Noviembre)
-    UI.panel='buscar';renderPanel();if(!UI.res)await buscar();}
+    UI.panel='buscar';renderPanel();cargarVentaBienes();if(!UI.res)await buscar();}
+  else if(a==='conf'){UI.conf=!UI.conf;renderCentro();}
+  else if(a==='venta'){UI.modo=UI.modo==='venta'?null:'venta';UI.conf=false;render();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}
+  else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVentaBienes();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}catch(er){aviso(er.message);}}
+  else if(a==='ventaQuitar'){try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se quitó de la tabla. Si la vuelves a agregar desde Buscar remates, recupera sus montos.',true);await cargarVenta();renderCentro();cargarVentaBienes();}catch(er){aviso(er.message);}}
   else if(a==='cerrar'){UI.panel=null;renderPanel();}
   else if(a==='historial'){UI.panel='historial';UI.hist=null;renderPanel();await cargarHist();}
   else if(a==='restaurarM'){await hacer('/api/restaurar_manual',{historial_id:+b.dataset.h});}
@@ -440,8 +531,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='mesAnt'){UI.off=Math.max(0,UI.off-1);renderCentro();}/* nunca antes del mes actual (Diego, 18 de Octubre) */else if(a==='mesSig'){UI.off++;renderCentro();}else if(a==='mesHoy'){UI.off=0;renderCentro();}
   else if(a==='guardarManual'){try{const r=await api('/api/manual',UI.form);UI.form=FORM0();UI.err='';UI.ficha='m'+r.manual_id;UI.sel=UI.ficha;UI.panel=null;UI.verFicha=true;await cargar();irAFicha();}catch(er){UI.err=er.message;renderPanel();}}
 });
+document.addEventListener('click',e=>{if(UI.conf&&!e.target.closest('.eng-env')){UI.conf=false;renderCentro();}});   // el engranaje se cierra con un clic fuera (11 de Diciembre)
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.dataset&&t.dataset.acc==='dia'){e.preventDefault();t.click();}});   // el día del calendario también con el teclado
 document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.venta){await ventaEditar(t);return;}   // celda de la tabla de venta (11 de Diciembre)
   if(t.dataset.acc==='entregado'){const it=item(t.dataset.k);if(it)await hacer('/api/marcar',{campo:'vv_entregado',valor:t.checked,...(it.tipo==='manual'?{manual_id:it.manual_id}:{bien_id:it.bien_id})});}
   else if(t.dataset.filtro==='edicion'||t.dataset.filtro==='pasados'||t.dataset.filtro==='trib'){UI.f[t.dataset.filtro]=t.type==='checkbox'?t.checked:t.value;await buscar();}
   else if(t.dataset.filtro==='fecha'){UI.f.fecha=t.value;if(t.value&&UI.f.edicion){UI.f.edicion='';aviso('Con un día elegido se busca en todas las ediciones.',true);}renderPanel();await buscar();}
@@ -477,7 +570,7 @@ async function actualizarNube(callado){if(NUBE.estado==='trabajando'||NUBE.calla
   await cargar();
   if(NUBE.estado!=='error'){try{localStorage.setItem('act_ok',EST.hoy)}catch(e){}}
   if(callado){NUBE.callado=false;
-    if(NUBE.estado==='error'){NUBE.estado='oculto';aviso('No se pudo actualizar con El Mercurio. Aprieta Actualizar ahora para reintentar.');}
+    if(NUBE.estado==='error'){NUBE.estado='oculto';aviso('No se pudo actualizar con El Mercurio. Aprieta Actualizar ahora, en el engranaje, para reintentar.');}
     else if(NUBE.estado==='oculto'&&(NUBE.r.cargadas||[]).length)aviso('Se cargaron las ediciones del '+NUBE.r.cargadas.map(dmTxt).join(', ')+'.',true);}
   renderVelo();}
 cargar().then(()=>actualizarNube(!!EST&&actHoy()===EST.hoy));
@@ -489,7 +582,7 @@ function latido(){fetch('/api/latido',{cache:'no-store'}).then(r=>{if(!r.ok)thro
   .catch(()=>{LATIDO.fallas++;if(LATIDO.fallas>=2)document.getElementById('cerrada').hidden=false;});}
 setInterval(latido,30*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){latido();setTimeout(latido,3000);}});
-setInterval(()=>{if(document.visibilityState==='visible'&&!UI.panel)cargar();},5*60*1000);   // por si se cargó una edición con la página abierta
+setInterval(()=>{if(document.visibilityState==='visible'&&!UI.panel&&UI.modo!=='venta')cargar();},5*60*1000);   // por si se cargó una edición con la página abierta
 </script>
 </body>
 </html>

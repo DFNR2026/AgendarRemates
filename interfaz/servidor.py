@@ -24,6 +24,7 @@ from db.crear_base import crear, BASE
 from db.respaldo import respaldar, pagina_base_danada
 from interfaz import datos as D
 from interfaz import uf as U
+from interfaz import venta as V      # 11 de Diciembre de 2026. Gestión de venta, tabla en Supabase
 
 PAGINA = Path(__file__).resolve().parent / "agenda.html"
 APAGAR_SIN_SENAL = 180     # segundos sin señal de la página para apagarse (Chrome cerrado). La página avisa cada 30. Puesto por Claude.
@@ -107,6 +108,10 @@ class Manejador(BaseHTTPRequestHandler):
                 hoy = q.get("hoy") or hoy_chile()
                 if u.path == "/api/estado":
                     return self._json(D.estado(con, hoy))
+                if u.path == "/api/venta":            # 11 de Diciembre de 2026. Tabla de venta con la Tasación Inciti
+                    return self._json({"ok": True, **V.listar(V.leer_config(), con)})
+                if u.path == "/api/venta/bienes":     # propiedades que ya están en la tabla, para que Buscar remates diga En ventas
+                    return self._json({"ok": True, "bienes": V.bienes_en_tabla(V.leer_config(), con)})
                 if u.path == "/api/historial":         # 11 de Noviembre. Historial de causas agendadas y quitadas
                     return self._json(D.historial(con))
                 if u.path == "/api/buscar":
@@ -116,7 +121,7 @@ class Manejador(BaseHTTPRequestHandler):
             finally:
                 con.close()
             self._json({"ok": False, "error": "No existe esa dirección."}, 404)
-        except D.ErrorDato as e:
+        except (D.ErrorDato, V.ErrorVenta) as e:
             self._json({"ok": False, "error": str(e)}, 400)
         except Exception as e:                  # se muestra en la página y queda en logs/servidor.log (F3-03)
             anotar_error(f"GET {u.path}", e)
@@ -165,6 +170,9 @@ class Manejador(BaseHTTPRequestHandler):
                     "/api/ignorar_publicado": lambda: D.ignorar_publicado(con, int(p["manual_id"])),
                     "/api/ignorar_quitado": lambda: D.ignorar_quitado(con, int(p["bien_id"])),
                     "/api/restaurar_manual": lambda: D.restaurar_manual(con, int(p["historial_id"])),
+                    "/api/venta/agregar": lambda: V.agregar(V.leer_config(), con, int(p["remate_id"])),
+                    "/api/venta/editar": lambda: V.editar(V.leer_config(), str(p["bien_clave"]), str(p["campo"]), p.get("valor")),
+                    "/api/venta/quitar": lambda: V.quitar(V.leer_config(), str(p["bien_clave"])),
                 }
                 if u.path not in acciones:
                     return self._json({"ok": False, "error": "No existe esa acción."}, 404)
@@ -172,7 +180,7 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **(r or {})})
             finally:
                 con.close()
-        except D.ErrorDato as e:
+        except (D.ErrorDato, V.ErrorVenta) as e:
             self._json({"ok": False, "error": str(e)}, 400)
         except (KeyError, ValueError, TypeError) as e:     # también puede ser un error del programa, por eso se anota (F3-03)
             anotar_error(f"POST {u.path}", e)

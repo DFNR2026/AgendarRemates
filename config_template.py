@@ -16,3 +16,8 @@ CAPTURAS = RAIZ / "capturas"                    # texto de cada página leída, 
 SUPABASE_URL = "https://hkxxufbzerkbdpjaowrz.supabase.co"
 SUPABASE_KEY = ""          # clave secreta (secret o service_role) del proyecto. Nunca va a GitHub.
 CARGA_REAL_APROBADA = False   # la agenda real (agendar_remates.db) solo se actualiza cuando Diego lo apruebe
+
+# 11 de Diciembre de 2026. Tasación Inciti para la tabla de venta. La lee del proyecto mercurio-robot (Supabase), SOLO el archivo
+# estado/tasaciones.csv del bucket "mercurio", con la clave publicable y la regla agenda_lee_solo_tasaciones. Nunca escribe allá.
+MERCURIO_SUPABASE_URL = "https://tvzlkocnbfstareakwoc.supabase.co"
+MERCURIO_SUPABASE_KEY = ""   # clave publicable (sb_publishable_...) de mercurio-robot

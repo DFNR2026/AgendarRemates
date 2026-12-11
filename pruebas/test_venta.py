@@ -1,0 +1,241 @@
+"""Prueba 21. Gestión de venta (11 de Diciembre de 2026). Cálculos de la tabla, cruce con la Tasación Inciti del Mercurio y
+lectura y escritura en la tabla venta_propiedades, SIN internet. Supabase se reemplaza por uno de mentira en memoria.
+Correr desde D:\\Agendar_Remates con. python -m pruebas.test_venta
+Carga en una base temporal la edición del 14 de Octubre del banco, sin Haiku.
+"""
+import json, sys, tempfile, threading, urllib.parse, urllib.request
+from pathlib import Path
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+from db.crear_base import crear
+from db.carga import clave_causa
+from motor.procesar_edicion import cargar_edicion
+from interfaz import venta as V
+
+FALLAS = []
+def revisar(nombre, condicion, detalle=""):
+    print(("OK    " if condicion else "FALLA ") + nombre, detalle)
+    if not condicion: FALLAS.append(nombre)
+
+# Ninguna prueba sale a internet. Si algo intenta abrir una conexión real, la prueba falla. Solo el servidor local de la prueba
+# (127.0.0.1) se abre con la función original.
+_URLOPEN = urllib.request.urlopen
+SALIDAS = []
+def _sin_internet(*a, **k):
+    SALIDAS.append(a[0] if a else None)
+    raise OSError("La prueba intentó salir a internet")
+urllib.request.urlopen = _sin_internet
+
+
+class SupabaseDeMentira:
+    """Imita lo justo de PostgREST (tabla venta_propiedades) y de Storage (tasaciones.csv del Mercurio)."""
+    def __init__(self, csv_tasaciones="", falla_tasaciones=False):
+        self.filas, self.csv, self.falla = {}, csv_tasaciones, falla_tasaciones
+        self.pedidos, self.n = [], 0
+
+    def __call__(self, url, clave, metodo="GET", cuerpo=None, cabeceras=None):
+        self.pedidos.append((metodo, url, clave))
+        u = urllib.parse.urlparse(url)
+        q = urllib.parse.parse_qs(u.query)
+        if "/storage/v1/object/authenticated/mercurio/estado/tasaciones.csv" in u.path:
+            return (500, "caído") if self.falla else (200, self.csv)
+        if not u.path.endswith("/rest/v1/venta_propiedades"):
+            return 404, "no existe"
+        if metodo == "GET":
+            filas = [f for f in self.filas.values() if f["activa"] or "activa" not in q]
+            return 200, json.dumps(sorted(filas, key=lambda f: f["id"]))
+        if metodo == "POST":                         # upsert por bien_clave, solo pisa lo que se manda
+            for nueva in cuerpo:
+                f = self.filas.get(nueva["bien_clave"])
+                if f is None:
+                    self.n += 1
+                    f = {"id": self.n, **{k: None for k in V.FOTO + V.EDITABLES}, "costo_tramitacion": 500_000, "activa": True}
+                    self.filas[nueva["bien_clave"]] = f
+                f.update(nueva)
+            return 201, ""
+        if metodo == "PATCH":
+            clave_bien = q["bien_clave"][0].removeprefix("eq.")
+            f = self.filas.get(clave_bien)
+            if f is None:
+                return 200, "[]"
+            f.update({k: v for k, v in cuerpo.items() if k != "actualizado_en"})
+            return 200, json.dumps([f])
+        return 405, "método"
+
+
+CONF = {"url": "https://agenda.supabase.co", "clave": "sb_publishable_agenda",
+        "merc_url": "https://mercurio.supabase.co", "merc_clave": "sb_publishable_mercurio"}
+
+# 1. Cálculos con el ejemplo del bosquejo (calculado a mano).
+fila = {"deuda_agua": 320_000, "deuda_gas": 0, "deuda_luz": 85_000, "deuda_contribuciones": 1_200_000, "deuda_derechos_agua": 0,
+        "puja_maxima": 60_000_000, "costo_tramitacion": 500_000, "costo_remodelacion": 4_000_000,
+        "tasacion_propiteq": 88_000_000, "precio_venta": 89_000_000, "margen_objetivo": 20_000_000}
+c = V.calcular(fila, 92_400_000)
+revisar("costos máximos suman deudas, tramitaciones, remodelación y puja", c["costos_maximos"] == 66_105_000, c["costos_maximos"])
+revisar("promedio de Inciti y Propiteq", c["promedio_tasaciones"] == 90_200_000 and c["n_tasaciones"] == 2)
+revisar("delta esperable es venta menos costos máximos", c["delta"] == 22_895_000)
+revisar("% de retorno es delta sobre costos máximos", c["retorno_pct"] == 34.6, c["retorno_pct"])
+revisar("puja sugerida es venta menos margen menos costos sin la puja", c["puja_sugerida"] == 62_895_000, c["puja_sugerida"])
+
+# 2. Promedio con una sola tasación, y sin ninguna, sin error.
+revisar("promedio solo con Inciti", V.calcular({}, 61_300_000)["promedio_tasaciones"] == 61_300_000)
+revisar("promedio solo con Propiteq", V.calcular({"tasacion_propiteq": 47_500_000})["promedio_tasaciones"] == 47_500_000)
+revisar("promedio sin tasaciones queda vacío", V.calcular({})["promedio_tasaciones"] is None and V.calcular({})["n_tasaciones"] == 0)
+revisar("% de retorno sin costos no divide por cero", V.calcular({"precio_venta": 50_000_000})["retorno_pct"] is None)
+revisar("sin precio de venta no hay delta ni puja sugerida",
+        V.calcular({"margen_objetivo": 5})["delta"] is None and V.calcular({"margen_objetivo": 5})["puja_sugerida"] is None)
+
+# 3. Lo que escribe Diego en una celda.
+revisar("monto con signo y puntos", V.entero("$20.000.000") == 20_000_000)
+revisar("celda vacía es None", V.entero("  ") is None and V.entero(None) is None)
+for malo in ("-5", "abc", "12a", -5, True):
+    try:
+        V.entero(malo); revisar(f"rechaza {malo!r}", False)
+    except V.ErrorVenta:
+        revisar(f"rechaza {malo!r}", True)
+
+# 4. La llave del Mercurio (tribunal tal cual) calza con la de la agenda (tribunal normalizado).
+revisar("llave del Mercurio normalizada igual que causas.clave",
+        V.llave_mercurio("1180-2024|3° JUZGADO CIVIL DE SANTIAGO") == clave_causa("1180", "2024", "3° Juzgado Civil de Santiago"))
+revisar("causa sin tribunal no se cruza", V.llave_mercurio("1180-2024") is None)
+
+# 5. La tasación más reciente de cada causa. Si la más reciente no tiene valor, queda su texto.
+CSV = ("fecha,hora,causa,rol_avaluo,comuna_code,comuna,direccion_sii,coordenadas,tipo,m2_util,m2_total,valor_uf,valor_clp,uf_usada,pdf_url,como,resultado,cobrada\n"
+       "2026-12-02,07:10:00,1180-2024|3° JUZGADO CIVIL DE SANTIAGO,,,,,,,,,1500,60000000,40000,https://x/viejo.pdf,,,\n"
+       "2026-12-05,07:10:00,1180-2024|3° JUZGADO CIVIL DE SANTIAGO,,,,,,,,,1532.5,61300000,40000,https://x/nuevo.pdf,,,\n"
+       "2026-12-05,07:11:00,9032-2023|24° Juzgado Civil de Santiago,,,,,,,,,,,,,,Tasación no encontrada,\n")
+T = V.leer_tasaciones(CSV)
+k1180 = clave_causa("1180", "2024", "3° Juzgado Civil de Santiago")
+revisar("toma la tasación más reciente", T[k1180]["clp"] == 61_300_000 and T[k1180]["pdf"] == "https://x/nuevo.pdf")
+revisar("sin valor muestra el texto del Mercurio", T[clave_causa("9032", "2023", "24° Juzgado Civil de Santiago")]["texto"] == "Tasación no encontrada")
+
+# 6. Lectura de tasaciones. Error con aviso y sin config.
+V.olvidar_tasaciones()
+datos, err = V.tasaciones({**CONF, "merc_clave": ""}, SupabaseDeMentira(CSV))
+revisar("sin clave del Mercurio avisa y no se cae", datos == {} and "MERCURIO_SUPABASE_KEY" in err)
+V.olvidar_tasaciones()
+datos, err = V.tasaciones(CONF, SupabaseDeMentira(CSV, falla_tasaciones=True))
+revisar("si el Mercurio no responde avisa y no se cae", datos == {} and "No se pudo leer" in err)
+V.olvidar_tasaciones()
+sb_cache = SupabaseDeMentira(CSV)
+V.tasaciones(CONF, sb_cache, ahora=1000); V.tasaciones(CONF, sb_cache, ahora=1100)
+revisar("tasaciones se bajan una vez cada 10 minutos", len(sb_cache.pedidos) == 1)
+revisar("tasaciones se leen con la clave del Mercurio", sb_cache.pedidos[0][2] == "sb_publishable_mercurio")
+V.olvidar_tasaciones()
+
+# 7. Agregar, editar, quitar y volver a agregar con una propiedad real del banco del 14 de Octubre.
+tmp = tempfile.TemporaryDirectory()
+con = crear(Path(tmp.name) / "venta.db")
+cargar_edicion(con, "2026-10-14", "x", RAIZ / "banco_pruebas" / "2026-10-14")
+rem = con.execute("SELECT r.id, b.clave, c.clave FROM remates r JOIN bienes b ON b.id = r.bien_id JOIN causas c ON c.id = b.causa_id "
+                  "JOIN avisos a ON a.id = r.aviso_id WHERE r.direccion IS NOT NULL AND r.minimo_monto IS NOT NULL ORDER BY r.id LIMIT 1").fetchone()
+revisar("hay una propiedad del banco para probar", rem is not None)
+remate_id, bien_clave, causa_clave = rem
+sb = SupabaseDeMentira("fecha,hora,causa,valor_clp,valor_uf,pdf_url,resultado\n2026-12-05,07:00:00,"
+                       + causa_clave.split("|")[0] + "|" + causa_clave.split("|")[1].upper() + ",50000000,1250,https://x/a.pdf,\n")
+V.agregar(CONF, con, remate_id, sb)
+f = sb.filas[bien_clave]
+revisar("agregar guarda la foto de la propiedad", f["causa_clave"] == causa_clave and f["direccion"] and f["minimo_monto"])
+revisar("tramitaciones nace en 500.000", f["costo_tramitacion"] == 500_000)
+revisar("agregar escribe con la clave de la agenda", sb.pedidos[-1][2] == "sb_publishable_agenda")
+V.editar(CONF, bien_clave, "precio_venta", "$80.000.000", sb)
+V.editar(CONF, bien_clave, "puja_maxima", "60000000", sb)
+V.editar(CONF, bien_clave, "costo_tramitacion", "", sb)
+revisar("editar guarda el monto como número", f["precio_venta"] == 80_000_000 and f["puja_maxima"] == 60_000_000)
+revisar("tramitaciones vacía vuelve a 500.000", f["costo_tramitacion"] == 500_000)
+try:
+    V.editar(CONF, bien_clave, "activa", "1", sb); revisar("no deja escribir una columna que no es de Diego", False)
+except V.ErrorVenta:
+    revisar("no deja escribir una columna que no es de Diego", True)
+try:
+    V.editar(CONF, "no-existe", "precio_venta", "1", sb); revisar("avisa si la propiedad ya no está", False)
+except V.ErrorVenta:
+    revisar("avisa si la propiedad ya no está", True)
+L = V.listar(CONF, con, sb)
+r = L["filas"][0]
+revisar("la tabla trae la fila con la Tasación Inciti cruzada por la causa", len(L["filas"]) == 1 and r["inciti"]["clp"] == 50_000_000)
+revisar("la tabla calcula con lo guardado", r["costos_maximos"] == 60_500_000 and r["delta"] == 19_500_000 and r["promedio_tasaciones"] == 50_000_000)
+revisar("la tabla trae la fecha del remate para la UF", bool(r["fecha_remate"]))
+V.quitar(CONF, bien_clave, sb)
+revisar("quitar no borra, deja la fila inactiva", f["activa"] is False and bien_clave in sb.filas)
+revisar("una fila quitada no sale en la tabla", V.listar(CONF, con, sb)["filas"] == [])
+revisar("nunca se pide borrar a Supabase", all(m != "DELETE" for m, _, _ in sb.pedidos))
+V.agregar(CONF, con, remate_id, sb)
+revisar("volver a agregar recupera los montos escritos", f["activa"] is True and f["precio_venta"] == 80_000_000)
+revisar("Buscar remates sabe qué propiedades están en la tabla", V.claves_en_tabla(CONF, sb) == {bien_clave}
+        and V.bienes_en_tabla(CONF, con, sb) == [con.execute("SELECT id FROM bienes WHERE clave = ?", (bien_clave,)).fetchone()[0]])
+revisar("la tabla trae el rol completo con su letra", V.listar(CONF, con, sb)["filas"][0]["rol_txt"].endswith("-" + causa_clave.split("|")[0]))
+try:
+    V.agregar({"url": "", "clave": ""}, con, remate_id, sb); revisar("sin config.py avisa", False)
+except V.ErrorVenta:
+    revisar("sin config.py avisa", True)
+con.close()
+
+# 8. El servidor local de la agenda con el Supabase de mentira.
+import urllib.error
+from interfaz import servidor as S
+V.pedir, V.leer_config = sb, (lambda *a, **k: CONF)
+V.olvidar_tasaciones()
+srv = S.servidor(Path(tmp.name) / "venta.db", 0)          # puerto libre que elige el sistema
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+def llamar(ruta, cuerpo=None):
+    req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}" + ruta, data=json.dumps(cuerpo).encode() if cuerpo is not None else None,
+                                 headers={"Content-Type": "application/json"}, method="POST" if cuerpo is not None else "GET")
+    try:
+        with _URLOPEN(req, timeout=20) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+c1, j1 = llamar("/api/venta")
+revisar("servidor. entrega la tabla de venta", c1 == 200 and len(j1["filas"]) == 1 and j1["filas"][0]["bien_clave"] == bien_clave)
+c2, _ = llamar("/api/venta/editar", {"bien_clave": bien_clave, "campo": "precio_venta", "valor": "$90.000.000"})
+revisar("servidor. guarda una celda", c2 == 200 and llamar("/api/venta")[1]["filas"][0]["precio_venta"] == 90_000_000)
+c3, j3 = llamar("/api/venta/editar", {"bien_clave": bien_clave, "campo": "precio_venta", "valor": "noventa"})
+revisar("servidor. un monto mal escrito vuelve con su mensaje", c3 == 400 and j3["error"] == "Monto no válido (noventa). Escribe solo números.")
+c4, j4 = llamar("/api/venta/bienes")
+revisar("servidor. dice qué propiedades del buscador están en la tabla", c4 == 200 and len(j4["bienes"]) == 1)
+c5, _ = llamar("/api/venta/agregar", {"remate_id": remate_id})
+revisar("servidor. agrega desde el buscador", c5 == 200)
+c6, _ = llamar("/api/venta/quitar", {"bien_clave": bien_clave})
+revisar("servidor. quita de la tabla", c6 == 200 and llamar("/api/venta")[1]["filas"] == [])
+srv.shutdown(); srv.server_close()
+
+# 9. La página. Cabecera nueva, engranaje, botón Ventas, tabla con las columnas en el orden de Diego y botón en el buscador.
+import re
+html = (RAIZ / "interfaz" / "agenda.html").read_text(encoding="utf-8")
+cen = html[html.index("function renderCentro("):html.index("function icoVV(")]
+cab = html[html.index("function cabeceraHTML("):html.index("function minimoV(")]
+revisar("página. la leyenda y la fecha de hoy ya no están en la cabecera",
+        'class="ley"' not in html and "Ventana del vale vista" not in html and "hoy_txt" not in cen and "let h=cabeceraHTML();" in cen)
+revisar("página. letra, tema y Actualizar ahora solo dentro del engranaje",
+        all(html.count(f'data-acc="{x}"') == 1 and f'data-acc="{x}"' in cab for x in ("letraMenos", "letraBase", "letraMas", "tema", "nubeAct"))
+        and 'data-acc="conf"' in cab and '${UI.conf?`<div class="pop"' in cab)
+revisar("página. el engranaje se cierra con un clic fuera", "if(UI.conf&&!e.target.closest('.eng-env')){UI.conf=false;renderCentro();}" in html)
+revisar("página. botón Ventas con la casita y el signo peso", '<button class="casita" data-acc="venta"' in cab and "${CASITA(34)}<span>Ventas</span>" in cab
+        and ">$</text></svg>`;" in html)
+m = re.search(r"const COLS_V=\[(.*?)\];\n", html)
+cols = re.findall(r"\['(\w+)','([^']+)'(,1)?\]", m.group(1)) if m else []
+ORDEN = ["minimo", "deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_agua", "puja_maxima",
+         "costo_tramitacion", "costo_remodelacion", "costos_maximos", "inciti", "tasacion_propiteq", "promedio_tasaciones",
+         "precio_venta", "delta", "retorno_pct", "margen_objetivo"]
+revisar("página. las 17 columnas después de la dirección van en el orden de Diego", [c[0] for c in cols] == ORDEN, [c[0] for c in cols])
+revisar("página. llevan cajita justo las columnas que escribe Diego", {c[0] for c in cols if c[2]} == set(V.EDITABLES))
+g = re.search(r"const GRUPOS_V=\[(.*?)\];", html)
+revisar("página. los grupos de colores suman las 17 columnas", bool(g) and sum(int(x) for x in re.findall(r"',(\d+),'#", g.group(1))) == 17)
+revisar("página. la dirección va primero y con tribunal y rol abajo",
+        """<td class="dir"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2">${E(f.tribunal||'Sin tribunal')} · ${E(f.rol_txt)}</div></td>""" in html)
+revisar("página. resumen arriba con propiedades, costos máximos y delta", "<small>Propiedades</small>" in html and "<small>Costos máximos sumados</small>" in html
+        and "<small>Delta esperable sumado" in html)
+revisar("página. la puja sugerida va bajo el margen", "Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b>" in html)
+revisar("página. el promedio avisa cuando hay una sola tasación", """f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>'""" in html)
+revisar("página. Agregar a ventas en las tarjetas del buscador", "Revisar ficha</button>`}${ventaBtn(it)}</div></article>`;}" in html
+        and 'data-acc="ventaAgregar"' in html and "'/api/venta/agregar'" in html)
+revisar("página. guardar una celda y no redibujar la tabla mientras se escribe",
+        "if(t.dataset.venta){await ventaEditar(t);return;}" in html and "&&UI.modo!=='venta')cargar();" in html)
+revisar("página. la tabla de venta no muestra el calendario ni la columna de causas",
+        "if(UI.modo==='venta'){document.getElementById('centro').innerHTML=h+ventaHTML();return;}" in cen
+        and "document.getElementById('izq').hidden=UI.modo==='venta';" in html and ".izq[hidden]{display:none}" in html)
+
+revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
+print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
+sys.exit(1 if FALLAS else 0)
