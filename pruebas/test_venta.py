@@ -156,6 +156,7 @@ r = L["filas"][0]
 revisar("la tabla trae la fila con la Tasación Inciti cruzada por la causa", len(L["filas"]) == 1 and r["inciti"]["clp"] == 50_000_000)
 revisar("la tabla calcula con lo guardado", r["costos_maximos"] == 60_500_000 and r["delta"] == 19_500_000 and r["promedio_tasaciones"] == 50_000_000)
 revisar("la tabla trae la fecha del remate para la UF", bool(r["fecha_remate"]))
+revisar("la tabla trae las costas del mínimo", "minimo_costas_clp" in r)
 V.quitar(CONF, bien_clave, sb)
 revisar("quitar no borra, deja la fila inactiva", f["activa"] is False and bien_clave in sb.filas)
 revisar("una fila quitada no sale en la tabla", V.listar(CONF, con, sb)["filas"] == [])
@@ -227,7 +228,7 @@ revisar("página. letra, tema y Actualizar ahora solo dentro del engranaje",
         all(html.count(f'data-acc="{x}"') == 1 and f'data-acc="{x}"' in cab for x in ("letraMenos", "letraBase", "letraMas", "tema", "nubeAct"))
         and 'data-acc="conf"' in cab and '${UI.conf?`<div class="pop"' in cab)
 revisar("página. el engranaje se cierra con un clic fuera", "if(UI.conf&&!e.target.closest('.eng-env')){UI.conf=false;renderCentro();}" in html)
-revisar("página. botón Ventas con la casita y el signo peso", '<button class="casita" data-acc="venta"' in cab and "${CASITA(34)}<span>Ventas</span>" in cab
+revisar("página. botón Ventas con la casita y el signo peso", '<button class="modo-b casita" data-acc="venta"' in cab and "${CASITA(34)}<span>Ventas</span>" in cab
         and ">$</text></svg>`;" in html)
 m = re.search(r"const COLS_V=\[(.*?)\];\n", html)
 cols = re.findall(r"\['(\w+)','([^']+)'(,1)?\]", m.group(1)) if m else []
@@ -259,6 +260,20 @@ revisar("página. guardar una celda y no redibujar la tabla mientras se escribe"
 revisar("página. la tabla de venta no muestra el calendario ni la columna de causas",
         "if(UI.modo==='venta'){document.getElementById('centro').innerHTML=h+ventaHTML();return;}" in cen
         and "document.getElementById('izq').hidden=UI.modo==='venta';" in html and ".izq[hidden],.riel[hidden]{display:none}" in html)
+
+
+mv = html[html.index("function minimoV("):html.index("function falta(")]
+cv = html[html.index("function celdaV("):html.index("function ventaHTML(")]
+revisar("página. el calendario tiene su propio botón al lado de Ventas y ya no hay Volver al calendario",
+        'data-acc="modoCal" aria-pressed="${!v}"' in cab and "${CALEND(34)}<span>Calendario</span>" in cab and "Volver al calendario" not in html
+        and "else if(a==='modoCal'){if(UI.modo==='venta'){UI.modo=null;" in html)
+revisar("página. Puja máxima destacada", "const DEST_V=['puja_maxima'];" in html and ".cv.dest{" in html and ".tv th.dest{" in html
+        and "${DEST_V.includes(k)?' dest':''}" in cv)
+revisar("página. aviso rojo cuando falta un dato", "function falta(x){return `<span class=\"falta\">¡Falta ${x}!</span>`;}" in html
+        and "k==='delta'&&v==null?falta('precio de venta')" in cv and "falta(fv?'precio de venta':'margen')" in cv
+        and "falta('puja máxima')" in cv and "falta('una tasación')" in cv)
+revisar("página. mínimo en UF primero en pesos con la UF del día del remate y ley de bancos",
+        "(ley de bancos)" in mv and "UF.tabla[r]" in mv and "fmtCLP(Math.ceil(f.minimo_monto*v)+co)} <span class=\"lb\">(ley de bancos)</span>" in mv)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

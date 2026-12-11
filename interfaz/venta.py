@@ -211,7 +211,7 @@ def filas_supabase(conf, pedir_fn=None) -> list[dict]:
 # ─────────────────────────── Datos de la base local (solo lectura) ───────────────────────────
 
 _FOTO_SQL = ("SELECT b.id AS bien_id, b.clave AS bien_clave, c.clave AS causa_clave, r.direccion, r.comuna, a.tribunal, a.tipo_id, a.rol, a.anio, "
-             "r.minimo_monto, r.minimo_moneda, r.fecha_remate, r.id AS remate_id, e.fecha AS edicion "
+             "r.minimo_monto, r.minimo_moneda, r.minimo_costas_clp, r.fecha_remate, r.id AS remate_id, e.fecha AS edicion "
              "FROM remates r JOIN avisos a ON a.id = r.aviso_id JOIN ediciones e ON e.id = a.edicion_id "
              "JOIN bienes b ON b.id = r.bien_id LEFT JOIN causas c ON c.id = b.causa_id ")
 
@@ -257,6 +257,7 @@ def listar(conf, con, pedir_fn=None) -> dict:
             f"{f.get('rol')}-{f.get('anio')}" if f.get("rol") else "Sin rol")
         salida.append({**{k: f.get(k) for k in FOTO + EDITABLES}, "id": f.get("id"), "rol_txt": rol_txt,
                        "fecha_remate": local["fecha_remate"] if local else None,
+                       "minimo_costas_clp": local["minimo_costas_clp"] if local else None,   # en UF se suman enteras (ley de bancos)
                        "inciti": t or None, **calcular(f, t.get("clp"))})
     return {"filas": salida, "error_tasaciones": error_tas}
 
