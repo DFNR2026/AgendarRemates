@@ -275,6 +275,24 @@ revisar("página. aviso rojo cuando falta un dato", "function falta(x){return `<
 revisar("página. mínimo en UF primero en pesos con la UF del día del remate y ley de bancos",
         "(ley de bancos)" in mv and "UF.tabla[r]" in mv and "fmtCLP(Math.ceil(f.minimo_monto*v)+co)} <span class=\"lb\">(ley de bancos)</span>" in mv)
 
+# 10. Celda de Inciti con la propiedad que tasó y el motivo cuando no hay valor (11 de Diciembre). Filas con el formato real del
+# archivo del Mercurio (dos copiadas de tasaciones.csv del 11 de Diciembre) más una de falla inventada para C-1334-2025.
+CSV_REAL = ("fecha,hora,causa,rol_avaluo,comuna_code,comuna,direccion_sii,coordenadas,tipo,m2_util,m2_total,valor_uf,valor_clp,uf_usada,pdf_url,como,resultado,cobrada\n"
+            '2026-12-11,05:06:04,652-2026|1° Juzgado Civil de Viña del Mar,2999-6,14601,Melipilla,CIRCUNVALACION 1761 BL 823 302,"{""type"": ""Point""}",departamento,58,0,,,,,por rol impreso,sin_comparables,no\n'
+            '2026-12-11,05:06:36,1334-2025|3° Juzgado Civil de Santiago,738-21,14202,Lampa,PJE LAS VERTIENTES 2301,"{""type"": ""Point""}",casa,65,194,2657.23,110322976,41517.96,https://storage.googleapis.com/x.pdf,por dirección,tasada,si\n'
+            '2026-12-12,05:06:00,1334-2025|3° Juzgado Civil de Santiago,,,,,,,,,,,,,,falla,no\n')
+TR = V.leer_tasaciones(CSV_REAL)
+t1334 = TR[clave_causa("1334", "2025", "3° Juzgado Civil de Santiago")]
+revisar("Inciti. trae la dirección y el rol que tasó según el SII", t1334["dir_sii"] == "PJE LAS VERTIENTES 2301" and t1334["rol_sii"] == "738-21" and t1334["comuna"] == "Lampa")
+revisar("Inciti. una falla posterior no tapa la tasación buena, igual que el Mercurio", t1334["clp"] == 110_322_976)
+revisar("Inciti. sin ventas parecidas se dice en palabras", TR[clave_causa("652", "2026", "1° Juzgado Civil de Viña del Mar")]["texto"] == "Inciti no encontró ventas parecidas para tasar")
+revisar("Inciti. una falla sola se dice en palabras", V.leer_tasaciones(CSV_REAL.split("\n")[0] + "\n" + CSV_REAL.split("\n")[3] + "\n")[clave_causa("1334", "2025", "3° Juzgado Civil de Santiago")]["texto"] == "Falló la tasación del Mercurio ese día")
+revisar("Inciti. C-21399-2023 no recibe la tasación de C-1334-2025 aunque la calle se parezca", clave_causa("21399", "2023", "15° Juzgado Civil de Santiago") not in TR)
+ci = html[html.index("if(k==='inciti'){"):html.index("if(k==='promedio_tasaciones')")]
+revisar("página. la celda de Inciti muestra la propiedad que tasó", "Tasó ${E(t.dir_sii)}" in ci and "rol SII '+E(t.rol_sii)" in ci and ci.count("${sii}") == 2)
+revisar("página. sin tasación dice por qué, y no confunde un error de lectura con no tasada",
+        "'El Mercurio no ha tasado esta causa'" in ci and "VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio'" in ci)
+
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
 sys.exit(1 if FALLAS else 0)

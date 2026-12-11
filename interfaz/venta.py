@@ -136,22 +136,32 @@ def llave_mercurio(causa: str) -> str | None:
     return f"{rol_anio.strip()}|{normalizar(tribunal)}"
 
 
+# Motivos del Mercurio cuando no hay valor (columna resultado de tasaciones.csv, motor/tasacion.py). 11 de Diciembre de 2026.
+MOTIVOS = {"sin_comparables": "Inciti no encontró ventas parecidas para tasar",
+           "falla": "Falló la tasación del Mercurio ese día"}
+
+
 def leer_tasaciones(texto: str) -> dict:
-    """Del CSV del Mercurio, la tasación más reciente de cada causa. Si la más reciente no tiene valor, se guarda su texto
-    (por ejemplo "Tasación no encontrada") para mostrarlo en la celda."""
+    """Del CSV del Mercurio, una tasación por causa. Manda la más reciente CON valor, igual que el Mercurio, que solo reutiliza
+    las filas "tasada" (motor/tasacion.py, buscar_en_memoria). Si ninguna tiene valor, queda la más reciente con su motivo en
+    palabras. Se guardan también la dirección y el rol de avalúo que tasó Inciti según el SII, para que Diego compruebe en la
+    tabla que la tasación es de esa propiedad (pedido del 11 de Diciembre)."""
     por_causa = {}
     for f in csv.DictReader(io.StringIO(texto)):
         llave = llave_mercurio(f.get("causa") or "")
         if not llave:
             continue
-        orden = (f.get("fecha") or "", f.get("hora") or "")
         try:
             clp = int(float(f["valor_clp"])) if (f.get("valor_clp") or "").strip() else None
         except ValueError:
             clp = None
+        res = (f.get("resultado") or "").strip()
+        orden = (clp is not None, f.get("fecha") or "", f.get("hora") or "")
         dato = {"clp": clp, "uf": f.get("valor_uf") or None, "fecha": f.get("fecha") or None,
-                "pdf": f.get("pdf_url") or None, "texto": None if clp else (f.get("resultado") or "Sin tasación"),
-                "_orden": orden}
+                "pdf": f.get("pdf_url") or None,
+                "texto": None if clp else (MOTIVOS.get(res) or (res.replace("_", " ").capitalize() if res else "Sin tasación")),
+                "dir_sii": (f.get("direccion_sii") or "").strip() or None, "rol_sii": (f.get("rol_avaluo") or "").strip() or None,
+                "comuna": (f.get("comuna") or "").strip() or None, "_orden": orden}
         previo = por_causa.get(llave)
         if previo is None or orden >= previo["_orden"]:
             por_causa[llave] = dato

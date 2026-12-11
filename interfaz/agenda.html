@@ -130,6 +130,9 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 .cv.dest{border:2px solid var(--cafe);font-weight:700;font-size:14px;color:var(--tinta)}
 .falta{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--rojo);font-family:var(--letra);white-space:nowrap}
 .lb{font-family:var(--letra);font-size:11px;font-weight:700;color:var(--amb-tx)}
+/* Dirección y rol que tasó Inciti, y el motivo cuando no hay tasación. Pueden ocupar dos líneas. */
+.nota-v.sii{white-space:normal;max-width:230px;margin-left:auto;color:var(--tinta2)}
+.motivo{display:inline-block;white-space:normal;max-width:200px;text-align:right;font-family:var(--letra);font-size:12px}
 .eng-env{position:relative;margin-left:auto}
 .eng{width:52px;height:52px;border:0;background:transparent;color:var(--suave);border-radius:calc(14px*var(--r));cursor:pointer;display:flex;align-items:center;justify-content:center}
 .eng:hover,.eng[aria-expanded="true"]{color:var(--cafe);background:var(--papel)}
@@ -485,9 +488,12 @@ function celdaV(f,k,ed,tit){
     return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}</td>`;}
   if(k==='minimo')return `<td class="num">${minimoV(f)}</td>`;
   if(k==='inciti'){const t=f.inciti;
+    const sii=t&&t.dir_sii?`<div class="nota-v sii" title="Propiedad que tasó Inciti, según el SII. Compárala con la dirección de la fila.">Tasó ${E(t.dir_sii)}${t.comuna?', '+E(t.comuna):''}${t.rol_sii?' · rol SII '+E(t.rol_sii):''}</div>`:'';
     if(t&&t.clp){const pdf=/^https:\/\//.test(t.pdf||'')?`<a href="${E(t.pdf)}" target="_blank" rel="noopener">PDF del informe</a>`:'';
-      return `<td class="num">${fmtCLP(t.clp)}<div class="nota-v">${t.fecha?E(diaCorto(t.fecha))+(pdf?' · ':''):''}${pdf}</div></td>`;}
-    return `<td class="num"><span class="gris">${E(t&&t.texto||'Sin tasación')}</span></td>`;}
+      return `<td class="num">${fmtCLP(t.clp)}<div class="nota-v">${t.fecha?E(diaCorto(t.fecha))+(pdf?' · ':''):''}${pdf}</div>${sii}</td>`;}
+    /* Sin valor. El motivo del Mercurio, o que no la ha tasado, o que no se pudo leer su archivo (nunca se confunde con "no tasada"). */
+    const motivo=t&&t.texto?t.texto:(VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio':'El Mercurio no ha tasado esta causa');
+    return `<td class="num"><span class="gris motivo">${E(motivo)}</span>${sii}</td>`;}
   if(k==='promedio_tasaciones')return `<td class="num">${f[k]==null?'—'+falta('una tasación'):fmtCLP(f[k])+(f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>':'')}</td>`;
   if(k==='retorno_pct'){const p=f[k];if(p==null)return `<td class="num">—${falta(f.precio_venta==null?'precio de venta':'costos')}</td>`;const c=p>=25?'alto':p>=10?'medio':'bajo';
     return `<td class="num"><span class="pctv ${c}">${String(p).replace('.',',')}%</span></td>`;}
