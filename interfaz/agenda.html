@@ -160,8 +160,26 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 .nota-v{font-size:11px;color:var(--suave);font-family:var(--letra);margin-top:2px}.nota-v a{color:var(--cafe)}
 .pctv{display:inline-block;font-weight:700;border-radius:999px;padding:4px 10px}.pctv.alto{background:var(--verde);color:var(--ok)}.pctv.medio{background:var(--amb);color:var(--amb-tx)}.pctv.bajo{background:var(--err);color:var(--err-tx)}
 .sug{margin-top:6px;font-size:11px;color:var(--suave);font-family:var(--letra)}.sug b{display:inline-block;margin-left:4px;color:var(--sobre);background:var(--ok);border-radius:6px;padding:1px 6px;font-family:var(--mono)}
-.quitarv{width:32px;height:32px;border:1px solid var(--borde);background:transparent;color:var(--suave);border-radius:8px;cursor:pointer}.quitarv:hover{color:var(--rojo);border-color:var(--rojo)}
 @media (max-width:800px){.resumen{grid-template-columns:1fr}}
+/* 1. La tabla cabe entera en la página, sin desplazamiento horizontal (Diego, 11 de Diciembre). Columnas repartidas en el ancho,
+   cajitas al ancho de su columna y textos que bajan de línea cuando no caben. */
+.marco-v{overflow-x:visible}
+.tv{table-layout:fixed;width:100%;min-width:0;font-size:11.5px}
+.tv th{padding:8px 5px;font-size:10.5px;overflow-wrap:anywhere}
+.tv td{padding:8px 5px;overflow-wrap:anywhere}
+.tv .num{white-space:normal}
+.tv .dir,.tv th.dirg{position:static;min-width:0;max-width:none}
+.tv .d1{font-size:15px}
+.cv{width:100%;min-width:0;padding:4px 5px;font-size:11.5px}.cv.dest{font-size:11.5px;padding:4px 3px}.sug b{white-space:nowrap}
+.falta{white-space:normal}.nota-v.sii,.motivo{max-width:none}
+/* 4. Tribunal y rol en líneas separadas. */
+.tv .d2{display:inline-flex;flex-direction:column;gap:2px}.tv .d2 .rolv{font-family:var(--mono);color:var(--tinta2)}
+/* 3. Menú del clic derecho en la dirección e historial de lo quitado. */
+.tv td.dir{cursor:context-menu}
+.menu-v{position:fixed;z-index:70;background:var(--papel);border:1px solid var(--borde);border-radius:10px;box-shadow:0 14px 34px var(--sombra);padding:6px;min-width:300px;max-width:420px}
+.menu-v button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--tinta);padding:10px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.menu-v button:hover,.menu-v button:focus{background:var(--sel);outline:none}.menu-v button.peligro{color:var(--rojo);font-weight:700}
+.hist-f{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.4fr) minmax(0,1.2fr) auto;gap:12px;align-items:center;background:var(--blanco);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -458,10 +476,10 @@ const CALEND=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none"
 const CASITA=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15 16 5.5 27.5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="12.5" width="17" height="14" rx="3.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/><circle cx="12.5" cy="17.2" r="1.3" fill="currentColor"/><circle cx="19.5" cy="17.2" r="1.3" fill="currentColor"/><path d="M13 20.6q3 2.4 6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="25.5" cy="8.5" r="5" fill="#F2CF7E"/><text x="25.5" y="11.3" text-anchor="middle" font-family="IBM Plex Sans,Arial,sans-serif" font-weight="800" font-size="8" fill="#3A2A05">$</text></svg>`;
 const ENGRANAJE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 /* Las 17 columnas después de la dirección, en el orden pedido por Diego. El 1 marca lo que escribe Diego (lleva cajita). */
-const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_agua','Deuda derechos de agua',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
+const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_agua','Derechos de agua',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
 const DEST_V=['puja_maxima'];   // columnas destacadas (Diego, 11 de Diciembre)
 const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
-const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null};
+const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null,verHist:false,hist:null};
 function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
 async function cargarVenta(){try{const r=await api('/api/venta');VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}catch(e){VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}}
 function cabeceraHTML(){const v=UI.modo==='venta';
@@ -507,15 +525,36 @@ function ventaHTML(){const V=VENTA;
   const F=V.filas,conDelta=F.filter(f=>f.delta!=null);
   h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con precio de venta)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
   if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
-  h+=ventaBusHTML();
+  h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
   const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${t}</th>`).join('');
-  const filas=F.map(f=>`<tr><td class="dir"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2">${E(f.tribunal||'Sin tribunal')} · ${E(f.rol_txt)}</div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}<td><button class="quitarv" data-acc="ventaQuitar" data-bien="${E(f.bien_clave)}" aria-label="Quitar de la tabla de venta" title="Quitar de la tabla">✕</button></td></tr>`).join('');
-  return h+`<div class="marco-v" id="marcoV"><table class="tv"><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}<th class="g" rowspan="2" style="--banda:transparent"></th></tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
+  const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
+  return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
 /* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
    filtros escondidos, porque sirve para lo comprado y para proyectar remates que todavía no ocurren. Basta un campo. */
+/* 3. Historial de la tabla de venta (Diego, 11 de Diciembre). Lo que se elimina con el clic derecho no se borra, queda aquí
+   con la fecha y hora y se puede devolver a la tabla con todos sus montos. */
+function ventaBarraHTML(){return `<div style="display:flex;gap:8px;flex-wrap:wrap">${VENTA.abierto?'':'<button class="btn2" style="min-height:44px" data-acc="ventaBus">+ Agregar propiedad</button>'}<button class="btn2" style="min-height:44px" data-acc="ventaHist">${VENTA.verHist?'Cerrar historial':'Historial'}</button></div>`;}
+function horaLocal(iso){if(!iso)return 'Sin fecha';const d=new Date(iso);if(isNaN(d))return 'Sin fecha';const p=n=>String(n).padStart(2,'0'),f=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;return `${diaCorto(f)} ${d.getFullYear()} a las ${p(d.getHours())}:${p(d.getMinutes())}`;}
+function ventaHistHTML(){if(!VENTA.verHist)return '';const H=VENTA.hist;
+  const filas=!H?'<div class="peq gris">Cargando...</div>':!H.length?'<div class="peq gris">Todavía no has eliminado propiedades de la tabla.</div>':H.map(x=>`<div class="hist-f">
+    <div><b>${E(x.direccion)}</b><div class="peq gris">${E(x.tribunal)}</div><div class="peq rol">${E(x.rol_txt)}</div></div>
+    <div class="peq"><span class="gris">Eliminada el</span> ${E(horaLocal(x.quitada_en))}</div>
+    <div class="peq">${x.puja_maxima!=null?`<span class="gris">Puja máxima</span> ${fmtCLP(x.puja_maxima)}<br>`:''}${x.precio_venta!=null?`<span class="gris">Precio de venta</span> ${fmtCLP(x.precio_venta)}`:''}</div>
+    <div><button class="btn" style="min-height:38px" data-acc="ventaRestaurar" data-bien="${E(x.bien_clave)}">Volver a la tabla</button></div></div>`).join('');
+  return `<section class="vbus" aria-label="Historial de la tabla de venta"><div class="fila"><h3 style="margin:0;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Historial</h3><span class="peq gris">Propiedades eliminadas de la tabla, con sus montos. Lo más nuevo arriba.</span></div><div class="vres">${filas}</div></section>`;}
+async function cargarHistV(){try{VENTA.hist=(await api('/api/venta/historial')).filas||[];}catch(e){aviso(e.message);VENTA.hist=[];}}
+/* 3. Menú del clic derecho en la dirección. */
+function cerrarMenuV(){const m=document.getElementById('menuV');if(m)m.remove();}
+function menuV(x,y,bien,dir){cerrarMenuV();const m=document.createElement('div');m.className='menu-v';m.id='menuV';m.setAttribute('role','menu');
+  m.innerHTML=`<div class="peq gris" style="padding:6px 12px 4px">${E(dir)}</div><button role="menuitem" class="peligro" data-acc="ventaQuitar" data-bien="${E(bien)}">Eliminar gestión de venta de esta propiedad</button>`;
+  document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';m.querySelector('button').focus();}
+document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[data-bien]');if(!td||UI.modo!=='venta')return;e.preventDefault();menuV(e.clientX,e.clientY,td.dataset.bien,td.dataset.dir||'');});
+document.addEventListener('click',e=>{if(!e.target.closest('#menuV'))cerrarMenuV();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarMenuV();});
+window.addEventListener('scroll',cerrarMenuV,true);
 function ventaBusHTML(){const f=VENTA.f,c=(n,lab,ph)=>`<label class="lab">${lab}<input class="campo" data-vbus="${n}" value="${E(f[n])}" placeholder="${E(ph)}"></label>`;
-  if(!VENTA.abierto)return `<div><button class="btn2" style="min-height:44px" data-acc="ventaBus">+ Agregar propiedad</button></div>`;
+  if(!VENTA.abierto)return '';
   return `<section class="vbus" aria-label="Agregar propiedad"><div class="fila"><h3 style="margin:0;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Agregar propiedad</h3><button class="btn2" data-acc="ventaBus">Cerrar</button></div>
     <div class="peq gris">Busca en todos los remates del diario, los que ya pasaron y los que vienen. Basta un campo.</div>
     <div class="vbus-campos"><label class="lab">Tribunal<select class="campo" data-vbus="trib"><option value="">Todos los tribunales</option>${(EST.tribunales||[]).map(t=>`<option value="${E(t)}" ${f.trib===t?'selected':''}>${E(t)}</option>`).join('')}</select></label>${c('rol','Rol','Ej. 1180')}${c('anio','Año','Ej. 2024')}${c('dir','Dirección o comuna','Ej. Maipú')}</div>
@@ -552,7 +591,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='venta'){const ya=UI.modo==='venta';UI.modo='venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;if(!ya)render();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}
   else if(a==='ventaBus'){VENTA.abierto=!VENTA.abierto;renderCentro();}
   else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVenta();await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
-  else if(a==='ventaQuitar'){try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se quitó de la tabla. Si la vuelves a agregar con Agregar propiedad, recupera sus montos.',true);await cargarVenta();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
+  else if(a==='ventaQuitar'){cerrarMenuV();try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se eliminó de la tabla y quedó en el Historial con sus montos.',true);await cargarVenta();if(VENTA.verHist)await cargarHistV();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
+  else if(a==='ventaHist'){VENTA.verHist=!VENTA.verHist;if(VENTA.verHist){VENTA.hist=null;renderCentro();await cargarHistV();}renderCentro();}
+  else if(a==='ventaRestaurar'){try{await api('/api/venta/restaurar',{bien_clave:b.dataset.bien});aviso('Volvió a la tabla con todos sus montos.',true);await cargarVenta();await cargarHistV();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
   else if(a==='cerrar'){UI.panel=null;renderPanel();}
   else if(a==='historial'){UI.panel='historial';UI.hist=null;renderPanel();await cargarHist();}
   else if(a==='restaurarM'){await hacer('/api/restaurar_manual',{historial_id:+b.dataset.h});}

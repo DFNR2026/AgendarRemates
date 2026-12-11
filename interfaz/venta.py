@@ -310,6 +310,37 @@ def quitar(conf, bien_clave: str, pedir_fn=None) -> dict:
     return {}
 
 
+def historial(conf, con, pedir_fn=None) -> dict:
+    """Propiedades quitadas de la tabla de venta (Diego, 11 de Diciembre). Nada se borra. Quitar deja la fila con activa en falso
+    y la hora en actualizado_en, que aquí se muestra como el momento en que se quitó. Lo más nuevo arriba."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    codigo, texto = pedir_fn(_rest(conf, "?select=*&activa=eq.false&order=actualizado_en.desc"), conf["clave"])
+    _revisar(codigo, texto, "la lectura del historial de venta")
+    salida = []
+    for f in json.loads(texto or "[]"):
+        local = foto_de_bien(con, f["bien_clave"]) if con is not None else None
+        salida.append({"bien_clave": f["bien_clave"],
+                       "direccion": (_direccion(local) if local else None) or f.get("direccion") or "Sin dirección",
+                       "tribunal": (local["tribunal"] if local else None) or f.get("tribunal") or "Sin tribunal",
+                       "rol_txt": rol_texto(local["tipo_id"], local["rol"], local["anio"]) if local else (
+                           f"{f.get('rol')}-{f.get('anio')}" if f.get("rol") else "Sin rol"),
+                       "quitada_en": f.get("actualizado_en"), "precio_venta": f.get("precio_venta"),
+                       "puja_maxima": f.get("puja_maxima")})
+    return {"filas": salida}
+
+
+def restaurar(conf, bien_clave: str, pedir_fn=None) -> dict:
+    """Devuelve a la tabla una propiedad quitada, con todos sus montos."""
+    pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
+    q = "?bien_clave=eq." + urllib.parse.quote(bien_clave, safe="")
+    codigo, texto = pedir_fn(_rest(conf, q), conf["clave"], "PATCH", {"activa": True, "actualizado_en": _ahora()},
+                             {"Prefer": "return=representation"})
+    _revisar(codigo, texto, "volver a la tabla")
+    if not json.loads(texto or "[]"):
+        raise ErrorVenta("Esa propiedad no está en el historial.")
+    return {}
+
+
 def claves_en_tabla(conf, pedir_fn=None) -> set:
     """bien_clave de las propiedades que están en la tabla de venta. Vacío si Supabase no responde."""
     pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira

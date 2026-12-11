@@ -42,7 +42,8 @@ class SupabaseDeMentira:
         if not u.path.endswith("/rest/v1/venta_propiedades"):
             return 404, "no existe"
         if metodo == "GET":
-            filas = [f for f in self.filas.values() if f["activa"] or "activa" not in q]
+            act = (q.get("activa") or [None])[0]
+            filas = [f for f in self.filas.values() if act is None or bool(f["activa"]) == (act == "eq.true")]
             return 200, json.dumps(sorted(filas, key=lambda f: f["id"]))
         if metodo == "POST":                         # upsert por bien_clave, solo pisa lo que se manda
             for nueva in cuerpo:
@@ -58,7 +59,7 @@ class SupabaseDeMentira:
             f = self.filas.get(clave_bien)
             if f is None:
                 return 200, "[]"
-            f.update({k: v for k, v in cuerpo.items() if k != "actualizado_en"})
+            f.update(cuerpo)
             return 200, json.dumps([f])
         return 405, "método"
 
@@ -215,6 +216,11 @@ c5, _ = llamar("/api/venta/agregar", {"remate_id": remate_id})
 revisar("servidor. agrega desde el buscador", c5 == 200)
 c6, _ = llamar("/api/venta/quitar", {"bien_clave": bien_clave})
 revisar("servidor. quita de la tabla", c6 == 200 and llamar("/api/venta")[1]["filas"] == [])
+c7, j7 = llamar("/api/venta/historial")
+revisar("servidor. lo quitado queda en el historial con la hora", c7 == 200 and len(j7["filas"]) == 1 and j7["filas"][0]["bien_clave"] == bien_clave
+        and j7["filas"][0]["quitada_en"])
+c8, _ = llamar("/api/venta/restaurar", {"bien_clave": bien_clave})
+revisar("servidor. vuelve a la tabla desde el historial", c8 == 200 and len(llamar("/api/venta")[1]["filas"]) == 1 and llamar("/api/venta/historial")[1]["filas"] == [])
 srv.shutdown(); srv.server_close()
 
 # 9. La página. Cabecera nueva, engranaje, botón Ventas, tabla con las columnas en el orden de Diego y botón en el buscador.
@@ -239,8 +245,9 @@ revisar("página. las 17 columnas después de la dirección van en el orden de D
 revisar("página. llevan cajita justo las columnas que escribe Diego", {c[0] for c in cols if c[2]} == set(V.EDITABLES))
 g = re.search(r"const GRUPOS_V=\[(.*?)\];", html)
 revisar("página. los grupos de colores suman las 17 columnas", bool(g) and sum(int(x) for x in re.findall(r"',(\d+),'#", g.group(1))) == 17)
-revisar("página. la dirección va primero y con tribunal y rol abajo",
-        """<td class="dir"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2">${E(f.tribunal||'Sin tribunal')} · ${E(f.rol_txt)}</div></td>""" in html)
+revisar("página. la dirección va primero, con el tribunal y el rol en líneas separadas",
+        """<div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>""" in html
+        and ".tv .d2{display:inline-flex;flex-direction:column;gap:2px}" in html)
 revisar("página. resumen arriba con propiedades, costos máximos y delta", "<small>Propiedades</small>" in html and "<small>Costos máximos sumados</small>" in html
         and "<small>Delta esperable sumado" in html)
 revisar("página. la puja sugerida va bajo el margen", "Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b>" in html)
@@ -292,6 +299,32 @@ ci = html[html.index("if(k==='inciti'){"):html.index("if(k==='promedio_tasacione
 revisar("página. la celda de Inciti muestra la propiedad que tasó", "Tasó ${E(t.dir_sii)}" in ci and "rol SII '+E(t.rol_sii)" in ci and ci.count("${sii}") == 2)
 revisar("página. sin tasación dice por qué, y no confunde un error de lectura con no tasada",
         "'El Mercurio no ha tasado esta causa'" in ci and "VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio'" in ci)
+
+# 11. Historial de la tabla de venta (11 de Diciembre). Nada se borra.
+sbh = SupabaseDeMentira()
+con2 = crear(Path(tmp.name) / "venta2.db"); cargar_edicion(con2, "2026-10-14", "x", RAIZ / "banco_pruebas" / "2026-10-14")
+V.agregar(CONF, con2, remate_id, sbh); V.editar(CONF, bien_clave, "precio_venta", "70000000", sbh); V.quitar(CONF, bien_clave, sbh)
+Hh = V.historial(CONF, con2, sbh)["filas"]
+revisar("historial. lo quitado aparece con su hora, su rol y sus montos", len(Hh) == 1 and Hh[0]["quitada_en"] and Hh[0]["precio_venta"] == 70_000_000
+        and Hh[0]["rol_txt"].startswith("C-"))
+V.restaurar(CONF, bien_clave, sbh)
+revisar("historial. volver a la tabla recupera la fila con sus montos", V.historial(CONF, con2, sbh)["filas"] == []
+        and V.listar(CONF, con2, sbh)["filas"][0]["precio_venta"] == 70_000_000)
+try:
+    V.restaurar(CONF, "no-existe", sbh); revisar("historial. avisa si la propiedad no está", False)
+except V.ErrorVenta:
+    revisar("historial. avisa si la propiedad no está", True)
+revisar("historial. nunca se pide borrar a Supabase", all(m != "DELETE" for m, _, _ in sbh.pedidos))
+con2.close()
+revisar("página. columna Derechos de agua", "['deuda_derechos_agua','Derechos de agua',1]" in html and "Deuda derechos de agua" not in html)
+revisar("página. sin la X en la fila, se elimina con clic derecho en la dirección",
+        "quitarv" not in html and "document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[data-bien]');if(!td||UI.modo!=='venta')return;e.preventDefault();" in html
+        and ">Eliminar gestión de venta de esta propiedad</button>" in html and 'data-acc="ventaQuitar"' in html[html.index("function menuV("):])
+revisar("página. botón Historial con Volver a la tabla", 'data-acc="ventaHist"' in html and 'data-acc="ventaRestaurar"' in html and "'/api/venta/historial'" in html
+        and "'/api/venta/restaurar'" in html and "if(!iso)return 'Sin fecha';" in html)
+revisar("página. la tabla cabe en el ancho, sin desplazamiento horizontal",
+        ".tv{table-layout:fixed;width:100%;min-width:0;" in html and ".marco-v{overflow-x:visible}" in html and ".cv{width:100%;min-width:0;" in html
+        and html.rindex(".cv{width:100%") > html.index(".cv{width:124px") and "<colgroup>" in html)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

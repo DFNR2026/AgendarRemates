@@ -110,6 +110,8 @@ class Manejador(BaseHTTPRequestHandler):
                     return self._json(D.estado(con, hoy))
                 if u.path == "/api/venta":            # 11 de Diciembre de 2026. Tabla de venta con la Tasación Inciti
                     return self._json({"ok": True, **V.listar(V.leer_config(), con)})
+                if u.path == "/api/venta/historial":  # propiedades quitadas de la tabla de venta, nada se borra (Diego, 11 de Diciembre)
+                    return self._json({"ok": True, **V.historial(V.leer_config(), con)})
                 if u.path == "/api/venta/buscar":     # buscador propio de Ventas, remates pasados y futuros, sin filtros escondidos
                     return self._json({"ok": True, **V.buscar(V.leer_config(), con, hoy, q.get("trib", ""), q.get("rol", ""),
                                                               q.get("anio", ""), q.get("dir", ""))})
@@ -174,6 +176,7 @@ class Manejador(BaseHTTPRequestHandler):
                     "/api/venta/agregar": lambda: V.agregar(V.leer_config(), con, int(p["remate_id"])),
                     "/api/venta/editar": lambda: V.editar(V.leer_config(), str(p["bien_clave"]), str(p["campo"]), p.get("valor")),
                     "/api/venta/quitar": lambda: V.quitar(V.leer_config(), str(p["bien_clave"])),
+                    "/api/venta/restaurar": lambda: V.restaurar(V.leer_config(), str(p["bien_clave"])),
                 }
                 if u.path not in acciones:
                     return self._json({"ok": False, "error": "No existe esa acción."}, 404)
