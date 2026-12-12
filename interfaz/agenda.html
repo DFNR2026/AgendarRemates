@@ -196,6 +196,8 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 .tv th a{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}.tv th a:hover{color:var(--cafe)}
 .extra-v{display:block;margin-bottom:4px;font-size:12px;font-family:var(--letra);text-align:right;white-space:normal}
 a.extra-v{color:var(--cafe)}
+.venta .lb{display:block;font-family:var(--letra);font-size:12px}
+.venta .tv td{line-height:1.35}
 </style>
 </head>
 <body>
@@ -492,8 +494,12 @@ const CALEND=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none"
 const CASITA=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15 16 5.5 27.5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="12.5" width="17" height="14" rx="3.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/><circle cx="12.5" cy="17.2" r="1.3" fill="currentColor"/><circle cx="19.5" cy="17.2" r="1.3" fill="currentColor"/><path d="M13 20.6q3 2.4 6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="25.5" cy="8.5" r="5" fill="#F2CF7E"/><text x="25.5" y="11.3" text-anchor="middle" font-family="IBM Plex Sans,Arial,sans-serif" font-weight="800" font-size="8" fill="#3A2A05">$</text></svg>`;
 const ENGRANAJE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 /* Las 17 columnas después de la dirección, en el orden pedido por Diego. El 1 marca lo que escribe Diego (lleva cajita). */
-const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_agua','Derechos de aseo',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
+const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_aseo','Derechos de aseo',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
 const DEST_V=['puja_maxima'];
+/* 6. Columnas con más ancho, porque llevan varias líneas (Diego, 11 de Diciembre). Las demás se reparten lo que queda. */
+const ANCHO_V={minimo:'8%',inciti:'9%',margen_objetivo:'6.5%'};
+/* 7. Montos que vienen puestos y vuelven solos si se borran (igual que en interfaz/venta.py). */
+const POR_DEFECTO_V={costo_tramitacion:500000,costo_remodelacion:1000000};
 /* 1. Títulos con enlace (Diego, 11 de Diciembre). Abren en otra pestaña. */
 const LINK_V={deuda_contribuciones:'https://tgr.gob.cl/tramites-tgr/certificado-de-deuda-de-contribuciones/'};   // columnas destacadas (Diego, 11 de Diciembre)
 const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
@@ -514,35 +520,51 @@ function minimoV(f){if(f.minimo_monto==null)return '<span class="gris">Sin dato<
   const uf=(+f.minimo_monto).toLocaleString('es-CL',{maximumFractionDigits:4})+' UF'+(co?` más ${fmtCLP(co)} de costas`:'');
   if(!v)return `${E(uf)} <span class="lb">(ley de bancos)</span><div class="nota-v">Sin el valor de la UF</div>`;
   const cual=sii?'UF del '+diaCorto(r):(UF.manual?'UF escrita a mano':'UF de hoy, provisoria');
-  return `${fmtCLP(Math.ceil(f.minimo_monto*v)+co)} <span class="lb">(ley de bancos)</span><div class="nota-v">${E(uf)} · ${E(cual)}</div>`;}
+  return `${fmtCLP(Math.ceil(f.minimo_monto*v)+co)}<div class="lb">(ley de bancos)</div><div class="nota-v">${E((+f.minimo_monto).toLocaleString('es-CL',{maximumFractionDigits:4}))} UF</div>${co?`<div class="nota-v">más ${fmtCLP(co)} de costas</div>`:''}<div class="nota-v">${E(cual)}</div>`;}
 /* 2. Aviso rojo bajo una celda calculada cuando falta un dato para calcularla (Diego, 11 de Diciembre). */
 function falta(x){return `<span class="falta">¡Falta ${x}!</span>`;}
 /* 0. Rol de avalúo sobre la cajita de contribuciones. Primero el del SII que encontró Inciti, si no, el impreso en el aviso.
    3. Sobre la cajita de derechos de aseo, una búsqueda en Google de los derechos de aseo de la municipalidad de la comuna. */
+/* 2. Comuna de la propiedad bajo el rol (Diego, 11 de Diciembre). */
+function comunaV(f){return f.comuna?`<span class="extra-v gris">Comuna ${E(f.comuna)}</span>`:'';}
+/* Comuna sin tildes ni mayúsculas, para buscarla en las listas. */
+function normC(c){return String(c||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
+/* 4. Páginas de aseo que Diego vio que no sirven. Se avisa en rojo bajo el enlace. */
+const ASEO_MALO={'san bernardo':'Ojo, la página de aseo de San Bernardo no sirve (lo vio Diego). Pregunta en el municipio.'};
+/* 3. Portales de pago de agua, luz y gas de la comuna (db/portales_pago.json, Diego, 11 de Diciembre). Si hay dos empresas,
+   depende del sector y manda la boleta. Lo no confirmado queda en blanco para que Diego lo revise. */
+const SERV_V={deuda_agua:'agua',deuda_luz:'luz',deuda_gas:'gas'};
+function portalV(f,k){const p=f.portales,lista=p&&p[SERV_V[k]]||[];
+  if(!lista.length)return `<span class="extra-v gris" title="${E(p&&p.nota||'Comuna sin empresa confirmada')}">Sin portal, revisar</span>`;
+  const ls=lista.map(e=>`<a class="extra-v" href="${E(e.url||'')}" target="_blank" rel="noopener" title="${E(e.nota||'')}">${E(e.empresa)} ↗</a>`).join('');
+  return ls+(lista.length>1?'<span class="extra-v gris">según sector, mira la boleta</span>':'');}
 function extraV(f,k){
+  if(SERV_V[k])return portalV(f,k);
   if(k==='deuda_contribuciones'){const r=f.rol_avaluo;
-    if(!r)return '<span class="extra-v gris">Rol sin dato</span>';
-    return `<span class="extra-v" title="${r.fuente==='SII'?'Rol del SII de la propiedad que encontró Inciti':'Rol impreso en el aviso'}">Rol ${E(r.rol)} <span class="gris">· ${r.fuente==='SII'?'SII':'aviso'}</span>${r.aviso_dice?`<span class="falta">El aviso dice ${E(r.aviso_dice)}</span>`:''}</span>`;}
-  if(k==='deuda_derechos_agua'){if(!f.comuna)return '<span class="extra-v gris">Sin comuna</span>';
-    return `<a class="extra-v" href="https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" target="_blank" rel="noopener" title="Buscar en Google los derechos de aseo de la Municipalidad de ${E(f.comuna)}">Aseo ${E(f.comuna)} ↗</a>`;}
+    if(!r)return '<span class="extra-v gris">Rol sin dato</span>'+comunaV(f);
+    return `<span class="extra-v" title="${r.fuente==='SII'?'Rol del SII de la propiedad que encontró Inciti':'Rol impreso en el aviso'}">Rol ${E(r.rol)} <span class="gris">· ${r.fuente==='SII'?'SII':'aviso'}</span>${r.aviso_dice?`<span class="falta">El aviso dice ${E(r.aviso_dice)}</span>`:''}</span>${comunaV(f)}`;}
+  if(k==='deuda_derechos_aseo'){if(!f.comuna)return '<span class="extra-v gris">Sin comuna</span>';
+    const mal=ASEO_MALO[normC(f.comuna)];
+    return `<a class="extra-v" href="https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" target="_blank" rel="noopener" title="Buscar en Google los derechos de aseo de la Municipalidad de ${E(f.comuna)}">Aseo ${E(f.comuna)} ↗</a>${mal?`<span class="extra-v falta">${E(mal)}</span>`:''}`;}
   return '';}
 function celdaV(f,k,ed,tit){
-  if(ed){const inp=`<input class="cv${k==='costo_tramitacion'?' fijo':''}${DEST_V.includes(k)?' dest':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${f[k]==null?'':fmtCLP(f[k])}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${k==='costo_tramitacion'?' title="Viene con $500.000. Si lo borras vuelve a $500.000."':''}>`;
+  if(ed){const pd=POR_DEFECTO_V[k];const inp=`<input class="cv${pd?' fijo':''}${DEST_V.includes(k)?' dest':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${f[k]==null?'':fmtCLP(f[k])}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${pd?` title="Viene con ${fmtCLP(pd)}. Si lo borras vuelve a ${fmtCLP(pd)}."`:''}>`;
     if(k!=='margen_objetivo')return `<td class="num${DEST_V.includes(k)?' dest':''}">${extraV(f,k)}${inp}</td>`;
     const fv=f.precio_venta==null,fm=f.margen_objetivo==null;
-    return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}</td>`;}
+    return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}${f.puja_sugerida!=null&&f.puja_sugerida<=0?'<span class="falta">¡Con ese margen no alcanza para pujar!</span>':''}</td>`;}
   if(k==='minimo')return `<td class="num">${minimoV(f)}</td>`;
   if(k==='inciti'){const t=f.inciti;
-    const sii=t&&t.dir_sii?`<div class="nota-v sii" title="Propiedad que tasó Inciti, según el SII. Compárala con la dirección de la fila.">Tasó ${E(t.dir_sii)}${t.comuna?', '+E(t.comuna):''}${t.rol_sii?' · rol SII '+E(t.rol_sii):''}</div>`:'';
+    const sii=t&&t.dir_sii?`<div class="nota-v sii" title="Propiedad que tasó Inciti, según el SII. Compárala con la dirección de la fila.">Tasó ${E(t.dir_sii)}${t.comuna?', '+E(t.comuna):''}</div>${t.rol_sii?`<div class="nota-v sii">Rol SII ${E(t.rol_sii)}</div>`:''}`:'';
     if(t&&t.clp){const pdf=/^https:\/\//.test(t.pdf||'')?`<a href="${E(t.pdf)}" target="_blank" rel="noopener">PDF del informe</a>`:'';
-      return `<td class="num">${fmtCLP(t.clp)}<div class="nota-v">${t.fecha?E(diaCorto(t.fecha))+(pdf?' · ':''):''}${pdf}</div>${sii}</td>`;}
+      return `<td class="num">${fmtCLP(t.clp)}${t.fecha?`<div class="nota-v">${E(diaCorto(t.fecha))}</div>`:''}${pdf?`<div class="nota-v">${pdf}</div>`:''}${sii}</td>`;}
     /* Sin valor. El motivo del Mercurio, o que no la ha tasado, o que no se pudo leer su archivo (nunca se confunde con "no tasada"). */
     const motivo=t&&t.texto?t.texto:(VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio':'El Mercurio no ha tasado esta causa');
     return `<td class="num"><span class="gris motivo">${E(motivo)}</span>${sii}</td>`;}
   if(k==='promedio_tasaciones')return `<td class="num">${f[k]==null?'—'+falta('una tasación'):fmtCLP(f[k])+(f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>':'')}</td>`;
-  if(k==='retorno_pct'){const p=f[k];if(p==null)return `<td class="num">—${falta(f.precio_venta==null?'precio de venta':'costos')}</td>`;const c=p>=25?'alto':p>=10?'medio':'bajo';
+  if(k==='retorno_pct'){const p=f[k];if(p==null)return `<td class="num">—${falta(f.precio_venta==null?'precio de venta':f.puja_fuente==null?'puja máxima':'costos')}</td>`;const c=p>=25?'alto':p>=10?'medio':'bajo';
     return `<td class="num"><span class="pctv ${c}">${String(p).replace('.',',')}%</span></td>`;}
-  const v=f[k],av=k==='delta'&&v==null?falta('precio de venta'):k==='costos_maximos'&&f.puja_maxima==null?falta('puja máxima'):'';
+  const v=f[k],sinV=f.precio_venta==null,sinP=f.puja_fuente==null;
+  const av=k==='delta'&&v==null?falta(sinV?'precio de venta':'puja máxima'):k==='costos_maximos'&&sinP?falta('puja máxima'):k==='costos_maximos'&&f.puja_fuente==='sugerida'?'<div class="nota-v">con la puja sugerida, la máxima está vacía</div>':'';
   return `<td class="num fuerte${k==='delta'&&v<0?' neg':''}">${v==null?'—':fmtSig(v)}${av}</td>`;}
 function ventaHTML(){const V=VENTA;
   let h=`<section class="venta" aria-label="Gestión de venta">`;
@@ -556,7 +578,7 @@ function ventaHTML(){const V=VENTA;
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
   const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${LINK_V[k]?`<a href="${LINK_V[k]}" target="_blank" rel="noopener" title="Certificado de deuda de contribuciones en la TGR">${t} ↗</a>`:t}</th>`).join('');
   const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
-  return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
+  return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(([k])=>`<col${ANCHO_V[k]?` style="width:${ANCHO_V[k]}"`:''}>`).join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
 /* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
    filtros escondidos, porque sirve para lo comprado y para proyectar remates que todavía no ocurren. Basta un campo. */
 /* 3. Historial de la tabla de venta (Diego, 11 de Diciembre). Lo que se elimina con el clic derecho no se borra, queda aquí
@@ -597,12 +619,36 @@ async function ventaBuscar(){const f=VENTA.f,q=new URLSearchParams({trib:f.trib,
   try{VENTA.res=await api('/api/venta/buscar?'+q);}catch(e){aviso(e.message);return;}
   const c=document.getElementById('vres');if(c)c.innerHTML=ventaResHTML();}
 /* Guarda una celda al salir de ella o con Enter. Vuelve a dibujar la tabla sin perder el desplazamiento ni la celda a la que se pasó. */
+/* 8. La misma cuenta de calcular() de interfaz/venta.py, para mostrar el resultado al instante (Diego, 11 de Diciembre). La prueba 21
+   comprueba con muchos casos que las dos den lo mismo. Si cambias una, cambia la otra. */
+const COSTOS_V=['deuda_agua','deuda_gas','deuda_luz','deuda_contribuciones','deuda_derechos_aseo','costo_tramitacion','costo_remodelacion'];
+function calcV(f){const costos=COSTOS_V.reduce((s,k)=>s+(f[k]||0),0),v=f.precio_venta,m=f.margen_objetivo,p=f.puja_maxima;
+  const sug=(v!=null&&m!=null)?v-m-costos:null;let usada=null,fuente=null;
+  if(p!=null){usada=p;fuente='maxima';}else if(sug!=null&&sug>0){usada=sug;fuente='sugerida';}
+  const cmax=costos+(usada||0),inc=f.inciti&&f.inciti.clp,tas=[inc,f.tasacion_propiteq].filter(x=>x);
+  const delta=(v!=null&&usada!=null)?v-cmax:null;
+  return {costos_sin_puja:costos,costos_maximos:cmax,promedio_tasaciones:tas.length?Math.round(tas.reduce((a,b)=>a+b,0)/tas.length):null,n_tasaciones:tas.length,
+    delta,retorno_pct:delta!=null&&cmax>0?Math.round(delta/cmax*1000)/10:null,puja_sugerida:sug,puja_usada:usada,puja_fuente:fuente};}
+/* Lo escrito en una cajita, como número entero o null. Igual que entero() de interfaz/venta.py para lo que se puede escribir. */
+function numV(t){const s=String(t||'').replace(/[$\s.]/g,'').split(',')[0];return s===''?null:(/^\d+$/.test(s)?+s:NaN);}
+/* Formato mientras se escribe, $ y puntos, sin mover el cursor de su lugar contando desde la derecha. */
+function formatoVivo(t){const n=numV(t.value);if(n==null||isNaN(n))return;const desde=t.value.length-(t.selectionEnd||0);t.value=fmtCLP(n);const p=Math.max(1,t.value.length-desde);try{t.setSelectionRange(p,p);}catch(e){}}
 async function ventaEditar(t){await new Promise(r=>setTimeout(r,0));   // con Tab, el cursor recién pasa a la celda siguiente después del cambio
   const ant=document.activeElement,sig=ant&&ant.dataset&&ant.dataset.venta?[ant.dataset.venta,ant.dataset.bien]:null;
   const m=document.getElementById('marcoV'),x=m?m.scrollLeft:0;
-  try{await api('/api/venta/editar',{bien_clave:t.dataset.bien,campo:t.dataset.venta,valor:t.value});await cargarVenta();}catch(er){aviso(er.message);}
+  const f=(VENTA.filas||[]).find(r=>r.bien_clave===t.dataset.bien),k=t.dataset.venta,n=numV(t.value);
+  if(isNaN(n)){aviso(`Monto no válido (${t.value}). Escribe solo números.`);renderCentro();return;}
+  const antes=f?f[k]:undefined;
+  if(f){f[k]=n==null&&POR_DEFECTO_V[k]?POR_DEFECTO_V[k]:n;Object.assign(f,calcV(f));}   // al instante, sin esperar a Supabase
+  pintarV(x,sig);
+  try{const r=await api('/api/venta/editar',{bien_clave:t.dataset.bien,campo:k,valor:t.value});
+    if(f&&r.valor!==f[k]){f[k]=r.valor;Object.assign(f,calcV(f));pintarV(null,null);}}
+  catch(er){aviso('No se guardó. '+er.message);if(f){f[k]=antes;Object.assign(f,calcV(f));}pintarV(null,null);}}
+/* Redibuja la tabla sin perder el desplazamiento ni la celda donde está el cursor. */
+function pintarV(x,sig){const m0=document.getElementById('marcoV');if(x==null)x=m0?m0.scrollLeft:0;
+  if(!sig){const a=document.activeElement;sig=a&&a.dataset&&a.dataset.venta?[a.dataset.venta,a.dataset.bien,a.selectionEnd,a.value]:null;}   // guarda lo que se está escribiendo
   renderCentro();const m2=document.getElementById('marcoV');if(m2)m2.scrollLeft=x;
-  if(sig){const n=[...document.querySelectorAll('input[data-venta]')].find(i=>i.dataset.venta===sig[0]&&i.dataset.bien===sig[1]);if(n){n.focus();n.select();}}}
+  if(sig){const n=[...document.querySelectorAll('input[data-venta]')].find(i=>i.dataset.venta===sig[0]&&i.dataset.bien===sig[1]);if(n){if(sig[3]!=null)n.value=sig[3];n.focus();if(sig[2]!=null){try{n.setSelectionRange(sig[2],sig[2]);}catch(e){}}else n.select();}}}
 function render(){renderIzq();renderCentro();renderPanel();}
 
 // --- Acciones ------------------------------------------------------------------------------------------------------
@@ -663,6 +709,7 @@ document.addEventListener('change',async e=>{const t=e.target;
 let espera=null;
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.vbus){VENTA.f[t.dataset.vbus]=t.value;clearTimeout(VENTA.t);VENTA.t=setTimeout(ventaBuscar,300);return;}   // buscador de Ventas
+  if(t.dataset.venta){formatoVivo(t);return;}   // 8. $ y puntos mientras se escribe
   if(t.dataset.filtro&&!['edicion','pasados','trib','fecha'].includes(t.dataset.filtro)){UI.f[t.dataset.filtro]=t.value;const x=t.parentNode.querySelector('.borrar');if(x)x.hidden=!t.value;clearTimeout(espera);espera=setTimeout(buscar,250);}
   else if(t.dataset.form){UI.form[t.dataset.form]=t.value;}
   else if('papMonto' in t.dataset){UI.pap[+t.dataset.papMonto].monto=t.value;}});

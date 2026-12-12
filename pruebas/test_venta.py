@@ -50,7 +50,7 @@ class SupabaseDeMentira:
                 f = self.filas.get(nueva["bien_clave"])
                 if f is None:
                     self.n += 1
-                    f = {"id": self.n, **{k: None for k in V.FOTO + V.EDITABLES}, "costo_tramitacion": 500_000, "activa": True}
+                    f = {"id": self.n, **{k: None for k in V.FOTO + V.EDITABLES}, "costo_tramitacion": 500_000, "costo_remodelacion": 1_000_000, "activa": True}
                     self.filas[nueva["bien_clave"]] = f
                 f.update(nueva)
             return 201, ""
@@ -68,7 +68,7 @@ CONF = {"url": "https://agenda.supabase.co", "clave": "sb_publishable_agenda",
         "merc_url": "https://mercurio.supabase.co", "merc_clave": "sb_publishable_mercurio"}
 
 # 1. Cálculos con el ejemplo del bosquejo (calculado a mano).
-fila = {"deuda_agua": 320_000, "deuda_gas": 0, "deuda_luz": 85_000, "deuda_contribuciones": 1_200_000, "deuda_derechos_agua": 0,
+fila = {"deuda_agua": 320_000, "deuda_gas": 0, "deuda_luz": 85_000, "deuda_contribuciones": 1_200_000, "deuda_derechos_aseo": 0,
         "puja_maxima": 60_000_000, "costo_tramitacion": 500_000, "costo_remodelacion": 4_000_000,
         "tasacion_propiteq": 88_000_000, "precio_venta": 89_000_000, "margen_objetivo": 20_000_000}
 c = V.calcular(fila, 92_400_000)
@@ -137,7 +137,7 @@ sb = SupabaseDeMentira("fecha,hora,causa,valor_clp,valor_uf,pdf_url,resultado\n2
 V.agregar(CONF, con, remate_id, sb)
 f = sb.filas[bien_clave]
 revisar("agregar guarda la foto de la propiedad", f["causa_clave"] == causa_clave and f["direccion"] and f["minimo_monto"])
-revisar("tramitaciones nace en 500.000", f["costo_tramitacion"] == 500_000)
+revisar("tramitaciones nace en 500.000 y remodelación en 1.000.000", f["costo_tramitacion"] == 500_000 and f["costo_remodelacion"] == 1_000_000)
 revisar("agregar escribe con la clave de la agenda", sb.pedidos[-1][2] == "sb_publishable_agenda")
 V.editar(CONF, bien_clave, "precio_venta", "$80.000.000", sb)
 V.editar(CONF, bien_clave, "puja_maxima", "60000000", sb)
@@ -155,7 +155,7 @@ except V.ErrorVenta:
 L = V.listar(CONF, con, sb)
 r = L["filas"][0]
 revisar("la tabla trae la fila con la Tasación Inciti cruzada por la causa", len(L["filas"]) == 1 and r["inciti"]["clp"] == 50_000_000)
-revisar("la tabla calcula con lo guardado", r["costos_maximos"] == 60_500_000 and r["delta"] == 19_500_000 and r["promedio_tasaciones"] == 50_000_000)
+revisar("la tabla calcula con lo guardado", r["costos_maximos"] == 61_500_000 and r["delta"] == 18_500_000 and r["promedio_tasaciones"] == 50_000_000)
 revisar("la tabla trae la fecha del remate para la UF", bool(r["fecha_remate"]))
 revisar("la tabla trae las costas del mínimo", "minimo_costas_clp" in r)
 V.quitar(CONF, bien_clave, sb)
@@ -238,7 +238,7 @@ revisar("página. botón Ventas con la casita y el signo peso", '<button class="
         and ">$</text></svg>`;" in html)
 m = re.search(r"const COLS_V=\[(.*?)\];\n", html)
 cols = re.findall(r"\['(\w+)','([^']+)'(,1)?\]", m.group(1)) if m else []
-ORDEN = ["minimo", "deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_agua", "puja_maxima",
+ORDEN = ["minimo", "deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_aseo", "puja_maxima",
          "costo_tramitacion", "costo_remodelacion", "costos_maximos", "inciti", "tasacion_propiteq", "promedio_tasaciones",
          "precio_venta", "delta", "retorno_pct", "margen_objetivo"]
 revisar("página. las 17 columnas después de la dirección van en el orden de Diego", [c[0] for c in cols] == ORDEN, [c[0] for c in cols])
@@ -277,10 +277,10 @@ revisar("página. el calendario tiene su propio botón al lado de Ventas y ya no
 revisar("página. Puja máxima destacada", "const DEST_V=['puja_maxima'];" in html and ".cv.dest{" in html and ".tv th.dest{" in html
         and "${DEST_V.includes(k)?' dest':''}" in cv)
 revisar("página. aviso rojo cuando falta un dato", "function falta(x){return `<span class=\"falta\">¡Falta ${x}!</span>`;}" in html
-        and "k==='delta'&&v==null?falta('precio de venta')" in cv and "falta(fv?'precio de venta':'margen')" in cv
+        and "k==='delta'&&v==null?falta(sinV?'precio de venta':'puja máxima')" in cv and "falta(fv?'precio de venta':'margen')" in cv
         and "falta('puja máxima')" in cv and "falta('una tasación')" in cv)
 revisar("página. mínimo en UF primero en pesos con la UF del día del remate y ley de bancos",
-        "(ley de bancos)" in mv and "UF.tabla[r]" in mv and "fmtCLP(Math.ceil(f.minimo_monto*v)+co)} <span class=\"lb\">(ley de bancos)</span>" in mv)
+        "(ley de bancos)" in mv and "UF.tabla[r]" in mv and "fmtCLP(Math.ceil(f.minimo_monto*v)+co)}<div class=\"lb\">(ley de bancos)</div>" in mv)
 
 # 10. Celda de Inciti con la propiedad que tasó y el motivo cuando no hay valor (11 de Diciembre). Filas con el formato real del
 # archivo del Mercurio (dos copiadas de tasaciones.csv del 11 de Diciembre) más una de falla inventada para C-1334-2025.
@@ -296,7 +296,7 @@ revisar("Inciti. sin ventas parecidas se dice en palabras", TR[clave_causa("652"
 revisar("Inciti. una falla sola se dice en palabras", V.leer_tasaciones(CSV_REAL.split("\n")[0] + "\n" + CSV_REAL.split("\n")[3] + "\n")[clave_causa("1334", "2025", "3° Juzgado Civil de Santiago")]["texto"] == "Falló la tasación del Mercurio ese día")
 revisar("Inciti. C-21399-2023 no recibe la tasación de C-1334-2025 aunque la calle se parezca", clave_causa("21399", "2023", "15° Juzgado Civil de Santiago") not in TR)
 ci = html[html.index("if(k==='inciti'){"):html.index("if(k==='promedio_tasaciones')")]
-revisar("página. la celda de Inciti muestra la propiedad que tasó", "Tasó ${E(t.dir_sii)}" in ci and "rol SII '+E(t.rol_sii)" in ci and ci.count("${sii}") == 2)
+revisar("página. la celda de Inciti muestra la propiedad que tasó", "Tasó ${E(t.dir_sii)}" in ci and "Rol SII ${E(t.rol_sii)}" in ci and ci.count("${sii}") == 2)
 revisar("página. sin tasación dice por qué, y no confunde un error de lectura con no tasada",
         "'El Mercurio no ha tasado esta causa'" in ci and "VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio'" in ci)
 
@@ -316,7 +316,7 @@ except V.ErrorVenta:
     revisar("historial. avisa si la propiedad no está", True)
 revisar("historial. nunca se pide borrar a Supabase", all(m != "DELETE" for m, _, _ in sbh.pedidos))
 con2.close()
-revisar("página. columna Derechos de aseo", "['deuda_derechos_agua','Derechos de aseo',1]" in html and "Derechos de agua" not in html)
+revisar("página. columna Derechos de aseo", "['deuda_derechos_aseo','Derechos de aseo',1]" in html and "Derechos de agua" not in html)
 revisar("página. sin la X en la fila, se elimina con clic derecho en la dirección",
         "quitarv" not in html and "document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[data-bien]');if(!td||UI.modo!=='venta')return;e.preventDefault();" in html
         and ">Eliminar gestión de venta de esta propiedad</button>" in html and 'data-acc="ventaQuitar"' in html[html.index("function menuV("):])
@@ -344,13 +344,91 @@ ex = html[html.index("function extraV("):html.index("function celdaV(")]
 revisar("página. enlace a la TGR en el título de Deuda contribuciones",
         "const LINK_V={deuda_contribuciones:'https://tgr.gob.cl/tramites-tgr/certificado-de-deuda-de-contribuciones/'};" in html and '<a href="${LINK_V[k]}" target="_blank" rel="noopener"' in html[html.index("cab2=COLS_V"):html.index("cab2=COLS_V")+400])
 revisar("página. derechos de aseo busca en Google la municipalidad de la comuna",
-        "https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" in ex and "k==='deuda_derechos_agua'" in ex)
+        "https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" in ex and "k==='deuda_derechos_aseo'" in ex)
 revisar("página. el rol va sobre la cajita de contribuciones con su fuente", "k==='deuda_contribuciones'" in ex and "Rol ${E(r.rol)}" in ex and '<span class="extra-v gris">Rol sin dato</span>' in ex
         and "${extraV(f,k)}${inp}" in html)
 revisar("página. sin el título Gestión de venta ni su explicación", "Gestión de venta</h2>" not in html and "Lo que va en cajitas lo escribes tú" not in html)
 revisar("página. títulos de columna centrados, resumen chico y letra más grande",
         ".venta .tv th{font-size:12.5px;text-align:center;vertical-align:middle;" in html and ".venta .resumen{display:flex;" in html
         and ".venta .tv{font-size:14px}" in html and html.rindex(".venta .tv{font-size:14px}") > html.index(".tv{table-layout:fixed"))
+
+
+# 13. Pedidos de Diego del 11 de Diciembre en la noche. Columna de aseo con su nombre, remodelación base, puja sugerida cuando
+# falta la máxima, la misma cuenta en la página y en Python, formato al escribir, comuna bajo el rol, San Bernardo y portales de pago.
+import random, shutil, subprocess
+fuente_py = (RAIZ / "interfaz" / "venta.py").read_text(encoding="utf-8")
+revisar("aseo. la columna se llama deuda_derechos_aseo en Python y en la página", "deuda_derechos_aseo" in V.DEUDAS
+        and "derechos_agua" not in fuente_py and "derechos_agua" not in html)
+sbd = SupabaseDeMentira(); con4 = crear(Path(tmp.name) / "venta4.db"); cargar_edicion(con4, "2026-10-14", "x", RAIZ / "banco_pruebas" / "2026-10-14")
+V.agregar(CONF, con4, remate_id, sbd); V.editar(CONF, bien_clave, "costo_remodelacion", "3.000.000", sbd)
+V.editar(CONF, bien_clave, "costo_remodelacion", "", sbd)
+revisar("remodelación vacía vuelve a 1.000.000", sbd.filas[bien_clave]["costo_remodelacion"] == 1_000_000 and V.REMODELACION_POR_DEFECTO == 1_000_000)
+revisar("portales. la tabla trae los portales de la comuna", "portales" in V.listar(CONF, con4, sbd)["filas"][0])
+con4.close()
+
+# 9. Margen lleno y puja máxima vacía. Antes daba 10.807% porque los costos no traían puja. Calculado a mano.
+c9 = V.calcular({"precio_venta": 60_000_000, "margen_objetivo": 10_000_000, "costo_tramitacion": 500_000})
+revisar("sin puja máxima usa la puja sugerida", c9["puja_sugerida"] == 49_500_000 and c9["puja_usada"] == 49_500_000 and c9["puja_fuente"] == "sugerida")
+revisar("con la puja sugerida el delta es justo el margen", c9["costos_maximos"] == 50_000_000 and c9["delta"] == 10_000_000 and c9["retorno_pct"] == 20.0, c9)
+c9b = V.calcular({"precio_venta": 60_000_000, "margen_objetivo": 10_000_000, "costo_tramitacion": 500_000, "puja_maxima": 40_000_000})
+revisar("con puja máxima escrita manda la máxima", c9b["puja_usada"] == 40_000_000 and c9b["puja_fuente"] == "maxima" and c9b["delta"] == 19_500_000)
+c9c = V.calcular({"precio_venta": 60_000_000, "margen_objetivo": 70_000_000, "costo_tramitacion": 500_000})
+revisar("si el margen no deja puja no inventa delta ni %", c9c["puja_usada"] is None and c9c["delta"] is None and c9c["retorno_pct"] is None)
+c9d = V.calcular({"precio_venta": 60_000_000, "costo_tramitacion": 500_000})
+revisar("sin puja ni margen no hay delta ni % (nada de 10.807%)", c9d["delta"] is None and c9d["retorno_pct"] is None)
+
+# 8. La página calcula al instante con calcV(). Debe dar exactamente lo mismo que calcular() en miles de filas al azar.
+nodo = shutil.which("node")
+if not nodo:
+    print("AVISO sin node en esta máquina, se salta la comparación de calcV con calcular")
+else:
+    js = html[html.index("const COSTOS_V="):html.index("/* Lo escrito en una cajita")] + html[html.index("function numV("):html.index("/* Formato mientras se escribe")]
+    azar = random.Random(11122026)
+    def monto(p_vacio=0.3, tope=200_000_000):
+        return None if azar.random() < p_vacio else azar.choice([0, azar.randint(1, tope), azar.randint(1, 999) * 1000])
+    casos = []
+    for _ in range(3000):
+        fila = {k: monto() for k in V.COSTOS}
+        fila.update(puja_maxima=monto(0.5), precio_venta=monto(0.2, 400_000_000), margen_objetivo=monto(0.4, 100_000_000),
+                    tasacion_propiteq=monto(0.5, 300_000_000))
+        casos.append({"fila": fila, "inciti": monto(0.4, 300_000_000)})
+    prog = js + "\nconst C=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify({calc:C.casos.map(c=>calcV(Object.assign({},c.fila,{inciti:c.inciti==null?null:{clp:c.inciti}}))),num:C.textos.map(numV)}));"
+    textos = ["$1.234.567", "1234567", "", " 500.000 ", "$0", "20.000.000"]
+    sal = subprocess.run([nodo, "-e", prog], input=json.dumps({"casos": casos, "textos": textos}), capture_output=True, text=True, timeout=60)
+    if sal.returncode != 0:
+        revisar("calcV de la página corre en node", False, sal.stderr[:300])
+    else:
+        r_js = json.loads(sal.stdout)
+        distintos = [i for i, c in enumerate(casos) if V.calcular(c["fila"], c["inciti"]) != r_js["calc"][i]]
+        revisar("calcV de la página da lo mismo que calcular() en 3.000 filas al azar", not distintos,
+                distintos[:3] and (casos[distintos[0]], V.calcular(casos[distintos[0]]["fila"], casos[distintos[0]]["inciti"]), r_js["calc"][distintos[0]]))
+        revisar("numV de la página lee los montos igual que entero()", r_js["num"] == [V.entero(t) for t in textos], r_js["num"])
+
+pv = html[html.index("async function ventaEditar("):html.index("function pintarV(")]
+revisar("página. el formato $ y puntos se pone mientras se escribe", "if(t.dataset.venta){formatoVivo(t);return;}" in html and "t.value=fmtCLP(n)" in html)
+revisar("página. al editar se recalcula y se dibuja antes de esperar a Supabase",
+        pv.index("Object.assign(f,calcV(f))") < pv.index("pintarV(x,sig)") < pv.index("await api('/api/venta/editar'"))
+revisar("página. remodelación y tramitaciones con su valor base", "const POR_DEFECTO_V={costo_tramitacion:500000,costo_remodelacion:1000000};" in html)
+revisar("página. más ancho para el mínimo y la Tasación Inciti", "const ANCHO_V={minimo:'8%',inciti:'9%'" in html)
+revisar("página. la comuna va bajo el rol", "function comunaV(f){return f.comuna?`<span class=\"extra-v gris\">Comuna ${E(f.comuna)}</span>`:'';}" in html
+        and "comunaV(f)" in html[html.index("function extraV("):html.index("function celdaV(")])
+revisar("página. aviso de que la página de aseo de San Bernardo no sirve", "'san bernardo':'Ojo, la página de aseo de San Bernardo no sirve" in html
+        and "ASEO_MALO[normC(f.comuna)]" in html)
+
+# 3. Portales de pago de agua, luz y gas por comuna (db/portales_pago.json).
+P = json.loads((RAIZ / "db" / "portales_pago.json").read_text(encoding="utf-8"))
+revisar("portales. están las 52 comunas de la Región Metropolitana", len(P["comunas"]) == 52)
+usadas = {e for c in P["comunas"].values() for s in ("agua", "luz", "gas") for e in c[s]}
+revisar("portales. toda empresa nombrada tiene su página", usadas <= set(P["empresas"]) and all(v["url"].startswith("https://") for v in P["empresas"].values()))
+pm = V.portales("Maipú")
+revisar("portales. Maipú tiene SMAPA, y en luz Enel y CGE según el sector", [e["empresa"] for e in pm["agua"]] == ["SMAPA"]
+        and [e["empresa"] for e in pm["luz"]] == ["Enel", "CGE"] and pm["gas"][0]["url"] == "https://www.metrogas.cl/pagar-mi-cuenta")
+revisar("portales. la comuna se reconoce aunque venga escrita distinto", V.portales("TIL TIL") == V.portales("Tiltil") and V.portales("SAN JOAQUIN") is not None)
+revisar("portales. comuna desconocida o vacía no inventa nada", V.portales("Valparaíso") is None and V.portales(None) is None)
+revisar("portales. lo no confirmado queda en blanco", V.portales("Alhué")["agua"] == [] and V.portales("Alhué")["luz"] == [])
+pt = html[html.index("function portalV("):html.index("function extraV(")]
+revisar("página. agua, luz y gas muestran el portal de la comuna", "const SERV_V={deuda_agua:'agua',deuda_luz:'luz',deuda_gas:'gas'};" in html
+        and "if(SERV_V[k])return portalV(f,k);" in html and "Sin portal, revisar" in pt and "según sector, mira la boleta" in pt)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

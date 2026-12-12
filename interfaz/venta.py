@@ -23,6 +23,7 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import math
 import re
 import time
 import urllib.error
@@ -38,10 +39,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 TABLA = "venta_propiedades"
 TASACIONES = "mercurio/estado/tasaciones.csv"         # bucket/archivo en el proyecto mercurio-robot
 TRAMITACION_POR_DEFECTO = 500_000                      # pedido de Diego, editable por fila
+REMODELACION_POR_DEFECTO = 1_000_000                   # pedido de Diego del 11 de Diciembre, editable por fila
+POR_DEFECTO = {"costo_tramitacion": TRAMITACION_POR_DEFECTO, "costo_remodelacion": REMODELACION_POR_DEFECTO}
 ESPERA_SEG = 15                                        # tiempo máximo por pedido a Supabase. Puesto por Claude.
 CACHE_TASACIONES_SEG = 600                             # se vuelve a bajar a lo más cada 10 minutos. Puesto por Claude.
 
-DEUDAS = ["deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_agua"]
+DEUDAS = ["deuda_agua", "deuda_gas", "deuda_luz", "deuda_contribuciones", "deuda_derechos_aseo"]   # aseo, renombrada el 11 de Diciembre
 COSTOS = DEUDAS + ["costo_tramitacion", "costo_remodelacion"]          # todo lo que se gasta, sin la puja
 EDITABLES = COSTOS + ["puja_maxima", "tasacion_propiteq", "precio_venta", "margen_objetivo"]
 FOTO = ["bien_clave", "causa_clave", "direccion", "tribunal", "rol", "anio", "minimo_monto", "minimo_moneda"]
@@ -107,23 +110,36 @@ def entero(valor):
     return int(round(n))
 
 
+def redondear(x):
+    """Redondeo al entero más cercano, con .5 hacia arriba, igual que Math.round de la página (round de Python no lo hace así)."""
+    return math.floor(x + 0.5)
+
+
 def calcular(fila: dict, inciti_clp=None) -> dict:
     """Columnas calculadas de una fila. Una celda vacía cuenta como 0 en las sumas.
-    Costos máximos = deudas + tramitaciones + remodelación + puja máxima.
-    Promedio de tasaciones = promedio de las que existan (una sola si falta la otra).
-    Delta = precio de venta - costos máximos. % de retorno = delta / costos máximos x 100.
-    Puja sugerida = precio de venta - margen deseado - costos (sin la puja)."""
+    Costos sin la puja = deudas + tramitaciones + remodelación.
+    Puja sugerida = precio de venta - margen deseado - costos sin la puja.
+    Puja usada = la puja máxima escrita. Si está vacía, la puja sugerida (si es positiva), pedido de Diego del 11 de Diciembre,
+    porque sin puja los costos máximos quedaban chicos y el % de retorno salía absurdo (11.457%).
+    Costos máximos = costos sin la puja + puja usada. Delta = precio de venta - costos máximos, solo si hay puja usada.
+    % de retorno = delta / costos máximos x 100. Promedio de tasaciones = promedio de las que existan.
+    La página repite esta cuenta en calcV() para mostrarla al instante. pruebas/test_venta.py comprueba que las dos den lo mismo."""
     costos = sum(fila.get(k) or 0 for k in COSTOS)
-    cmax = costos + (fila.get("puja_maxima") or 0)
-    tas = [x for x in (inciti_clp, fila.get("tasacion_propiteq")) if x]
-    prom = round(sum(tas) / len(tas)) if tas else None
-    venta = fila.get("precio_venta")
-    delta = venta - cmax if venta is not None else None
-    pct = round(delta / cmax * 100, 1) if delta is not None and cmax > 0 else None
-    margen = fila.get("margen_objetivo")
+    venta, margen, puja = fila.get("precio_venta"), fila.get("margen_objetivo"), fila.get("puja_maxima")
     sugerida = venta - margen - costos if venta is not None and margen is not None else None
+    if puja is not None:
+        usada, fuente = puja, "maxima"
+    elif sugerida is not None and sugerida > 0:
+        usada, fuente = sugerida, "sugerida"
+    else:
+        usada, fuente = None, None
+    cmax = costos + (usada or 0)
+    tas = [x for x in (inciti_clp, fila.get("tasacion_propiteq")) if x]
+    prom = redondear(sum(tas) / len(tas)) if tas else None
+    delta = venta - cmax if venta is not None and usada is not None else None
+    pct = redondear(delta / cmax * 1000) / 10 if delta is not None and cmax > 0 else None
     return {"costos_sin_puja": costos, "costos_maximos": cmax, "promedio_tasaciones": prom, "n_tasaciones": len(tas),
-            "delta": delta, "retorno_pct": pct, "puja_sugerida": sugerida}
+            "delta": delta, "retorno_pct": pct, "puja_sugerida": sugerida, "puja_usada": usada, "puja_fuente": fuente}
 
 
 # ─────────────────────────── Tasaciones de Inciti (solo lectura) ───────────────────────────
@@ -266,6 +282,35 @@ def rol_avaluo(sii, aviso):
     return None
 
 
+# Portales de pago de agua, luz y gas por comuna (pedido de Diego del 11 de Diciembre). Datos en db/portales_pago.json, armados con
+# búsquedas en la web, con la fuente de cada empresa en PORTALES_PAGO.md. Lo que no se pudo confirmar queda en blanco.
+PORTALES = RAIZ / "db" / "portales_pago.json"
+_PORTALES = {}
+
+
+def _llave_comuna(c):
+    from db.carga import normalizar
+    return re.sub(r"[\s-]", "", normalizar(c or ""))     # "Til Til", "Tiltil" y "Til-Til" son la misma
+
+
+def portales(comuna, ruta=None):
+    """Empresas de agua, luz y gas de la comuna, cada una con su página de pago. None si la comuna no está en la lista."""
+    ruta = Path(ruta or PORTALES)
+    if ruta not in _PORTALES:
+        try:
+            d = json.loads(ruta.read_text(encoding="utf-8"))
+            _PORTALES[ruta] = (d.get("empresas") or {}, {_llave_comuna(v["comuna"]): v for v in (d.get("comunas") or {}).values()})
+        except (OSError, ValueError, KeyError):
+            _PORTALES[ruta] = ({}, {})
+    empresas, comunas = _PORTALES[ruta]
+    c = comunas.get(_llave_comuna(comuna)) if comuna else None
+    if not c:
+        return None
+    arma = lambda lista: [{"empresa": e, "url": (empresas.get(e) or {}).get("url"), "verificada": bool((empresas.get(e) or {}).get("verificada")),
+                           "nota": (empresas.get(e) or {}).get("nota")} for e in lista]
+    return {"agua": arma(c.get("agua") or []), "luz": arma(c.get("luz") or []), "gas": arma(c.get("gas") or []), "nota": c.get("nota")}
+
+
 def textos_de_bien(con, bien_clave):
     return [r[0] for r in con.execute("SELECT a.texto FROM remates r JOIN avisos a ON a.id = r.aviso_id JOIN bienes b ON b.id = r.bien_id "
                                       "WHERE b.clave = ?", (bien_clave,))]
@@ -297,6 +342,7 @@ def listar(conf, con, pedir_fn=None) -> dict:
                        "minimo_costas_clp": local["minimo_costas_clp"] if local else None,   # en UF se suman enteras (ley de bancos)
                        # 11 de Diciembre (Diego). Comuna para buscar los derechos de aseo y rol de avalúo para las contribuciones.
                        "comuna": (local["comuna"] if local else None) or t.get("comuna"),
+                       "portales": portales((local["comuna"] if local else None) or t.get("comuna")),
                        "rol_avaluo": rol_avaluo(t.get("rol_sii"), rol_avaluo_aviso(textos_de_bien(con, f["bien_clave"])) if con is not None else None),
                        "inciti": t or None, **calcular(f, t.get("clp"))})
     return {"filas": salida, "error_tasaciones": error_tas}
@@ -320,8 +366,8 @@ def editar(conf, bien_clave: str, campo: str, valor, pedir_fn=None) -> dict:
     if campo not in EDITABLES:
         raise ErrorVenta("Esa columna no se puede escribir.")
     n = entero(valor)
-    if campo == "costo_tramitacion" and n is None:
-        n = TRAMITACION_POR_DEFECTO                    # vacío vuelve al valor de siempre
+    if n is None and campo in POR_DEFECTO:
+        n = POR_DEFECTO[campo]                         # vacío vuelve al valor de siempre (tramitaciones y remodelación)
     q = "?bien_clave=eq." + urllib.parse.quote(bien_clave, safe="")
     codigo, texto = pedir_fn(_rest(conf, q), conf["clave"], "PATCH", {campo: n, "actualizado_en": _ahora()},
                              {"Prefer": "return=representation"})

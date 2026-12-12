@@ -1,0 +1,723 @@
+{
+ "_info": "Portales de pago por comuna de la Región Metropolitana, 11 de Diciembre de 2026. Generado por Claude con búsquedas en la web. Una comuna puede tener dos empresas según el sector, en ese caso hay que mirar la boleta. Lo que está en blanco no se pudo confirmar y lo revisa Diego.",
+ "empresas": {
+  "Aguas Andinas": {
+   "url": "https://www.aguasandinas.cl/web/aguasandinas/pagar-mi-cuenta",
+   "verificada": false,
+   "nota": "Dirección tomada de una ayuda de terceros. El sitio bloquea la lectura automática, no se pudo abrir."
+  },
+  "Aguas Cordillera": {
+   "url": "https://www.google.com/search?q=pagar+cuenta+Aguas+Cordillera",
+   "verificada": false,
+   "nota": "Sin página confirmada, el enlace busca en Google."
+  },
+  "SMAPA": {
+   "url": "https://www.smapa.cl",
+   "verificada": false,
+   "nota": "Sitio oficial de SMAPA. El botón de pago no se pudo leer sin JavaScript."
+  },
+  "Sacyr Agua Metropolitana": {
+   "url": "https://www.google.com/search?q=pagar+cuenta+Sacyr+Agua+Chacabuco+Colina",
+   "verificada": false,
+   "nota": "Ex Sacyr Agua Chacabuco. Sin página confirmada."
+  },
+  "Sacyr Agua Lampa": {
+   "url": "https://www.google.com/search?q=pagar+cuenta+Sacyr+Agua+Lampa",
+   "verificada": false,
+   "nota": "Sin página confirmada, el enlace busca en Google."
+  },
+  "Enel": {
+   "url": "https://www.enel.cl/es/clientes/servicios-en-linea/pago-de-cuenta.html",
+   "verificada": true,
+   "nota": "Verificada. Se paga con el número de cliente y su dígito, sin iniciar sesión."
+  },
+  "CGE": {
+   "url": "https://www.cge.cl",
+   "verificada": false,
+   "nota": "Sitio oficial de CGE. La página de pago no respondió a la lectura automática."
+  },
+  "Metrogas": {
+   "url": "https://www.metrogas.cl/pagar-mi-cuenta",
+   "verificada": true,
+   "nota": "Verificada. Única distribuidora de gas natural por red en la RM. El gas de balón no deja deuda en la propiedad."
+  }
+ },
+ "comunas": {
+  "alhue": {
+   "comuna": "Alhué",
+   "agua": [],
+   "luz": [],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua y luz sin confirmar. Hay cooperativas de agua potable rural."
+  },
+  "buin": {
+   "comuna": "Buin",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "calera de tango": {
+   "comuna": "Calera de Tango",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "cerrillos": {
+   "comuna": "Cerrillos",
+   "agua": [
+    "SMAPA",
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "cerro navia": {
+   "comuna": "Cerro Navia",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "colina": {
+   "comuna": "Colina",
+   "agua": [
+    "Sacyr Agua Metropolitana"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua, hay otras sanitarias en Chicureo y sectores nuevos (Aguas Manquehue, Aguas de Colina). Revisar la boleta."
+  },
+  "conchali": {
+   "comuna": "Conchalí",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "curacavi": {
+   "comuna": "Curacaví",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Luz sin confirmar."
+  },
+  "el bosque": {
+   "comuna": "El Bosque",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "el monte": {
+   "comuna": "El Monte",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "estacion central": {
+   "comuna": "Estación Central",
+   "agua": [
+    "SMAPA",
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "huechuraba": {
+   "comuna": "Huechuraba",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "independencia": {
+   "comuna": "Independencia",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "isla de maipo": {
+   "comuna": "Isla de Maipo",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "la cisterna": {
+   "comuna": "La Cisterna",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "la florida": {
+   "comuna": "La Florida",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "la granja": {
+   "comuna": "La Granja",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "la pintana": {
+   "comuna": "La Pintana",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "la reina": {
+   "comuna": "La Reina",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "lampa": {
+   "comuna": "Lampa",
+   "agua": [
+    "Sacyr Agua Lampa"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua, Batuco y otros sectores pueden tener otra sanitaria o agua potable rural."
+  },
+  "las condes": {
+   "comuna": "Las Condes",
+   "agua": [
+    "Aguas Cordillera",
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "lo barnechea": {
+   "comuna": "Lo Barnechea",
+   "agua": [
+    "Aguas Cordillera",
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua, en algunos sectores puede ser Aguas Manquehue (no confirmado)."
+  },
+  "lo espejo": {
+   "comuna": "Lo Espejo",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "lo prado": {
+   "comuna": "Lo Prado",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "macul": {
+   "comuna": "Macul",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "maipu": {
+   "comuna": "Maipú",
+   "agua": [
+    "SMAPA"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "maria pinto": {
+   "comuna": "María Pinto",
+   "agua": [],
+   "luz": [],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua y luz sin confirmar. Hay comités de agua potable rural."
+  },
+  "melipilla": {
+   "comuna": "Melipilla",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua, fuera de la ciudad hay comités de agua potable rural."
+  },
+  "nunoa": {
+   "comuna": "Ñuñoa",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "padre hurtado": {
+   "comuna": "Padre Hurtado",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "paine": {
+   "comuna": "Paine",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "pedro aguirre cerda": {
+   "comuna": "Pedro Aguirre Cerda",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "penaflor": {
+   "comuna": "Peñaflor",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "penalolen": {
+   "comuna": "Peñalolén",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "pirque": {
+   "comuna": "Pirque",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "providencia": {
+   "comuna": "Providencia",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "pudahuel": {
+   "comuna": "Pudahuel",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua, en algunos sectores puede ser Aguas Santiago Poniente (no confirmado)."
+  },
+  "puente alto": {
+   "comuna": "Puente Alto",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "quilicura": {
+   "comuna": "Quilicura",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "quinta normal": {
+   "comuna": "Quinta Normal",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "recoleta": {
+   "comuna": "Recoleta",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "renca": {
+   "comuna": "Renca",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "san bernardo": {
+   "comuna": "San Bernardo",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "san joaquin": {
+   "comuna": "San Joaquín",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "san jose de maipo": {
+   "comuna": "San José de Maipo",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "san miguel": {
+   "comuna": "San Miguel",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "san pedro": {
+   "comuna": "San Pedro",
+   "agua": [],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": "Agua sin confirmar, zona rural."
+  },
+  "san ramon": {
+   "comuna": "San Ramón",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "santiago": {
+   "comuna": "Santiago",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "talagante": {
+   "comuna": "Talagante",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "tiltil": {
+   "comuna": "Tiltil",
+   "agua": [
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  },
+  "vitacura": {
+   "comuna": "Vitacura",
+   "agua": [
+    "Aguas Cordillera",
+    "Aguas Andinas"
+   ],
+   "luz": [
+    "Enel",
+    "CGE"
+   ],
+   "gas": [
+    "Metrogas"
+   ],
+   "nota": null
+  }
+ }
+}
