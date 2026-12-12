@@ -23,6 +23,7 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -244,6 +245,32 @@ def foto_de_bien(con, bien_clave: str) -> dict | None:
     return _dict(cur, cur.fetchone())
 
 
+# Rol de avalúo impreso en el aviso. Mismo patrón que el Mercurio (D:\\Mercurio\\motor\\tasacion.py, _ROL_AVALUO y rol_avaluo,
+# solo copiado, el Mercurio no se toca). Medido el 11 de Diciembre, 83 de 1.088 propiedades de la base lo traen (7%).
+_ROL_AVALUO = re.compile(r"(?i)rol\s+(?:de\s+)?aval[uú]o(?:\s+fiscal)?(?:\s+(?:n[°ºo]\.?|n[uú]mero|nro\.?))?\s*:?\s*(\d{1,5})\s*-\s*(\d{1,5})\b")
+
+
+def rol_avaluo_aviso(textos):
+    """El rol de avalúo impreso en los avisos de la propiedad, si hay uno solo. Si no hay o hay varios distintos, None."""
+    roles = {f"{int(a)}-{int(b)}" for t in textos or [] for a, b in _ROL_AVALUO.findall(t or "")}
+    return roles.pop() if len(roles) == 1 else None
+
+
+def rol_avaluo(sii, aviso):
+    """Rol de avalúo para la columna de contribuciones (Diego, 11 de Diciembre). Manda el del SII que encontró Inciti, que está
+    verificado. Si no hay, el impreso en el aviso. Si los dos existen y no coinciden, se avisa."""
+    if sii:
+        return {"rol": sii, "fuente": "SII", "aviso_dice": aviso if aviso and aviso != sii else None}
+    if aviso:
+        return {"rol": aviso, "fuente": "aviso", "aviso_dice": None}
+    return None
+
+
+def textos_de_bien(con, bien_clave):
+    return [r[0] for r in con.execute("SELECT a.texto FROM remates r JOIN avisos a ON a.id = r.aviso_id JOIN bienes b ON b.id = r.bien_id "
+                                      "WHERE b.clave = ?", (bien_clave,))]
+
+
 def _direccion(f):
     return ", ".join(x for x in (f.get("direccion"), f.get("comuna")) if x) or None
 
@@ -268,6 +295,9 @@ def listar(conf, con, pedir_fn=None) -> dict:
         salida.append({**{k: f.get(k) for k in FOTO + EDITABLES}, "id": f.get("id"), "rol_txt": rol_txt,
                        "fecha_remate": local["fecha_remate"] if local else None,
                        "minimo_costas_clp": local["minimo_costas_clp"] if local else None,   # en UF se suman enteras (ley de bancos)
+                       # 11 de Diciembre (Diego). Comuna para buscar los derechos de aseo y rol de avalúo para las contribuciones.
+                       "comuna": (local["comuna"] if local else None) or t.get("comuna"),
+                       "rol_avaluo": rol_avaluo(t.get("rol_sii"), rol_avaluo_aviso(textos_de_bien(con, f["bien_clave"])) if con is not None else None),
                        "inciti": t or None, **calcular(f, t.get("clp"))})
     return {"filas": salida, "error_tasaciones": error_tas}
 

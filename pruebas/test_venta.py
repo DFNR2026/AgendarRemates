@@ -316,7 +316,7 @@ except V.ErrorVenta:
     revisar("historial. avisa si la propiedad no está", True)
 revisar("historial. nunca se pide borrar a Supabase", all(m != "DELETE" for m, _, _ in sbh.pedidos))
 con2.close()
-revisar("página. columna Derechos de agua", "['deuda_derechos_agua','Derechos de agua',1]" in html and "Deuda derechos de agua" not in html)
+revisar("página. columna Derechos de aseo", "['deuda_derechos_agua','Derechos de aseo',1]" in html and "Derechos de agua" not in html)
 revisar("página. sin la X en la fila, se elimina con clic derecho en la dirección",
         "quitarv" not in html and "document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[data-bien]');if(!td||UI.modo!=='venta')return;e.preventDefault();" in html
         and ">Eliminar gestión de venta de esta propiedad</button>" in html and 'data-acc="ventaQuitar"' in html[html.index("function menuV("):])
@@ -325,6 +325,32 @@ revisar("página. botón Historial con Volver a la tabla", 'data-acc="ventaHist"
 revisar("página. la tabla cabe en el ancho, sin desplazamiento horizontal",
         ".tv{table-layout:fixed;width:100%;min-width:0;" in html and ".marco-v{overflow-x:visible}" in html and ".cv{width:100%;min-width:0;" in html
         and html.rindex(".cv{width:100%") > html.index(".cv{width:124px") and "<colgroup>" in html)
+
+# 12. Rol de avalúo, TGR, derechos de aseo, sin título, resumen chico, títulos centrados y letra más grande (11 de Diciembre, noche).
+revisar("rol. lee el rol de avalúo impreso en el aviso", V.rol_avaluo_aviso(["... Rol de Avalúo N° 738-21 de la comuna de Lampa ..."]) == "738-21"
+        and V.rol_avaluo_aviso(["rol de avaluo fiscal: 05200-095"]) == "5200-95")
+revisar("rol. con dos roles distintos en los avisos no elige ninguno", V.rol_avaluo_aviso(["Rol de avalúo 1-2", "rol de avalúo 3-4"]) is None)
+revisar("rol. manda el del SII y avisa si el aviso dice otro", V.rol_avaluo("738-21", "738-22") == {"rol": "738-21", "fuente": "SII", "aviso_dice": "738-22"}
+        and V.rol_avaluo("738-21", "738-21")["aviso_dice"] is None)
+revisar("rol. sin SII usa el del aviso, y sin ninguno no hay rol", V.rol_avaluo(None, "66-90") == {"rol": "66-90", "fuente": "aviso", "aviso_dice": None}
+        and V.rol_avaluo(None, None) is None)
+sbr = SupabaseDeMentira(CSV_REAL.replace("1334-2025|3° Juzgado Civil de Santiago", causa_clave.split("|")[0] + "|" + causa_clave.split("|")[1].upper()))
+con3 = crear(Path(tmp.name) / "venta3.db"); cargar_edicion(con3, "2026-10-14", "x", RAIZ / "banco_pruebas" / "2026-10-14")
+V.olvidar_tasaciones(); V.agregar(CONF, con3, remate_id, sbr)
+f3 = V.listar(CONF, con3, sbr)["filas"][0]; V.olvidar_tasaciones(); con3.close()
+revisar("rol. la tabla trae el rol del SII de la tasación y la comuna", f3["rol_avaluo"] and f3["rol_avaluo"]["rol"] == "738-21" and f3["rol_avaluo"]["fuente"] == "SII"
+        and f3["comuna"])
+ex = html[html.index("function extraV("):html.index("function celdaV(")]
+revisar("página. enlace a la TGR en el título de Deuda contribuciones",
+        "const LINK_V={deuda_contribuciones:'https://tgr.gob.cl/tramites-tgr/certificado-de-deuda-de-contribuciones/'};" in html and '<a href="${LINK_V[k]}" target="_blank" rel="noopener"' in html[html.index("cab2=COLS_V"):html.index("cab2=COLS_V")+400])
+revisar("página. derechos de aseo busca en Google la municipalidad de la comuna",
+        "https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" in ex and "k==='deuda_derechos_agua'" in ex)
+revisar("página. el rol va sobre la cajita de contribuciones con su fuente", "k==='deuda_contribuciones'" in ex and "Rol ${E(r.rol)}" in ex and '<span class="extra-v gris">Rol sin dato</span>' in ex
+        and "${extraV(f,k)}${inp}" in html)
+revisar("página. sin el título Gestión de venta ni su explicación", "Gestión de venta</h2>" not in html and "Lo que va en cajitas lo escribes tú" not in html)
+revisar("página. títulos de columna centrados, resumen chico y letra más grande",
+        ".venta .tv th{font-size:12.5px;text-align:center;vertical-align:middle;" in html and ".venta .resumen{display:flex;" in html
+        and ".venta .tv{font-size:14px}" in html and html.rindex(".venta .tv{font-size:14px}") > html.index(".tv{table-layout:fixed"))
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
