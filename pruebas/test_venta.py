@@ -416,19 +416,42 @@ revisar("página. aviso de que la página de aseo de San Bernardo no sirve", "'s
         and "ASEO_MALO[normC(f.comuna)]" in html)
 
 # 3. Portales de pago de agua, luz y gas por comuna (db/portales_pago.json).
-P = json.loads((RAIZ / "db" / "portales_pago.json").read_text(encoding="utf-8"))
+P = P2 = json.loads((RAIZ / "db" / "portales_pago.json").read_text(encoding="utf-8"))
 revisar("portales. están las 52 comunas de la Región Metropolitana", len(P["comunas"]) == 52)
 usadas = {e for c in P["comunas"].values() for s in ("agua", "luz", "gas") for e in c[s]}
 revisar("portales. toda empresa nombrada tiene su página", usadas <= set(P["empresas"]) and all(v["url"].startswith("https://") for v in P["empresas"].values()))
 pm = V.portales("Maipú")
-revisar("portales. Maipú tiene SMAPA, y en luz Enel y CGE según el sector", [e["empresa"] for e in pm["agua"]] == ["SMAPA"]
-        and [e["empresa"] for e in pm["luz"]] == ["Enel", "CGE"] and pm["gas"][0]["url"] == "https://www.metrogas.cl/pagar-mi-cuenta")
+revisar("portales. Maipú tiene SMAPA y Enel (corregido el 13 de Diciembre, antes Enel y CGE)", [e["empresa"] for e in pm["agua"]] == ["SMAPA"]
+        and [e["empresa"] for e in pm["luz"]] == ["Enel"] and pm["gas"][0]["url"] == "https://www.metrogas.cl/pagar-mi-cuenta")
 revisar("portales. la comuna se reconoce aunque venga escrita distinto", V.portales("TIL TIL") == V.portales("Tiltil") and V.portales("SAN JOAQUIN") is not None)
 revisar("portales. comuna desconocida o vacía no inventa nada", V.portales("Valparaíso") is None and V.portales(None) is None)
 revisar("portales. lo no confirmado queda en blanco", V.portales("Alhué")["agua"] == [] and V.portales("Alhué")["luz"] == [])
 pt = html[html.index("function portalV("):html.index("function extraV(")]
 revisar("página. agua, luz y gas muestran el portal de la comuna", "const SERV_V={deuda_agua:'agua',deuda_luz:'luz',deuda_gas:'gas'};" in html
         and "if(SERV_V[k])return portalV(f,k);" in html and "Sin portal, revisar" in pt and "según sector, mira la boleta" in pt)
+
+
+# 14. Pedidos de Diego del 13 de Diciembre. Buscador de N° de cliente de Enel, Servipag, Ventas al instante y revisión de empresas
+# con la lista que le pasaron (luz de Maipú y del sector oriente con Enel, CGE en el sur, Puente Alto con CGE y EEPA).
+emp = lambda comuna, serv: [e["empresa"] for e in V.portales(comuna)[serv]]
+revisar("revisión. Enel solo en Maipú, Santiago, Ñuñoa, San Joaquín, Providencia, San Miguel, La Cisterna y el sector oriente",
+        all(emp(c, "luz") == ["Enel"] for c in ("Maipú", "Santiago", "Ñuñoa", "San Joaquín", "Providencia", "San Miguel", "La Cisterna",
+                                                 "Las Condes", "Vitacura", "Lo Barnechea", "La Reina", "Peñalolén")))
+revisar("revisión. CGE en San Bernardo, El Bosque y Buin, y Puente Alto con CGE y EEPA", all(emp(c, "luz") == ["CGE"] for c in ("San Bernardo", "El Bosque", "Buin"))
+        and emp("Puente Alto", "luz") == ["CGE", "EEPA"])
+revisar("revisión. Aguas Andinas también en Lampa y Colina según el sector", "Aguas Andinas" in emp("Lampa", "agua") and "Aguas Andinas" in emp("Colina", "agua"))
+revisar("revisión. las páginas de pago verificadas en el Chrome de Diego quedan marcadas", all(P2["empresas"][e]["verificada"] for e in
+        ("Aguas Andinas", "Aguas Cordillera", "SMAPA", "Enel", "CGE", "EEPA", "Metrogas")))
+revisar("página. buscador de N° de cliente junto a cada enlace de Enel", "const EXTRA_EMP={Enel:['N° de cliente','https://www.enel.cl/es/clientes/servicios-en-linea/buscador-numero-cliente-mod.html'" in html
+        and "EXTRA_EMP[e.empresa]" in html[html.index("function portalV("):html.index("function extraV(")])
+revisar("página. Servipag bajo Deudas de la propiedad", "const SERVIPAG='https://portal.servipag.com/';" in html
+        and "t==='Deudas de la propiedad'?`<a class=\"g-link\" href=\"${SERVIPAG}\"" in html)
+cv2 = html[html.index("function cargarVenta("):html.index("VENTA_P=p;return p;}")]
+revisar("página. la tabla de venta se pide al abrir la agenda", "\ncargarVenta(true);" in html)
+revisar("página. al entrar a Ventas se muestra lo que ya se trajo y se recarga por detrás",
+        "if(VENTA.filas){cargarVenta(true).then(" in html and "else{await cargarVenta(true);renderCentro();}" in html)
+revisar("página. solo vale la última recarga y no pisa un cambio que se está guardando", "n===VENTA.seq&&!VENTA.pend" in cv2 and "if(fondo&&VENTA_P)return VENTA_P;" in cv2
+        and "VENTA.pend++;" in html and "finally{VENTA.pend--;}" in html)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

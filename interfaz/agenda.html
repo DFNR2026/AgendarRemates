@@ -198,6 +198,7 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 a.extra-v{color:var(--cafe)}
 .venta .lb{display:block;font-family:var(--letra);font-size:12px}
 .venta .tv td{line-height:1.35}
+.tv th.g .g-link{display:block;font-weight:400;font-size:12px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -503,9 +504,17 @@ const POR_DEFECTO_V={costo_tramitacion:500000,costo_remodelacion:1000000};
 /* 1. Títulos con enlace (Diego, 11 de Diciembre). Abren en otra pestaña. */
 const LINK_V={deuda_contribuciones:'https://tgr.gob.cl/tramites-tgr/certificado-de-deuda-de-contribuciones/'};   // columnas destacadas (Diego, 11 de Diciembre)
 const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
-const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null,verHist:false,hist:null};
+const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null,verHist:false,hist:null,seq:0,pend:0};
 function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
-async function cargarVenta(){try{const r=await api('/api/venta');VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}catch(e){VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}}
+/* 2. Ventas al instante (Diego, 13 de Diciembre). La tabla se pide apenas abre la agenda y al entrar a Ventas se muestra al tiro lo
+   último que se trajo, mientras se pide de nuevo por detrás. Medido en el Chrome de Diego, el primer pedido a Supabase tarda 1,2 a
+   1,4 segundos y los siguientes 0,2 a 0,6. Solo vale la respuesta del último pedido, y si hay un cambio guardándose no se pisa
+   lo escrito. fondo=true reusa un pedido que ya va en camino (agregar, quitar y restaurar piden uno nuevo). */
+let VENTA_P=null;
+function cargarVenta(fondo){if(fondo&&VENTA_P)return VENTA_P;const n=++VENTA.seq;
+  const p=(async()=>{try{const r=await api('/api/venta');if(n===VENTA.seq&&!VENTA.pend){VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}}
+    catch(e){if(n===VENTA.seq)VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}finally{if(VENTA_P===p)VENTA_P=null;}})();
+  VENTA_P=p;return p;}
 function cabeceraHTML(){const v=UI.modo==='venta';
   return `<header class="cab"><div class="modos" role="group" aria-label="Elegir sección"><button class="modo-b" data-acc="modoCal" aria-pressed="${!v}" title="Remates, entregas de vale vista y causas agendadas">${CALEND(34)}<span>Calendario</span></button><button class="modo-b casita" data-acc="venta" aria-pressed="${v}" title="Costos, tasaciones y precio de venta de las propiedades">${CASITA(34)}<span>Ventas</span></button></div>
   <div class="eng-env"><button class="eng" data-acc="conf" aria-label="Configuración" aria-expanded="${UI.conf?'true':'false'}">${ENGRANAJE}</button>${UI.conf?`<div class="pop" role="dialog" aria-label="Configuración"><div class="pop-t">Configuración</div>
@@ -533,10 +542,12 @@ function normC(c){return String(c||'').normalize('NFD').replace(/[̀-ͯ]/g,'').t
 const ASEO_MALO={'san bernardo':'Ojo, la página de aseo de San Bernardo no sirve (lo vio Diego). Pregunta en el municipio.'};
 /* 3. Portales de pago de agua, luz y gas de la comuna (db/portales_pago.json, Diego, 11 de Diciembre). Si hay dos empresas,
    depende del sector y manda la boleta. Lo no confirmado queda en blanco para que Diego lo revise. */
+const SERVIPAG='https://portal.servipag.com/';   // 1.1 Diego, 13 de Diciembre
 const SERV_V={deuda_agua:'agua',deuda_luz:'luz',deuda_gas:'gas'};
+const EXTRA_EMP={Enel:['N° de cliente','https://www.enel.cl/es/clientes/servicios-en-linea/buscador-numero-cliente-mod.html','Buscador del número de cliente de Enel']};   // 1. Diego, 13 de Diciembre
 function portalV(f,k){const p=f.portales,lista=p&&p[SERV_V[k]]||[];
   if(!lista.length)return `<span class="extra-v gris" title="${E(p&&p.nota||'Comuna sin empresa confirmada')}">Sin portal, revisar</span>`;
-  const ls=lista.map(e=>`<a class="extra-v" href="${E(e.url||'')}" target="_blank" rel="noopener" title="${E(e.nota||'')}">${E(e.empresa)} ↗</a>`).join('');
+  const ls=lista.map(e=>`<a class="extra-v" href="${E(e.url||'')}" target="_blank" rel="noopener" title="${E(e.nota||'')}">${E(e.empresa)} ↗</a>`+(EXTRA_EMP[e.empresa]?`<a class="extra-v" href="${EXTRA_EMP[e.empresa][1]}" target="_blank" rel="noopener" title="${EXTRA_EMP[e.empresa][2]}">${EXTRA_EMP[e.empresa][0]} ↗</a>`:'')).join('');
   return ls+(lista.length>1?'<span class="extra-v gris">según sector, mira la boleta</span>':'');}
 function extraV(f,k){
   if(SERV_V[k])return portalV(f,k);
@@ -576,7 +587,7 @@ function ventaHTML(){const V=VENTA;
   if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
   h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
-  const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${LINK_V[k]?`<a href="${LINK_V[k]}" target="_blank" rel="noopener" title="Certificado de deuda de contribuciones en la TGR">${t} ↗</a>`:t}</th>`).join('');
+  const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}${t==='Deudas de la propiedad'?`<a class="g-link" href="${SERVIPAG}" target="_blank" rel="noopener" title="Paga agua, luz, gas y otras cuentas en un solo lugar">Pagar en Servipag ↗</a>`:''}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${LINK_V[k]?`<a href="${LINK_V[k]}" target="_blank" rel="noopener" title="Certificado de deuda de contribuciones en la TGR">${t} ↗</a>`:t}</th>`).join('');
   const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
   return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(([k])=>`<col${ANCHO_V[k]?` style="width:${ANCHO_V[k]}"`:''}>`).join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
 /* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
@@ -641,9 +652,11 @@ async function ventaEditar(t){await new Promise(r=>setTimeout(r,0));   // con Ta
   const antes=f?f[k]:undefined;
   if(f){f[k]=n==null&&POR_DEFECTO_V[k]?POR_DEFECTO_V[k]:n;Object.assign(f,calcV(f));}   // al instante, sin esperar a Supabase
   pintarV(x,sig);
+  VENTA.pend++;   // mientras se guarda, una recarga por detrás no pisa lo escrito
   try{const r=await api('/api/venta/editar',{bien_clave:t.dataset.bien,campo:k,valor:t.value});
     if(f&&r.valor!==f[k]){f[k]=r.valor;Object.assign(f,calcV(f));pintarV(null,null);}}
-  catch(er){aviso('No se guardó. '+er.message);if(f){f[k]=antes;Object.assign(f,calcV(f));}pintarV(null,null);}}
+  catch(er){aviso('No se guardó. '+er.message);if(f){f[k]=antes;Object.assign(f,calcV(f));}pintarV(null,null);}
+  finally{VENTA.pend--;}}
 /* Redibuja la tabla sin perder el desplazamiento ni la celda donde está el cursor. */
 function pintarV(x,sig){const m0=document.getElementById('marcoV');if(x==null)x=m0?m0.scrollLeft:0;
   if(!sig){const a=document.activeElement;sig=a&&a.dataset&&a.dataset.venta?[a.dataset.venta,a.dataset.bien,a.selectionEnd,a.value]:null;}   // guarda lo que se está escribiendo
@@ -661,7 +674,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
     UI.panel='buscar';renderPanel();if(!UI.res)await buscar();}
   else if(a==='conf'){UI.conf=!UI.conf;renderCentro();}
   else if(a==='modoCal'){if(UI.modo==='venta'){UI.modo=null;UI.conf=false;render();}}
-  else if(a==='venta'){const ya=UI.modo==='venta';UI.modo='venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;if(!ya)render();if(UI.modo==='venta'){await cargarVenta();renderCentro();}}
+  else if(a==='venta'){const ya=UI.modo==='venta';UI.modo='venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;if(!ya)render();if(UI.modo==='venta'){if(VENTA.filas){cargarVenta(true).then(()=>{const a=document.activeElement;if(UI.modo!=='venta'||(a&&a.matches('input,select,textarea')&&!a.dataset.venta))return;pintarV(null,null);});}else{await cargarVenta(true);renderCentro();}}}
   else if(a==='ventaBus'){VENTA.abierto=!VENTA.abierto;renderCentro();}
   else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVenta();await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
   else if(a==='ventaQuitar'){cerrarMenuV();try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se eliminó de la tabla y quedó en el Historial con sus montos.',true);await cargarVenta();if(VENTA.verHist)await cargarHistV();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
@@ -739,6 +752,7 @@ async function actualizarNube(callado){if(NUBE.estado==='trabajando'||NUBE.calla
     else if(NUBE.estado==='oculto'&&(NUBE.r.cargadas||[]).length)aviso('Se cargaron las ediciones del '+NUBE.r.cargadas.map(dmTxt).join(', ')+'.',true);}
   renderVelo();}
 cargar().then(()=>actualizarNube(!!EST&&actHoy()===EST.hoy));
+cargarVenta(true);   // 2. la tabla de venta queda lista antes de entrar a Ventas (13 de Diciembre)
 /* Señal al servidor cada 30 segundos. Si Chrome se cierra, el servidor se apaga solo a los 3 minutos (29 de Octubre). */
 /* F3-07 (30 de Octubre). Antes un latido fallido no avisaba nada. Si fallan dos seguidos, el servidor ya se apagó y la página
    se tapa con "La agenda se cerró". Al volver a la pestaña (por ejemplo después de suspender el PC) se revisa al tiro. */
