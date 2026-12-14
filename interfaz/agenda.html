@@ -199,6 +199,8 @@ a.extra-v{color:var(--cafe)}
 .venta .lb{display:block;font-family:var(--letra);font-size:12px}
 .venta .tv td{line-height:1.35}
 .tv th.g .g-link{display:block;font-weight:400;font-size:12px;margin-top:3px}
+.tv .copiar-v{margin-left:8px;padding:1px 7px;font-size:15px;line-height:1.3;border:1px solid var(--borde,#3a3f47);border-radius:6px;background:transparent;color:inherit;cursor:pointer;vertical-align:middle;opacity:.75}
+.tv .copiar-v:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -547,7 +549,7 @@ const SERV_V={deuda_agua:'agua',deuda_luz:'luz',deuda_gas:'gas'};
 const EXTRA_EMP={Enel:['N° de cliente','https://www.enel.cl/es/clientes/servicios-en-linea/buscador-numero-cliente-mod.html','Buscador del número de cliente de Enel']};   // 1. Diego, 13 de Diciembre
 function portalV(f,k){const p=f.portales,lista=p&&p[SERV_V[k]]||[];
   if(!lista.length)return `<span class="extra-v gris" title="${E(p&&p.nota||'Comuna sin empresa confirmada')}">Sin portal, revisar</span>`;
-  const ls=lista.map(e=>`<a class="extra-v" href="${E(e.url||'')}" target="_blank" rel="noopener" title="${E(e.nota||'')}">${E(e.empresa)} ↗</a>`+(EXTRA_EMP[e.empresa]?`<a class="extra-v" href="${EXTRA_EMP[e.empresa][1]}" target="_blank" rel="noopener" title="${EXTRA_EMP[e.empresa][2]}">${EXTRA_EMP[e.empresa][0]} ↗</a>`:'')).join('');
+  const ls=lista.map(e=>`<a class="extra-v" href="${E(e.url||'')}" target="_blank" rel="noopener" title="${E(e.nota||'')}">${E(e.empresa)}${e.url===SERVIPAG?' en Servipag':''} ↗</a>`+(EXTRA_EMP[e.empresa]?`<a class="extra-v" href="${EXTRA_EMP[e.empresa][1]}" target="_blank" rel="noopener" title="${EXTRA_EMP[e.empresa][2]}">${EXTRA_EMP[e.empresa][0]} ↗</a>`:'')).join('');
   return ls+(lista.length>1?'<span class="extra-v gris">según sector, mira la boleta</span>':'');}
 function extraV(f,k){
   if(SERV_V[k])return portalV(f,k);
@@ -588,7 +590,7 @@ function ventaHTML(){const V=VENTA;
   h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
   const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}${t==='Deudas de la propiedad'?`<a class="g-link" href="${SERVIPAG}" target="_blank" rel="noopener" title="Paga agua, luz, gas y otras cuentas en un solo lugar">Pagar en Servipag ↗</a>`:''}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${LINK_V[k]?`<a href="${LINK_V[k]}" target="_blank" rel="noopener" title="Certificado de deuda de contribuciones en la TGR">${t} ↗</a>`:t}</th>`).join('');
-  const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
+  const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
   return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(([k])=>`<col${ANCHO_V[k]?` style="width:${ANCHO_V[k]}"`:''}>`).join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
 /* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
    filtros escondidos, porque sirve para lo comprado y para proyectar remates que todavía no ocurren. Basta un campo. */
@@ -613,6 +615,15 @@ document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[da
 document.addEventListener('click',e=>{if(!e.target.closest('#menuV'))cerrarMenuV();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarMenuV();});
 window.addEventListener('scroll',cerrarMenuV,true);
+/* 1. Copiar calle y número (Diego, 13 de Diciembre). "calle Alonso de Ercilla 7961, departamento 57" copia "Alonso de Ercilla 7961".
+   Se queda con lo que va antes de la primera coma y le quita calle, avenida, pasaje o camino al comienzo. Sin número no hay botón
+   (lotes, parcelas y sitios no tienen calle y número que copiar). */
+function dirCorta(d){let s=String(d||'').split(',')[0].trim().replace(/\s+/g,' ');
+  s=s.replace(/^(calle|avenida|av\.?|pasaje|pje\.?|psje\.?|camino)\s+/i,'');return /\d/.test(s)?s:'';}
+function botonCopiarV(d){const c=dirCorta(d);return c?`<button class="copiar-v" data-acc="copiarDir" data-txt="${E(c)}" title="Copiar ${E(c)}" aria-label="Copiar ${E(c)}">⧉</button>`:'';}
+async function copiarTexto(t){try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(e2){}a.remove();return ok;}}
 function ventaBusHTML(){const f=VENTA.f,c=(n,lab,ph)=>`<label class="lab">${lab}<input class="campo" data-vbus="${n}" value="${E(f[n])}" placeholder="${E(ph)}"></label>`;
   if(!VENTA.abierto)return '';
   return `<section class="vbus" aria-label="Agregar propiedad"><div class="fila"><h3 style="margin:0;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Agregar propiedad</h3><button class="btn2" data-acc="ventaBus">Cerrar</button></div>
@@ -666,6 +677,7 @@ function render(){renderIzq();renderCentro();renderPanel();}
 
 // --- Acciones ------------------------------------------------------------------------------------------------------
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]');if(!b||b.type==='checkbox')return;const a=b.dataset.acc,k=b.dataset.k;
+  if(a==='copiarDir'){e.preventDefault();e.stopPropagation();aviso((await copiarTexto(b.dataset.txt))?'Copiado: '+b.dataset.txt:'No se pudo copiar.',true);return;}
   if(a==='letraMas'||a==='letraMenos'||a==='letraBase'){PONER_LETRA(a==='letraBase'?1:LETRA+(a==='letraMas'?0.1:-0.1));try{localStorage.setItem('letra',LETRA)}catch(e){}renderCentro();}
   else if(a==='tema'){const t=TEMA()==='claro'?'oscuro':'claro';PONER_TEMA(t);try{localStorage.setItem('tema',t)}catch(e){}renderCentro();}
   else if(a==='nubeAct'||a==='nubeReintentar'){if(UI.conf){UI.conf=false;renderCentro();}await actualizarNube();}

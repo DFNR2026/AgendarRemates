@@ -246,7 +246,7 @@ revisar("página. llevan cajita justo las columnas que escribe Diego", {c[0] for
 g = re.search(r"const GRUPOS_V=\[(.*?)\];", html)
 revisar("página. los grupos de colores suman las 17 columnas", bool(g) and sum(int(x) for x in re.findall(r"',(\d+),'#", g.group(1))) == 17)
 revisar("página. la dirección va primero, con el tribunal y el rol en líneas separadas",
-        """<div class="d1">${E(f.direccion||'Sin dirección')}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>""" in html
+        """<div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>""" in html
         and ".tv .d2{display:inline-flex;flex-direction:column;gap:2px}" in html)
 revisar("página. resumen arriba con propiedades, costos máximos y delta", "<small>Propiedades</small>" in html and "<small>Costos máximos sumados</small>" in html
         and "<small>Delta esperable sumado" in html)
@@ -452,6 +452,25 @@ revisar("página. al entrar a Ventas se muestra lo que ya se trajo y se recarga 
         "if(VENTA.filas){cargarVenta(true).then(" in html and "else{await cargarVenta(true);renderCentro();}" in html)
 revisar("página. solo vale la última recarga y no pisa un cambio que se está guardando", "n===VENTA.seq&&!VENTA.pend" in cv2 and "if(fondo&&VENTA_P)return VENTA_P;" in cv2
         and "VENTA.pend++;" in html and "finally{VENTA.pend--;}" in html)
+
+# 15. Pedidos de Diego del 13 de Diciembre en la noche. Copiar calle y número, y Enel se paga en Servipag.
+revisar("Enel. el enlace de pago lleva a Servipag", V.portales("Santiago")["luz"][0]["url"] == "https://portal.servipag.com/")
+revisar("página. el enlace dice que va a Servipag", "${e.url===SERVIPAG?' en Servipag':''}" in html)
+revisar("página. botón de copiar junto a la dirección", "${botonCopiarV(f.direccion)}</div>" in html and "if(a==='copiarDir')" in html
+        and "navigator.clipboard.writeText(t)" in html and "document.execCommand('copy')" in html)
+if nodo:
+    DIRS = {"calle Alonso de Ercilla 7961, departamento 57": "Alonso de Ercilla 7961",
+            "Avenida Pajaritos 3195, oficina 602": "Pajaritos 3195", "Av. Lo Ovalle 1143, departamento 705": "Lo Ovalle 1143",
+            "Pasaje Playa Mansa 575": "Playa Mansa 575", "Calle Osvaldo Valderrama 2806": "Osvaldo Valderrama 2806",
+            "Antonio Escobar Williams 635": "Antonio Escobar Williams 635", "calle Las Bellotas 01720": "Las Bellotas 01720",
+            "calle El Nogal 8430, Departamento 303 del Block 3": "El Nogal 8430",
+            "Camino Longitudinal Ruta Cinco Sur 2001, unidad 16": "Longitudinal Ruta Cinco Sur 2001",
+            "sitio número uno, resultante de la subdivisión del predio": "", "calle Santa Rosa": "", "": ""}
+    jsd = html[html.index("function dirCorta("):html.index("function botonCopiarV(")]
+    sal = subprocess.run([nodo, "-e", jsd + "\nconst C=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(C.map(dirCorta)));"],
+                         input=json.dumps(list(DIRS)), capture_output=True, text=True, timeout=30)
+    r_d = json.loads(sal.stdout) if sal.returncode == 0 else None
+    revisar("página. copia solo calle y número (sin calle, avenida, pasaje ni departamento)", r_d == list(DIRS.values()), r_d or sal.stderr[:200])
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

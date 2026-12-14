@@ -27,9 +27,9 @@
    "nota": "Sin página de pago confirmada, el enlace busca en Google."
   },
   "Enel": {
-   "url": "https://www.enel.cl/es/clientes/servicios-en-linea/pago-de-cuenta.html",
+   "url": "https://portal.servipag.com/",
    "verificada": true,
-   "nota": "Verificada. Se paga con el número de cliente y su dígito, sin iniciar sesión."
+   "nota": "Se paga en Servipag (verificada). La página de Enel pide iniciar sesión."
   },
   "CGE": {
    "url": "https://sucursalvirtual.cge.cl/web/guest/pago-en-linea",

@@ -11,7 +11,7 @@ Generado el 11 de Diciembre de 2026 con búsquedas en la web y revisado el 13 de
 | SMAPA | https://sgc.maipu.cl/sucursal-virtual | Sí | Verificada. Sucursal virtual de SMAPA (Municipalidad de Maipú), consulta por número de cuenta o dirección. |
 | Sacyr Agua Metropolitana | https://www.google.com/search?q=pagar+cuenta+Sacyr+Agua+Metropolitana | No | Ex Sacyr Agua Chacabuco y Sacyr Agua Santiago, fusionadas en 2025. Sin página de pago confirmada, el enlace busca en Google. |
 | Sacyr Agua Lampa | https://www.google.com/search?q=pagar+cuenta+Sacyr+Agua+Lampa | No | Sin página de pago confirmada, el enlace busca en Google. |
-| Enel | https://www.enel.cl/es/clientes/servicios-en-linea/pago-de-cuenta.html | Sí | Verificada. Se paga con el número de cliente y su dígito, sin iniciar sesión. |
+| Enel | https://portal.servipag.com/ | Sí | Se paga en Servipag (verificada). La página de Enel pide iniciar sesión. |
 | CGE | https://sucursalvirtual.cge.cl/web/guest/pago-en-linea | Sí | Verificada. Pago en línea con el número de cliente. |
 | EEPA | https://eepa.cl/ | Sí | Empresa Eléctrica Puente Alto. Verificada, el pago en línea con número de cliente está en la portada. |
 | Metrogas | https://www.metrogas.cl/pagar-mi-cuenta | Sí | Verificada. Única distribuidora de gas natural por red en la RM. El gas de balón no deja deuda en la propiedad. |

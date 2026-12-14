@@ -21,8 +21,9 @@ E = {   # empresa: (url, verificada, nota). Verificada = abierta en el Chrome de
     "Sacyr Agua Metropolitana": (g("pagar cuenta Sacyr Agua Metropolitana"), False,
                                  "Ex Sacyr Agua Chacabuco y Sacyr Agua Santiago, fusionadas en 2025. Sin página de pago confirmada, el enlace busca en Google."),
     "Sacyr Agua Lampa": (g("pagar cuenta Sacyr Agua Lampa"), False, "Sin página de pago confirmada, el enlace busca en Google."),
-    "Enel": ("https://www.enel.cl/es/clientes/servicios-en-linea/pago-de-cuenta.html", True,
-             "Verificada. Se paga con el número de cliente y su dígito, sin iniciar sesión."),
+    # 13 de Diciembre en la noche. Diego vio que la página de pago de Enel lo manda a iniciar sesión, así que Enel va a Servipag.
+    "Enel": ("https://portal.servipag.com/", True,
+             "Se paga en Servipag (verificada). La página de Enel pide iniciar sesión."),
     "CGE": ("https://sucursalvirtual.cge.cl/web/guest/pago-en-linea", True, "Verificada. Pago en línea con el número de cliente."),
     "EEPA": ("https://eepa.cl/", True, "Empresa Eléctrica Puente Alto. Verificada, el pago en línea con número de cliente está en la portada."),
     "Metrogas": ("https://www.metrogas.cl/pagar-mi-cuenta", True,
