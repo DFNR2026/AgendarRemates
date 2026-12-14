@@ -140,6 +140,11 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
         cargar, retomar, marcas = [], [], {}
         c = time.perf_counter()
         for f in fechas:
+            # 14 de Diciembre (Diego). Leer las 31 marcas una por una tardaba 16 a 19 segundos de los 17 a 26 de cada apertura
+            # (logs\\tiempos_actualizar.txt, 16 aperturas del 11 al 14 de Diciembre). La marca de una edición ya cargada y sin
+            # alarma de vale vista ni de dirección no se usa para nada, así que no se pide. Solo se leen las que faltan o se retoman.
+            if f in locales and not any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
+                continue
             m = json.loads(E.leer_texto(f"marcas/{f}.json"))
             marcas[f] = m
             if f not in locales:
@@ -149,7 +154,7 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
                     cargar.append(f)
             elif m.get("estado") == "listo" and any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
                 retomar.append(f)
-        t.append(f"leer {len(fechas)} marcas {time.perf_counter() - c:.1f}s")
+        t.append(f"leer {len(marcas)} de {len(fechas)} marcas {time.perf_counter() - c:.1f}s")
         if not cargar and not retomar:
             return out
         tmp = Path(tempfile.mkdtemp())

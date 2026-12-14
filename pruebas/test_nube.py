@@ -31,9 +31,9 @@ def zip_de(carpeta: Path, base: Path, solo=None) -> bytes:
 
 
 class Supa:
-    def __init__(self, a): self.a = a; self.bajadas = []
+    def __init__(self, a): self.a = a; self.bajadas = []; self.leidas = []
     def existe(self, r): return r in self.a
-    def leer_texto(self, r): return self.a[r].decode("utf-8")
+    def leer_texto(self, r): self.leidas.append(r); return self.a[r].decode("utf-8")
     def bajar(self, r, local): self.bajadas.append(r); Path(local).write_bytes(self.a[r])
     def listar(self, pref): return [k[len(pref):] for k in self.a if k.startswith(pref)]
 
@@ -166,15 +166,21 @@ revisar("cambios que nacen con el 18 de Octubre iguales a la carga con Haiku", c
         f"{c.execute(QC).fetchall()} {ref.execute(QC).fetchall()}")
 ref.close()
 
+S.leidas.clear()
 r = N.actualizar(base, "2026-10-19", S, raiz=tmp, base_real=BASE_REAL, conf=CONF)
 revisar("segunda vez no carga nada de nuevo", r["ok"] and r["cargadas"] == [] and r["retomadas"] == [], str(r))
+# 14 de Diciembre (Diego). La marca de una edición ya cargada y sana no se pide (cada una tardaba 0,6 segundos). Solo la del 19,
+# que la nube no pudo leer y no está en el PC, se vuelve a pedir para avisarlo.
+revisar("tiempo. no pide la marca de la edición ya cargada, solo la que falta", S.leidas == ["marcas/2026-10-19.json"], str(S.leidas))
 
 # Retomar. Una edición local incompleta cuya marca ya dice listo se termina con lo guardado. Se usa el 15 de Octubre, que en la
 # base original está completo (estado ok). El 17 no sirve, porque de verdad le faltan lecturas de Haiku (3 de 123).
 c.execute("UPDATE ediciones SET estado = 'con_alarmas', alarmas = 'Vale vista. 1 de 99 avisos quedaron sin leer por la IA. "
           "Se puede retomar sin volver a leer el Mercurio.' WHERE fecha = '2026-10-15'"); c.commit()
 S.a["marcas/2026-10-15.json"] = json.dumps({"fecha": "2026-10-15", "estado": "listo"}).encode()
+S.leidas.clear()
 r = N.actualizar(base, "2026-10-19", S, raiz=tmp, base_real=BASE_REAL, conf=CONF)
+revisar("tiempo. la marca de una edición cargada con alarma sí se pide, para retomarla", "marcas/2026-10-15.json" in S.leidas, str(S.leidas))
 al = c.execute("SELECT alarmas FROM ediciones WHERE fecha = '2026-10-15'").fetchone()[0]
 revisar("edición incompleta con marca listo se retoma y queda sin la alarma del vale vista", r["retomadas"] == ["2026-10-15"]
         and not (al or "").startswith("Vale vista."), str(r) + " " + str(al))
