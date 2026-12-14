@@ -682,7 +682,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='tema'){const t=TEMA()==='claro'?'oscuro':'claro';PONER_TEMA(t);try{localStorage.setItem('tema',t)}catch(e){}renderCentro();}
   else if(a==='nubeAct'||a==='nubeReintentar'){if(UI.conf){UI.conf=false;renderCentro();}await actualizarNube();}
   else if(a==='nubeSeguir'||a==='nubeOk'){NUBE.estado='oculto';renderVelo();}
-  else if(a==='buscar'){if(!UI.fIni){UI.fIni=true;UI.f.edicion=EST.ediciones[0]||'';}   // abre con la última edición cargada (Diego, 11 de Noviembre)
+  else if(a==='buscar'){if(!UI.fIni){UI.fIni=true;UI.f.edicion='';}   // abre con Todas las ediciones (Diego, 14 de Diciembre, antes abría con la última edición, 11 de Noviembre)
     UI.panel='buscar';renderPanel();if(!UI.res)await buscar();}
   else if(a==='conf'){UI.conf=!UI.conf;renderCentro();}
   else if(a==='modoCal'){if(UI.modo==='venta'){UI.modo=null;UI.conf=false;render();}}

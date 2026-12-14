@@ -416,7 +416,8 @@ revisar("papeleta. el monto mínimo usa la UF del día del remate y suma las cos
 revisar("papeleta. un monto escrito menor que el mínimo se rechaza", "if(m&&monto<m)return" in html)
 # 11 de Noviembre (Diego). Buscador y calendario.
 revisar("buscador. tribunal en lista fija, sin escribir", "${tribF()}" in html and "campoF('trib'" not in html and '<select class="campo" data-filtro="trib"' in html and "'trib'" in html[html.index("document.addEventListener('input'"):])
-revisar("buscador. abre con la última edición cargada una sola vez", "if(!UI.fIni){UI.fIni=true;UI.f.edicion=EST.ediciones[0]||'';}" in html)
+revisar("buscador. abre con Todas las ediciones (Diego, 14 de Diciembre)", "if(!UI.fIni){UI.fIni=true;UI.f.edicion='';}" in html
+        and "UI.f.edicion=EST.ediciones[0]" not in html and "f:{trib:'',rol:'',anio:'',dir:'',edicion:''," in html)
 revisar("buscador. día del remate y modalidad, y con un día elegido busca en todas las ediciones", 'type="date" data-filtro="fecha"' in html and "${modF(f.mod,'b')}" in html
         and "if(t.value&&UI.f.edicion){UI.f.edicion=''" in html and "fecha:f.fecha,mod:f.mod" in html)
 revisar("modalidad. cuatro botones, Ambas, Presencial, Videoconferencia y Mixto", "const MODS=[['ambas','Ambas'],['presencial','Presencial'],['video','Videoconferencia'],['mixta','Mixto']];" in html)
