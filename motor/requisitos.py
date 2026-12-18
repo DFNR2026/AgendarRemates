@@ -17,10 +17,11 @@ Qué NO se lee, por decisión de Diego del 13 de Noviembre. Lo de después de ad
 que queda para el futuro, y el Registro de Deudores de Pensiones de Alimentos, que es irrelevante.
 La palabra correo sola no es un requisito. En el 2° y el 26° Civil el correo es para avisar el pago del saldo y en el 8° es para
 consultas (verificado en los avisos el 13 de Noviembre)."""
-import functools, json, re
+import functools, json, re, unicodedata
 from pathlib import Path
 
 _PATRON = Path(__file__).resolve().parent.parent / "db" / "requisitos_patron.json"
+_PROC = Path(__file__).resolve().parent.parent / "db" / "procedimientos_tribunal.json"   # revisados a mano (Diego, 18 de Diciembre)
 UMBRAL = 0.80          # patrón fuerte si lo dice el 80% de las causas del tribunal (propuesto por Claude el 13 de Noviembre)
 MIN_CAUSAS = 10        # y el tribunal tiene al menos 10 causas medidas
 # Solo estos requisitos generan advertencia de patrón roto. Los de equipo, minutos, cámara y ayuda son demasiado blandos.
@@ -355,6 +356,28 @@ def _corto(tribunal):
     return (m.group(1) + " Civil") if m else (tribunal or "este tribunal")
 
 
+def _norm_trib(t):
+    t = unicodedata.normalize("NFKD", t or "")
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    t = re.sub(r"(\d+)\s*[°ºo]", r"\1", t)            # 23°, 23º y 23o son lo mismo
+    return re.sub(r"\s+", " ", re.sub(r"[.,;:()]", " ", t)).strip()
+
+
+def procedimiento(tribunal: str | None, ruta=None):
+    """Lo que pide un tribunal según su protocolo, revisado a mano por Diego y Claude (db\\procedimientos_tribunal.json, el primero
+    es el 23° Civil, 18 de Diciembre de 2026). Va con la fecha de revisión y la alerta de volver a revisarlo con las bases de la
+    causa, porque el tribunal puede cambiar sus reglas. None si el tribunal no tiene uno."""
+    try:
+        d = json.loads(Path(ruta or _PROC).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    t = _norm_trib(tribunal)
+    for k, v in (d.get("tribunales") or {}).items():
+        if t and _norm_trib(k) == t:
+            return v
+    return None
+
+
 def para_ficha(tribunal: str | None, texto: str | None, modalidad: str | None = None, tabla: dict | None = None) -> dict:
     """Lo que muestra la caja de requisitos de la ficha. Cada causa muestra lo que dice su propio aviso. Las advertencias salen cuando
     el tribunal tiene un patrón fuerte y este aviso no lo trae. Sin texto (causa a mano) solo van las costumbres del tribunal como
@@ -376,4 +399,4 @@ def para_ficha(tribunal: str | None, texto: str | None, modalidad: str | None = 
         adv.append("El remate es por videoconferencia y el aviso no dice cómo llega el link. Búscalo en las bases o pregunta en el tribunal.")
     frases = list(dict.fromkeys(r["frase"] for r in reqs))
     return {"requisitos": reqs, "frases": frases, "advertencias": adv, "a_mano": texto is None,
-            "nada": texto is not None and not reqs}
+            "nada": texto is not None and not reqs, "protocolo": procedimiento(tribunal)}

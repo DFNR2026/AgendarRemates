@@ -262,5 +262,26 @@ revisar("ficha. El aviso dice va en su propio recuadro con FRASE 1, 2 y los requ
 revisar("ficha. la fuente del texto a mano se muestra en la caja", "${q.fuente?E(q.fuente)+'.':'Leído del aviso de esta causa.'}" in rq)
 revisar("requisitos. el motor no importa nada de IA ni de internet", not re.search(r"anthropic|urllib|requests|haiku", (RAIZ / "motor" / "requisitos.py").read_text(encoding="utf-8").split('"""', 2)[2], re.I))
 
+# Procedimiento del 23° Civil revisado a mano (Diego, 18 de Diciembre de 2026). Sale en la caja de cada causa de ese tribunal, con la
+# alerta de volver a revisarlo con las bases porque el tribunal puede cambiar sus reglas.
+P23 = R.procedimiento("23° Juzgado Civil de Santiago")
+revisar("protocolo. el 23° Civil tiene su procedimiento con fecha de revisión", bool(P23) and P23["revisado"] == "18 de Diciembre de 2026" and P23["causa_revisada"] == "C-11543-2023")
+revisar("protocolo. la alerta pide conversarlo con Claude adjuntando las bases", bool(P23) and "conversa este tema con Claude adjuntando las bases" in P23["alerta"])
+_tit = [x["titulo"] for x in (P23 or {}).get("pasos", [])]
+revisar("protocolo. trae vale vista, entrega, cédula, escrito, fotocopia, tercero y domicilio",
+        all(k in _tit for k in ("VALE VISTA", "ENTREGA", "CÉDULA", "ESCRITO SIMPLE", "FOTOCOPIA DEL VALE VISTA", "PARA QUIÉN COMPRAS", "DOMICILIO")), _tit)
+revisar("protocolo. cada paso tiene título y detalle", bool(P23) and all(x.get("titulo") and x.get("detalle") for x in P23["pasos"]))
+revisar("protocolo. 23º y mayúsculas también calzan", R.procedimiento("23º Juzgado Civil de Santiago") == P23 and R.procedimiento("23 JUZGADO CIVIL DE SANTIAGO") == P23)
+revisar("protocolo. otros tribunales no lo reciben", R.procedimiento("2° Juzgado Civil de Santiago") is None and R.procedimiento("13° Juzgado Civil de Santiago") is None
+        and R.procedimiento(None) is None and R.procedimiento("") is None)
+revisar("protocolo. sin archivo no se cae", R.procedimiento("23° Juzgado Civil de Santiago", RAIZ / "no_existe.json") is None)
+revisar("protocolo. la ficha del 23° Civil lo trae y la del 22° no", R.para_ficha("23° Juzgado Civil de Santiago", "Postores deberán rendir caución.", "zoom", {})["protocolo"] == P23
+        and R.para_ficha("22° Juzgado Civil de Santiago", "Postores deberán rendir caución.", "zoom", {})["protocolo"] is None)
+revisar("protocolo. sin meses en número", not re.search(r"\b\d{1,2}[/-]\d{1,2}\b", (RAIZ / "db" / "procedimientos_tribunal.json").read_text(encoding="utf-8")))
+_pg = (RAIZ / "interfaz" / "agenda.html").read_text(encoding="utf-8")
+_rq = _pg[_pg.index("function requisitosHTML("):_pg.index("function fichaHTML(")]
+revisar("ficha. el procedimiento del tribunal sale arriba de la caja con su alerta roja", "${protocoloHTML(q.protocolo)}" in _rq
+        and "<div class=\"al rojo\" style=\"font-size:15px\">${E(p.alerta)}</div>" in _pg and "Revisado el ${E(p.revisado)}. Fuentes ${fu}." in _pg)
+
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
 sys.exit(1 if FALLAS else 0)

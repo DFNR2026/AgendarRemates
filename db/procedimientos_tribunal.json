@@ -1,0 +1,63 @@
+{
+ "_info": "Procedimiento de cada tribunal para participar en un remate, revisado a mano por Diego y Claude. Lo lee motor\\requisitos.py (procedimiento) y sale en la caja Requisitos para participar de la ficha de cada causa de ese tribunal. Las reglas pueden cambiar, por eso cada tribunal lleva su fecha de revisión y la alerta de volver a revisarlo con las bases.",
+ "tribunales": {
+  "23° Juzgado Civil de Santiago": {
+   "revisado": "18 de Diciembre de 2026",
+   "causa_revisada": "C-11543-2023",
+   "titulo": "Lo que pide el 23° Civil, según su protocolo de remate telemático",
+   "alerta": "Revisado el 18 de Diciembre de 2026 con la causa C-11543-2023. Antes de ir, conversa este tema con Claude adjuntando las bases propuestas y la resolución que las aprueba de ESTA causa, para corroborar que nada haya cambiado.",
+   "pasos": [
+    {
+     "titulo": "VALE VISTA",
+     "detalle": "A la orden del tribunal por el 10% del mínimo, con indicación del tomador para su devolución. Una transferencia a la cuenta del tribunal NO sirve como garantía."
+    },
+    {
+     "titulo": "ENTREGA",
+     "detalle": "Presencial en la Secretaría del tribunal, Huérfanos 1409, piso 9, el día que fija el aviso de cada causa, entre las 9:00 y las 11:00 horas."
+    },
+    {
+     "titulo": "CÉDULA",
+     "detalle": "Copia de la cédula del postor. El protocolo no dice el lado y el aviso de C-11543-2023 dice solo el anverso. Llevarla por ambos lados."
+    },
+    {
+     "titulo": "ESCRITO SIMPLE",
+     "detalle": "Con el rol de la causa, monto y número del vale vista, individualización completa del postor y de quien represente, correo para la invitación y teléfono. Modelo en Escritos_PJUD, Escrito vale vista 23 Civil C-11543-2023.docx."
+    },
+    {
+     "titulo": "FOTOCOPIA DEL VALE VISTA",
+     "detalle": "Se la pidieron a Diego el 18 de Diciembre de 2026. No está escrita en el protocolo ni en las bases de C-11543-2023. Llevarla igual."
+    },
+    {
+     "titulo": "PARA QUIÉN COMPRAS",
+     "detalle": "Si compras para otra persona o empresa, individualízala al entregar el vale vista. Al terminar el remate el tribunal verifica los datos del adjudicatario y del tercero para quien adquiere."
+    },
+    {
+     "titulo": "DOMICILIO",
+     "detalle": "Las bases de C-11543-2023 (cláusula 11) piden señalar un domicilio dentro del radio urbano de Santiago al momento del remate. Revisar si las bases de cada causa lo traen."
+    },
+    {
+     "titulo": "EN EL REMATE",
+     "detalle": "Solo por Zoom, nadie participa presencial. Equipo con cámara, micrófono e internet, Clave Única activa y la cédula a mano para mostrarla en cámara. Solo entran los de la nómina certificada."
+    },
+    {
+     "titulo": "SI TE ADJUDICAS",
+     "detalle": "El acta se firma presencialmente en el tribunal el día hábil subsiguiente, o con firma electrónica avanzada si las bases lo permiten. El saldo se deposita en la cuenta del tribunal dentro del quinto día hábil y se informa por la Oficina Judicial Virtual, nunca por correo."
+    },
+    {
+     "titulo": "DEVOLUCIÓN",
+     "detalle": "Si no te adjudicas, el vale vista se devuelve al tomador el día hábil subsiguiente al remate, entre las 11:00 y las 13:00 horas."
+    }
+   ],
+   "fuentes": [
+    {
+     "texto": "Protocolo de remate telemático del 23° Juzgado Civil",
+     "url": "https://docs.google.com/document/d/1BgyRs311qehLcHEgreH9pqpefTuuJOE80uOq4vgCJDU/edit?usp=sharing"
+    },
+    {
+     "texto": "Bases propuestas y resolución que las aprueba (16 de Junio de 2025) de C-11543-2023, y su aviso en El Mercurio del 5 al 8 de Diciembre de 2026",
+     "url": null
+    }
+   ]
+  }
+ }
+}

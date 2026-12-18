@@ -387,10 +387,19 @@ function formaHTML(it,vista){const f=it.vv_forma;if(!f)return '';
    "El aviso dice", encasillado y numerado, con los requisitos que salen de cada frase (opción B elegida por Diego el 13 de Noviembre). Se leen con patrones fijos del aviso de ESTA causa
    (motor\requisitos.py), con el plazo, a quién escribir y la frase del aviso. Solo en la ficha. Si el tribunal tiene un patrón fuerte y
    este aviso no lo trae, sale la advertencia de patrón roto. Nada se asume. */
+/* Procedimiento del tribunal revisado a mano (Diego, 18 de Diciembre, primero el 23° Civil). Va arriba de la caja con la alerta de
+   volver a revisarlo con las bases de la causa, porque el tribunal puede cambiar sus reglas. */
+function protocoloHTML(p){if(!p)return '';
+  const fu=(p.fuentes||[]).map(x=>x.url?`<a href="${E(x.url)}" target="_blank" rel="noopener">${E(x.texto)}</a>`:E(x.texto)).join('. ');
+  return `<div class="al rojo" style="font-size:15px">${E(p.alerta)}</div>
+    <h4 style="margin:12px 0 6px">${E(p.titulo)}</h4>
+    <table class="planilla grande" aria-label="${E(p.titulo)}"><tbody>${(p.pasos||[]).map(s=>`<tr><td class="k">${E(s.titulo)}</td><td>${E(s.detalle)}</td></tr>`).join('')}</tbody></table>
+    <div class="peq" style="margin:6px 0 12px">Revisado el ${E(p.revisado)}. Fuentes ${fu}.</div>`;}
 function requisitosHTML(it){const q=it.requisitos;if(!q)return '';const rs=q.requisitos||[],fr=q.frases||[];
   const fila=r=>`<tr><td class="k">${E(r.titulo)}</td><td><div style="font-weight:700">${E(r.detalle)}</div>${r.correo?`<div>Escribir a <b style="user-select:all">${E(r.correo)}</b></div>`:''}${r.plazo?`<div><span class="peq" style="font-weight:700;letter-spacing:.06em">PLAZO DEL AVISO</span> ${E(r.plazo)}</div>`:''}${r.cuando?`<div><span class="peq" style="font-weight:700;letter-spacing:.06em">CUÁNDO</span> ${E(r.cuando)}</div>`:''}${r.zoom&&r.zoom.url?`<div><a href="${E(r.zoom.url)}" target="_blank" rel="noopener">Abrir en Zoom</a> <span class="peq">(link armado con el ID del aviso)</span></div>`:''}</td><td class="peq" style="width:1%;white-space:nowrap">${fr.indexOf(r.frase)>=0?'Frase '+(fr.indexOf(r.frase)+1):''}</td></tr>`;
   const vacio=q.a_mano?'Esta causa se agregó a mano y no tiene aviso que leer.':'El programa no encontró requisitos extra en el aviso de esta causa. Léelo igual antes de ir.';
   return `<section class="caja" id="cajaRequisitos"><div class="fila"><h3>Requisitos para participar</h3><span class="peq">Además del vale vista. ${q.fuente?E(q.fuente)+'.':'Leído del aviso de esta causa.'}</span></div>
+    ${protocoloHTML(q.protocolo)}${q.protocolo?'<h4 style="margin:12px 0 6px">Lo que dice el aviso de esta causa</h4>':''}
     ${rs.length?`<table class="planilla grande" aria-label="Requisitos para participar"><tbody>${rs.map(fila).join('')}</tbody></table>`:`<div class="gris" style="font-size:15px">${vacio}</div>`}
     ${(q.advertencias||[]).map(a=>`<div class="al ambar" style="font-size:14px">${E(a)}</div>`).join('')}
     </section>
