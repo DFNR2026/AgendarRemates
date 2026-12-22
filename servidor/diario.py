@@ -20,7 +20,8 @@ bien o en el último intento. Si hay marca no se vuelve a intentar, salvo que se
    fallida (F2-05). Así un día que la nube no leyó no se pierde para siempre.
 
 Variables de entorno. MODO real o ensayo (ensayo guarda en pruebas/ensayo/ y no mira la marca), FECHA AAAA-MM-DD (por
-defecto hoy en Chile, el flujo fija TZ=America/Santiago), INTENTO_FINAL 1 para forzar el último intento,
+defecto hoy en Chile, el flujo fija TZ=America/Santiago), INTENTO_FINAL 1 para forzar el último intento (hora o vacío
+decide por la hora, desde las 8:30),
 SUPABASE_URL y SUPABASE_KEY.
 Códigos de salida. 0 terminado, 2 reintentar más tarde, 1 error del programa.
 """

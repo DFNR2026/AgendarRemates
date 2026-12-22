@@ -164,6 +164,14 @@ for nombre, desfase in (("verano", 3), ("invierno", 4)):
     chile = {((h - desfase) % 24, m) for h, m in utc}
     revisar(f"horario de GitHub cubre los 7 intentos en {nombre}", all(x in chile for x in QUIERO), str(sorted(chile)))
 revisar("ventana del flujo de 6:25 a 8:40", '-lt 0625' in yml and '-gt 0840' in yml)
+# 21 de Diciembre. INTENTO_FINAL del flujo. En GitHub "a && b || c" da c cuando b es texto vacío (falso). Con && '' || '1' cada
+# corrida automática era último intento. Se imita la regla de GitHub y se prueba con es_final.
+_m = re.search(r"INTENTO_FINAL: \$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.origen == 'automatico'\) && '([^']*)' \|\| '([^']*)' \}\}", yml)
+_gh = lambda cond, b, c: (b if (cond and b) else c)        # regla de GitHub, el texto vacío es falso
+_auto, _man = (_gh(True, _m.group(1), _m.group(2)), _gh(False, _m.group(1), _m.group(2))) if _m else (None, None)
+revisar("flujo. una corrida automática a las 6:31 NO es último intento", _m is not None and D.es_final(datetime(2026, 12, 17, 6, 31), _auto) is False, (_auto, _man))
+revisar("flujo. una corrida automática a las 8:35 sí es último intento", _m is not None and D.es_final(datetime(2026, 12, 17, 8, 35), _auto) is True)
+revisar("flujo. una corrida a mano siempre es último intento", _m is not None and D.es_final(datetime(2026, 12, 17, 6, 31), _man) is True)
 
 # 14. F2-05 (30 de Octubre). Una marca fallida no bloquea y el último intento recupera días atrasados.
 S = Supa({f"marcas/{F}.json": json.dumps({"estado": "fallida"}).encode()}); L = lector(DEL_DIA, 8)

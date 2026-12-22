@@ -46,7 +46,10 @@ jobs:
       MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
       FECHA: ${{ inputs.fecha }}
       AUTOMATICO: ${{ (github.event_name == 'schedule' || inputs.origen == 'automatico') && 'si' || 'no' }}
-      INTENTO_FINAL: ${{ (github.event_name == 'schedule' || inputs.origen == 'automatico') && '' || '1' }}
+      # 21 de Diciembre. Antes decía && '' || '1'. En las expresiones de GitHub el texto vacío cuenta como falso, así que el
+      # resultado era SIEMPRE '1' y cada corrida automática se trataba como último intento (la del 17 de Diciembre marcó
+      # sin_remates a las 6:31 sin reintentar). 'hora' no es vacío, y diario.py la toma como "decide por la hora".
+      INTENTO_FINAL: ${{ (github.event_name == 'schedule' || inputs.origen == 'automatico') && 'hora' || '1' }}
     steps:
       - name: Revisar la hora de Chile (fuera de 6:25 a 8:40 no se intenta)
         id: hora
