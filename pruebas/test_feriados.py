@@ -1,7 +1,7 @@
 """Feriados calculados por ley (db\\feriados_calculo\\calcular_feriados.py, 17 de Octubre). Sin internet.
 1. Las reglas reproducen la lista OFICIAL de 2026 (feriados.cl) fecha por fecha.
 2. El traslado al lunes calza con casos reales de años anteriores.
-3. db\\feriados_2027.csv es exactamente lo que da el cálculo y está marcado como PROVISORIO.
+3. db\\feriados_2027.csv es exactamente lo que da el cálculo y, desde el 21 de Diciembre de 2026, es la lista oficial (17 feriados).
 Correr desde D:\\Agendar_Remates con. python -m pruebas.test_feriados
 """
 import csv, datetime as dt, sys
@@ -23,13 +23,23 @@ revisar("traslado al lunes igual a los casos reales", all(a_lunes(dt.date.fromis
 revisar("Pascua 2024 a 2027", [pascua(a).isoformat() for a in (2024, 2025, 2026, 2027)] == ["2024-03-31", "2025-04-20", "2026-04-05", "2027-03-28"])
 f27 = leer(2027)
 revisar("feriados_2027.csv es exactamente el cálculo", [(f, n) for f, n, _ in f27] == [(d.isoformat(), n) for d, n in feriados(2027)])
-revisar("feriados_2027.csv está marcado como PROVISORIO en cada fila", all(x[2].startswith("PROVISORIO") for x in f27) and len(f27) == 16)
+# 21 de Diciembre de 2026 (Diego). La lista oficial de 2027 trae 17 feriados (El Desconcierto y Meganoticias). El cálculo dejaba fuera el
+# viernes 17 de septiembre (Ley 20.983, el 18 y el 19 caen sábado y domingo). Fechas copiadas de esa lista.
+OF27 = ["2027-01-01", "2027-03-26", "2027-03-27", "2027-05-01", "2027-05-21", "2027-06-21", "2027-06-28", "2027-07-16", "2027-08-15",
+        "2027-09-17", "2027-09-18", "2027-09-19", "2027-10-11", "2027-10-31", "2027-11-01", "2027-12-08", "2027-12-25"]
+revisar("feriados_2027.csv es la lista oficial de 17 feriados", [x[0] for x in f27] == OF27, str(set(x[0] for x in f27) ^ set(OF27)))
+revisar("feriados_2027.csv ya no está marcado como PROVISORIO", not any(x[2].startswith("PROVISORIO") for x in f27) and len(f27) == 17)
+revisar("el cálculo da el viernes 17 de septiembre de 2027 y no inventa uno en 2026", dt.date(2027, 9, 17) in [d for d, _ in feriados(2027)]
+        and dt.date(2026, 9, 17) not in [d for d, _ in feriados(2026)])
 # La alarma de la base avisa los feriados provisorios (y sigue avisando los que faltan)
 import tempfile
 sys.path.insert(0, str(RAIZ))
 from db.crear_base import crear, aviso_feriados
 with tempfile.TemporaryDirectory() as tmp:
     con = crear(Path(tmp) / "f.db")
+    revisar("con la lista oficial de 2027 ya no hay aviso de provisorios", aviso_feriados(con, dt.date(2026, 12, 21)) == "", aviso_feriados(con, dt.date(2026, 12, 21)))
+    # Desde aquí se prueba la regla del aviso con 2027 marcado a mano como provisorio, en la base de prueba.
+    con.execute("UPDATE feriados SET fuente = 'PROVISORIO prueba' WHERE fecha LIKE '2027%'")
     # CORRECCIÓN del 5 de Noviembre (pedido de Diego). Antes el aviso de 2027 provisorio salía desde octubre de 2026 y
     # estorbaba. Ahora sale desde el 20 de diciembre del año anterior hasta que se cargue la lista oficial.
     al = aviso_feriados(con, dt.date(2026, 10, 17))

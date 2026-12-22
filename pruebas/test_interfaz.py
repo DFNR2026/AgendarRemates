@@ -148,7 +148,11 @@ revisar("sincronización. la franja negra con los días que faltan", e["franja_n
         and "Falta la edición del lunes 12 de Octubre de 2026." in e["franja_negra"], str(e["franja_negra"]))
 # CORRECCIÓN del 5 de Noviembre, noche (pedido de Diego). En Octubre ya no sale el aviso de feriados provisorios, sale desde el 20 de diciembre.
 revisar("la franja ámbar no avisa los feriados provisorios en Octubre", not any("provisorios" in x for x in e["franja_ambar"]), str(e["franja_ambar"][-1:]))
+revisar("la franja ámbar no avisa feriados provisorios con la lista oficial de 2027 (21 de Diciembre)", not any("provisorios" in x for x in D.estado(con, "2026-12-21")["franja_ambar"]))
+_fu = con.execute("SELECT fuente FROM feriados WHERE fecha = '2027-01-01'").fetchone()[0]
+con.execute("UPDATE feriados SET fuente = 'PROVISORIO prueba' WHERE fecha = '2027-01-01'")
 revisar("la franja ámbar avisa los feriados provisorios desde el 20 de diciembre", any("provisorios" in x for x in D.estado(con, "2026-12-20")["franja_ambar"]))
+con.execute("UPDATE feriados SET fuente = ? WHERE fecha = '2027-01-01'", (_fu,))
 
 # 4. Vale vista entregado y quitar con la X.
 D.marcar(con, "vv_entregado", True, bien_id=lote1["bien_id"])

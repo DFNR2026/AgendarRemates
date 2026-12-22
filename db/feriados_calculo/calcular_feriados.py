@@ -8,7 +8,9 @@ Reglas usadas (supuestas de conocimiento general, por eso se validan contra 2026
   de esa misma semana, viernes pasa al lunes siguiente (VERIFICADO en dt.gob.cl, artículo 60252, el 17 de Octubre. La
   primera versión de Claude movía el jueves hacia adelante, error corregido).
 - Iglesias Evangélicas (31 Oct), Ley 20.299. Martes pasa al viernes anterior, miércoles pasa al viernes siguiente.
-- 17 de septiembre si es lunes y 20 de septiembre si es viernes (Ley 20.983).
+- 17 de septiembre si es lunes y 20 de septiembre si es viernes (número de ley SUPUESTO).
+- 17 de septiembre si es viernes, cuando el 18 y el 19 caen sábado y domingo (Ley 20.983 según El Desconcierto y Meganoticias,
+  21 de Diciembre de 2026). Faltaba y dejaba fuera el viernes 17 de septiembre de 2027.
 Uso. python db/feriados_calculo/calcular_feriados.py AÑO
 """
 import datetime as dt, sys
@@ -45,6 +47,7 @@ def feriados(a):
            (dt.date(a, 11, 1), "Día de Todos los Santos"), (dt.date(a, 12, 8), "Inmaculada Concepción"), (dt.date(a, 12, 25), "Navidad")]
     if dt.date(a, 9, 17).weekday() == 0: out.append((dt.date(a, 9, 17), "Feriado adicional de Fiestas Patrias"))
     if dt.date(a, 9, 20).weekday() == 4: out.append((dt.date(a, 9, 20), "Feriado adicional de Fiestas Patrias"))
+    if dt.date(a, 9, 17).weekday() == 4: out.append((dt.date(a, 9, 17), "Feriado adicional de Fiestas Patrias"))   # 21 de Diciembre
     return sorted(out)
 
 # Casos reales del traslado al lunes, para probar a_lunes. 2021, 2022 y 2024 vistos en titulares de prensa (meganoticias.cl y
