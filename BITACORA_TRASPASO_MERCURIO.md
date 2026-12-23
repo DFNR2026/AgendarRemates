@@ -2,8 +2,14 @@
 
 Creada el 15 de Octubre de 2026 a pedido de Diego. Junta en un solo lugar todo lo aprendido en Agendar_Remates que sirve para arreglar el proyecto madre (D:\Mercurio, el programa del abogado). Antes estaba repartido entre la auditoría, el reconocimiento de ediciones, el reporte de validación y las bitácoras del 14 y del 15.
 
+ESTADO al 23 de Diciembre. El traspaso del motor se HIZO el 17 de Octubre. Las secciones 1, 5 y "Cómo empezar el traspaso" son registro de antes de esa fecha. Lo que falta llevar al Mercurio, cuando Diego lo decida en un chat del proyecto Mercurio, es esto.
+- Node 24 en GitHub Actions.
+- Las lecturas de fecha del 10 de Noviembre y los arreglos F2-01 a F2-03 de la auditoría de Octubre.
+- Los arreglos del 23 de Diciembre que sirven allá. UF escrita con coma mal puesta ("1.701, 851272") o con punto decimal ("1599.29948"), comienzos de aviso nuevos (EN PRIMER LLAMADO, EXTRACTO PARA PUBLICACIÓN), tribunal cortado en el carácter 400, signo ° impreso como 3, y la alarma de edición publicada a medias.
+- Decidir si también se descartan allá los tribunales no civiles.
+
 Reglas de este archivo.
-- D:\Mercurio no se toca hasta la etapa "Traspaso del motor al Mercurio" del ESTADO. Decisión de Diego. Se arregla de una sola vez, con el motor ya probado contra el banco de pruebas, y no con parches sueltos.
+- Desde este proyecto D:\Mercurio es solo de consulta y nunca se modifica. Decisión de Diego.
 - Toda lección nueva que sirva para el Mercurio se agrega aquí con su fecha, su evidencia y su n. Si algo se corrige, se anota la corrección y no se borra lo anterior.
 - Cada línea dice si está verificada o si es un supuesto.
 

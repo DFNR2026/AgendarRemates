@@ -15,12 +15,12 @@ motor\requisitos.py. Los patrones, con un comentario por cada trampa encontrada.
 db\requisitos_patron.json. La tabla medida por tribunal, que la ficha usa para la advertencia de patrón roto. Medida el 13 de Noviembre de 2026.
 banco_pruebas\requisitos\frases_por_tribunal.txt. Todas las frases de requisito de cada tribunal, juntando las casi iguales, con su n de causas, su plazo y su correo. Es lo que hay que releer si se duda de un patrón.
 pruebas\medir_requisitos.py. Vuelve a medir sobre una copia de la base (con --guardar reescribe la tabla y con --frases reescribe las frases).
-pruebas\test_requisitos.py y pruebas\mutaciones_requisitos.py. La prueba con frases reales y sus 20 mutaciones.
+pruebas\test_requisitos.py y pruebas\mutaciones_requisitos.py. La prueba con frases reales y sus mutaciones.
 
 ## Decisiones de Diego del 13 de Noviembre
 
 Lo de después de adjudicar (firma del acta, pago del saldo, devolución) es interesante pero no es prioridad. Queda para el futuro. Lo encontrado está más abajo para no perderlo.
-El Registro de Deudores de Pensiones de Alimentos es totalmente irrelevante. No se lee ni se muestra.
+El Registro de Deudores de Pensiones de Alimentos es totalmente irrelevante. No se lee ni se muestra. OJO (auditoría del 23 de Diciembre). Ocho causas del 17° Civil piden a la persona natural el certificado de ese registro para ser admitida como postor. Falta que Diego decida si se hace una excepción.
 El equipo y el link de Zoom sí se muestran. Cada remate por videoconferencia entrega lo que su aviso dice de la conexión.
 Los n van por causa.
 El correo que se muestra es el que sale en el aviso de esa causa, aunque sea la casilla personal de un funcionario (3° Civil).
@@ -49,7 +49,7 @@ Los avisos telegráficos no ponen comas ni puntos, así que el plazo se corta do
 Algunos avisos traen pegado el texto de una demanda ("Tercer Otrosí. Personería"). No se lee.
 En el 5° y el 15° hay avisos donde el número del link y el del ID no coinciden. Ahí no se arma el link y se muestra la frase.
 
-## Tabla medida por tribunal
+## Tabla medida por tribunal el 13 de Noviembre
 
 Causas que lo dicen sobre el total del tribunal, medido con los patrones el 13 de Noviembre de 2026. La columna de lectura es el resumen de Claude al leer las frases.
 
@@ -90,29 +90,35 @@ Causas que lo dicen sobre el total del tribunal, medido con los patrones el 13 d
 
 Regla puesta por Claude y sin confirmar por Diego. Un requisito es patrón fuerte si lo dice al menos el 80% de las causas del tribunal y el tribunal tiene al menos 10 causas medidas. Solo avisan correo, Oficina Judicial Virtual, Clave Única, cédula, contacto, formulario, link en el aviso y link por correo.
 
-2° Civil. cédula 13 de 15, correo y teléfono 13 de 15, link por correo 12 de 15.
-3° Civil. correo previo 23 de 25, Oficina Judicial Virtual 23 de 25, correo y teléfono 25 de 25, link por correo 24 de 25.
-4° Civil. correo previo 15 de 15, cédula 15 de 15, correo y teléfono 13 de 15, link por correo 15 de 15.
-5° Civil. Oficina Judicial Virtual 14 de 15, correo y teléfono 14 de 15, link o ID en el aviso 14 de 15.
-6° Civil. Oficina Judicial Virtual 17 de 20.
-7° Civil. Clave Única o firma avanzada 37 de 39, cédula 38 de 39, correo y teléfono 34 de 39.
-9° Civil. cédula 24 de 27, link o ID en el aviso 27 de 27.
-11° Civil. cédula 16 de 16.
-12° Civil. Oficina Judicial Virtual 22 de 23, Clave Única o firma avanzada 19 de 23, link o ID en el aviso 21 de 23.
-13° Civil. correo previo 19 de 20.
-15° Civil. correo previo 14 de 16, correo y teléfono 13 de 16.
-16° Civil. correo y teléfono 17 de 19, formulario o anexo 17 de 19.
-18° Civil. correo y teléfono 35 de 35.
-19° Civil. Oficina Judicial Virtual 15 de 18, cédula 15 de 18, link o ID en el aviso 17 de 18.
-20° Civil. link o ID en el aviso 20 de 20.
-21° Civil. cédula 17 de 20, correo y teléfono 17 de 20.
-22° Civil. correo y teléfono 15 de 16, formulario o anexo 14 de 16, link o ID en el aviso 16 de 16.
-23° Civil. cédula 11 de 13, correo y teléfono 12 de 13.
-27° Civil. Clave Única o firma avanzada 17 de 19, formulario o anexo 18 de 19, link o ID en el aviso 19 de 19.
-28° Civil. correo y teléfono 36 de 41.
-29° Civil. correo previo 23 de 25, Oficina Judicial Virtual 24 de 25, cédula 21 de 25, correo y teléfono 21 de 25, link o ID en el aviso 24 de 25.
-30° Civil. Clave Única o firma avanzada 13 de 15, cédula 15 de 15, correo y teléfono 15 de 15.
-Sin patrón fuerte quedan 1°, 8°, 10°, 14°, 17°, 24°, 25°, 26°.
+Lista vigente, medida el 26 de Noviembre de 2026 con 831 causas. Manda db\requisitos_patron.json. Si se vuelve a medir, se cambia aquí.
+
+| Tribunal | Patrones fuertes |
+|---|---|
+| 2° | cédula, contacto, link por correo |
+| 3° | correo, Oficina Judicial Virtual, contacto, link por correo |
+| 4° | correo, cédula, contacto, link por correo |
+| 5° | Oficina Judicial Virtual, contacto, link |
+| 6° | Oficina Judicial Virtual |
+| 7° | Clave Única, cédula, contacto |
+| 9° | cédula, link |
+| 11° | cédula |
+| 12° | Oficina Judicial Virtual, link |
+| 13° | correo |
+| 15° | correo, contacto |
+| 16° | contacto, formulario |
+| 18° | contacto |
+| 19° | Oficina Judicial Virtual, link |
+| 20° | link |
+| 21° | cédula, contacto |
+| 22° | contacto, formulario, link |
+| 23° | cédula, contacto |
+| 26° | formulario |
+| 27° | Clave Única, formulario, link |
+| 28° | contacto |
+| 29° | correo, Oficina Judicial Virtual, cédula, contacto, link |
+| 30° | cédula, contacto |
+
+Sin patrón fuerte quedan 1°, 8°, 10°, 14°, 17°, 24° y 25°. El detalle con los n del 13 de Noviembre está en la bitácora del 13, punto 5.
 
 ## Pendiente futuro, después de adjudicar
 
@@ -124,7 +130,7 @@ Decisión de Diego del 13 de Noviembre. No se programa ahora. Lo que apareció a
 28° y 30° Civil. El borrador del acta llega por correo y se ingresa firmado por la Oficina Judicial Virtual (el 28° da 24 horas hábiles).
 1° Civil. El acta se firma en persona el mismo día o el día hábil siguiente, salvo quien tenga firma electrónica avanzada.
 2° y 26° Civil. Avisar el pago del saldo por correo (pasalazar@pjud.cl y jcsantiago26@pjud.cl).
-Devolución del vale vista. 12° de lunes a jueves de 9.00 a 11.00 desde el día siguiente. 15° el viernes siguiente de 12.00 a 13.00 avisando antes por correo. 19° desde el día siguiente de 9.00 a 13.00. 23° el lunes hábil siguiente de 11.00 a 13.00 coordinando por correo. 27° al terminar la actuación.
+Devolución del vale vista. 12° de lunes a jueves de 9.00 a 11.00 desde el día siguiente. 15° el viernes siguiente de 12.00 a 13.00 avisando antes por correo. 19° desde el día siguiente de 9.00 a 13.00. 23° el día hábil subsiguiente de 11.00 a 13.00 (db\procedimientos_tribunal.json, 18 de Diciembre. Antes decía el lunes hábil siguiente, según los avisos). 27° al terminar la actuación.
 
 ## Errores de avisos vistos de paso
 
@@ -142,4 +148,8 @@ En el shell de Claude, sobre una copia de la base fuera de la carpeta. python3 -
 
 Diego pidió mostrar la firma electrónica con que se firma el acta si uno se adjudica (requisito FIRMA ELECTRÓNICA), porque hay que tenerla lista antes del remate. Es una excepción a dejar lo de después de adjudicar para el futuro. Se leen 73 causas en 14 tribunales, con el medio exacto del aviso.
 Cédula, contacto, formulario, persona jurídica y compra para otro ya no se pierden cuando la misma oración habla después del pago del saldo (C-10209-2025 del 9° Civil). Y "datos de contacto" se lee como dejar contacto.
-La tabla de patrones se midió de nuevo el 26 de Noviembre con 831 causas (ediciones del 21 de Octubre al 26 de Noviembre). La tabla de más arriba es la del 13 de Noviembre y queda como registro. Lo vigente está en db\requisitos_patron.json. Patrones fuertes al 26 de Noviembre. 2° cédula, contacto y link por correo. 3° correo, Oficina Judicial Virtual, contacto y link por correo. 4° correo, cédula, contacto y link por correo. 5° Oficina Judicial Virtual, contacto y link. 6° Oficina Judicial Virtual. 7° Clave Única, cédula y contacto. 9° cédula y link. 11° cédula. 12° Oficina Judicial Virtual y link. 13° correo. 15° correo y contacto. 16° contacto y formulario. 18° contacto. 19° Oficina Judicial Virtual y link. 20° link. 21° cédula y contacto. 22° contacto, formulario y link. 23° cédula y contacto. 26° formulario. 27° Clave Única, formulario y link. 28° contacto. 29° correo, Oficina Judicial Virtual, cédula, contacto y link. 30° cédula y contacto.
+La tabla de patrones se midió de nuevo el 26 de Noviembre con 831 causas (ediciones del 21 de Octubre al 26 de Noviembre). La tabla por tribunal de más arriba es la del 13 de Noviembre y se conserva por su columna de lectura.
+
+## Procedimientos revisados a mano
+
+Desde el 18 de Diciembre, db\procedimientos_tribunal.json manda sobre los patrones para el tribunal que esté ahí. Hoy solo el 23° Civil.
