@@ -235,6 +235,30 @@ def filas_supabase(conf, pedir_fn=None) -> list[dict]:
     return json.loads(texto or "[]")
 
 
+def copiar(conf, carpeta, hoy: str, pedir_fn=None, guardar: int = 30):
+    """23 de Diciembre (auditoría). Los montos de Ventas viven solo en Supabase. Una vez al día se deja una copia de TODAS las filas,
+    también las quitadas, en respaldos\\ventas_AAAA-MM-DD.json, y se guardan 30. Devuelve la ruta, o None si ya estaba la de hoy.
+    Una respuesta vacía no se guarda, para que un problema de permisos no vaya reemplazando las copias buenas."""
+    destino = Path(carpeta) / f"ventas_{hoy}.json"
+    if destino.exists():
+        return None
+    codigo, texto = (pedir_fn or pedir)(_rest(conf, "?select=*&order=creado_en.asc"), conf["clave"])
+    _revisar(codigo, texto, "la copia de la tabla de venta")
+    filas = json.loads(texto or "[]")
+    if not filas:
+        return None
+    destino.parent.mkdir(exist_ok=True)
+    temporal = destino.with_suffix(".tmp")
+    temporal.write_text(json.dumps(filas, ensure_ascii=False, indent=1), encoding="utf-8")
+    temporal.replace(destino)
+    for viejo in sorted(destino.parent.glob("ventas_????-??-??.json"))[:-guardar]:
+        try:
+            viejo.unlink()
+        except OSError:
+            pass                       # archivo en uso, se borra otro día
+    return destino
+
+
 # ─────────────────────────── Datos de la base local (solo lectura) ───────────────────────────
 
 _FOTO_SQL = ("SELECT b.id AS bien_id, b.clave AS bien_clave, c.clave AS causa_clave, r.direccion, r.comuna, a.tribunal, a.tipo_id, a.rol, a.anio, "

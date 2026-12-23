@@ -24,7 +24,7 @@ Un aviso es lo que se imprime. Un remate es lo que se agenda. Un aviso puede tra
 14. agenda_quitados (18 de Octubre). Lo que Diego quitó del calendario con la X, con la última edición que había en ese momento. Si la propiedad vuelve con un nuevo llamado después de quitarla, la interfaz lo avisa. Sin cambio de versión del esquema.
 15. agenda_historial (11 de Noviembre). Cada causa agendada y quitada, con su fecha y hora. No se borra.
 
-Ventas no está en esta base. Sus montos viven en Supabase, tabla public.venta_propiedades (interfaz\venta.py), y no tienen copia en el PC.
+Ventas no está en esta base. Sus montos viven en Supabase, tabla public.venta_propiedades (interfaz\venta.py). Desde el 23 de Diciembre queda una copia diaria en respaldos\ventas_AAAA-MM-DD.json.
 
 ## Herramientas de mantención
 

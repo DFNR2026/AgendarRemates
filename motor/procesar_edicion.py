@@ -95,7 +95,15 @@ def texto_rojo(motivos: list) -> str:
     return f"{grupo}. {' '.join(simples)} {GRUPOS[grupo]}"
 
 
+_PROVISORIA = {
+    3: "El plazo cae en un día en que el tribunal no atiende, así que se adelantó al último día hábil. La hora de cierre, 14:00, es supuesta. Confirma a qué hora cierra la Secretaría.",
+    12: "El martes o jueves de entrega cae en feriado, así que se adelantó al martes o jueves hábil anterior. Confírmalo en el tribunal."}
+
+
 def _preguntas_texto(p: list) -> str:
+    # 23 de Diciembre (auditoría). Las preguntas 3 y 12 ya las respondió el abogado. La alerta dice lo que de verdad falta confirmar.
+    if p and all(n in _PROVISORIA for n in p):
+        return " ".join(_PROVISORIA[n] for n in p)
     if len(p) == 1:
         return f"Fecha del vale vista provisoria. Depende de la pregunta {p[0]} al abogado."
     return f"Fecha del vale vista provisoria. Depende de las preguntas {', '.join(map(str, p[:-1]))} y {p[-1]} al abogado."
@@ -149,7 +157,28 @@ def extraer_avisos(avisos: list, fecha: str) -> dict:
     return {k: RT.modalidad_tribunal(v) for k, v in out.items()}
 
 
-def agregar_vale_vista(avisos: list, extraido: dict, fecha: str, cliente=None) -> dict:
+def _lectura_anterior(con, a, ex, fecha: str):
+    """23 de Diciembre (auditoría). El mismo aviso republicado letra por letra, solo con otros espacios, a veces recibe de Haiku una
+    lectura que no pasa las revisiones, y la fecha del vale vista desaparecía de un día para otro (11 casos). Se prueba la lectura
+    guardada de la publicación anterior con el mismo texto, contra el texto de hoy y con todas las revisiones de siempre."""
+    from motor import vale_vista as V
+    if con is None or not a.rol:
+        return None
+    h = huella(a.texto)
+    for (t,) in con.execute("SELECT a.texto FROM avisos a JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha < ? AND a.anio = ? "
+                            "AND ABS(LENGTH(a.texto) - ?) < 200 ORDER BY e.fecha DESC", (fecha, str(a.anio or ""), len(a.texto))).fetchall():
+        if t == a.texto or huella(t) != h:
+            continue
+        g = V.leer_guardada(t)
+        if g and len(g.get("lecturas") or []) >= 2:
+            res = V.resolver(g["lecturas"], a.texto, (ex.get("fecha_remate") or {}).get("valor"), (ex.get("hora_remate") or {}).get("valor"), fecha)
+            # La duda de Haiku tenía razón en C-6206-2023 (Temuco). El plazo era para mandar un correo y no para entregar el vale vista.
+            if res["color"] in ("verde", "ambar") and res.get("vv_hasta") and not re.search(r"(?:mediante|por|enviar)\s+(?:un\s+)?correo", res.get("cita") or "", re.I):
+                return res
+    return None
+
+
+def agregar_vale_vista(avisos: list, extraido: dict, fecha: str, cliente=None, con=None) -> dict:
     """Parte 3.7a. Agrega a cada aviso el bloque 'vale_vista' leído por Haiku (motor.vale_vista), después de extraer(),
     con la fecha y la hora del remate que dio el código. Se saltan los avisos de partición y los marcados como pegados.
     Usa primero las respuestas guardadas (ia_respuestas\\vale_vista). Si no hay respuesta guardada y Haiku no está
@@ -170,6 +199,8 @@ def agregar_vale_vista(avisos: list, extraido: dict, fecha: str, cliente=None) -
         if len(g.get("lecturas") or []) < 2:
             resumen["sin_ia"] += 1; resumen["errores"].append(f"aviso {a.orden}. {' '.join(g.get('errores') or ['Faltan lecturas de la IA.'])[:200]}"); continue
         res = V.resolver(g["lecturas"], a.texto, (ex.get("fecha_remate") or {}).get("valor"), (ex.get("hora_remate") or {}).get("valor"), fecha)
+        if res["color"] == "rojo":
+            res = _lectura_anterior(con, a, ex, fecha) or res
         ex["vale_vista"] = bloque_vale_vista(res)
         if RT.tiene_regla_vv(ex.get("tribunal")):   # regla confirmada por el tribunal, 24° y 11° Civil (6 de Noviembre) y 14° (11 de Noviembre)
             ex["vale_vista"] = RT.vale_vista_secretaria(ex["vale_vista"], (ex.get("fecha_remate") or {}).get("valor"), (ex.get("hora_remate") or {}).get("valor"), ex.get("tribunal"))
@@ -478,7 +509,7 @@ def cargar_edicion(con, fecha: str, ahora: str, carpeta: Path | None = None, cli
     linea_cuadre = RP.alarma_cuadre(edicion.get("_roles") or set(), avisos)
     if linea_cuadre:
         edicion = dict(edicion, estado="con_alarmas", alarmas="\n".join(x for x in (edicion.get("alarmas"), linea_cuadre) if x))
-    vv = agregar_vale_vista(avisos, extraido, fecha, cliente) if usar_ia else None
+    vv = agregar_vale_vista(avisos, extraido, fecha, cliente, con) if usar_ia else None
     dr = agregar_direccion(avisos, extraido, fecha, cliente) if usar_ia else None      # parte 3.7b
     for linea in (alarma_vale_vista(vv), alarma_direccion(dr)):
         if linea:

@@ -134,6 +134,9 @@ _VV_GRUPO3 = {(27, 1): ("calculado", "2026-11-04 08:30", "2026-11-04 12:30", "di
               (97, 1): ("calculado", "2026-10-29 10:00", "2026-10-29 12:30", "jueves_anterior"),
               (98, 1): ("calculado", "2026-11-05 10:00", "2026-11-05 12:30", "jueves_anterior"),
               (124, 1): ("calculado", "2026-10-19", "2026-11-02 13:30", "horas_antes")}
+# CORRECCIÓN del 23 de Diciembre (auditoría). El aviso 69 (C-3016-2025, 16° Civil) dice "hasta el día lunes 02 de noviembre a las 12:00 horas".
+# La lectura del 18 no pasó las revisiones y ahora se usa la guardada del 17 de Octubre, que tiene el mismo texto con otros espacios.
+_VV_GRUPO3[(69, 1)] = ("calculado", "2026-10-19", "2026-11-02 12:00", "fecha_fija")
 viejo = [x[:2] + _VV_GRUPO3[x[:2]] + x[6:] if x[:2] in _VV_GRUPO3 and x[2:5] == ("revisar", None, None) else x for x in viejo]
 _oG = {o for o, s in _VV_GRUPO3}
 _FALLA_IA = lambda o, t: o in _oG and t.startswith("Falla de la IA.")

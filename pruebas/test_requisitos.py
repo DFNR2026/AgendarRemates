@@ -288,5 +288,15 @@ _rq = _pg[_pg.index("function requisitosHTML("):_pg.index("function fichaHTML(")
 revisar("ficha. el procedimiento del tribunal sale arriba de la caja con su alerta roja", "${protocoloHTML(q.protocolo)}" in _rq
         and "<div class=\"al rojo\" style=\"font-size:15px\">${E(p.alerta)}</div>" in _pg and "Revisado el ${E(p.revisado)}. Fuentes ${fu}." in _pg)
 
+# 23 de Diciembre (auditoría).
+_c17 = "Todo postor deberá constituir garantía. En el caso que éste sea una persona natural deberá contar con el correspondiente certificado emitido por el registro nacional de deudores de pensiones de alimentos a fin de dar cumplimiento a la ley, bajo apercibimiento de no ser admitido."
+revisar("17° Civil. el certificado del Registro de Deudores que el postor debe llevar sí se muestra", [x["clave"] for x in R.leer(_c17)] == ["certificado"], str(R.leer(_c17)))
+for _n, _t in (("2°", "No se admitirá la participación como postores de personas que cuenten con inscripción vigente en calidad de deudores en el Registro Nacional de Deudores de Alimentos."),
+               ("28°", "Previo al remate, el Secretario del tribunal efectuará la revisión del registro nacional de deudores de pensiones alimenticias, respecto de todos los postores."),
+               ("San Bernardo", "Deberá además certificarse por el secretario del Tribunal si dicho postor se encuentra en el Registro Nacional de Deudores de Pensiones de Alimentos.")):
+    revisar(f"{_n}. lo que revisa el tribunal por su cuenta no se muestra", not any(x["clave"] == "certificado" for x in R.leer(_t)))
+_v = [x for x in R.leer("Si se hace depósito debe ser antes de las 14:00 hrs del segundo día hábil anterior. En todos los casos el comprobante de la caución debe ser acompañado en forma digital y legible con a los menos 48 hrs. de antelación a la audiencia de remate, mediante correo electrónicojc1_vinadelmar_remates@pjud.cl, indicando el rol.") if x["clave"] == "correo"]
+revisar("Viña del Mar. correo con el comprobante, su dirección y su propio plazo", len(_v) == 1 and _v[0]["correo"] == "jc1_vinadelmar_remates@pjud.cl" and _v[0]["plazo"].startswith("con a los menos 48 hrs. de antelación"), str(_v))
+revisar("Pucón. los comprobantes se reciben por correo", any(x["clave"] == "correo" for x in R.leer("Los depósitos con cupón de pago se recibirán hasta las 14:00 del día anterior al remate al correo electrónico jlyg_pucon@pjud.cl, con el rol de la causa.")))
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
 sys.exit(1 if FALLAS else 0)

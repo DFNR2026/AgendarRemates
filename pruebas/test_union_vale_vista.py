@@ -74,6 +74,30 @@ b = bloque_vale_vista(res_("ambar", vv_estado="revisar", preguntas=[2]))
 revisar("paso 3. ámbar = revisar CON fechas y alerta condicion_especial de la pregunta 2",
         (b["vv_estado"], b["vv_hasta"]) == ("revisar", "2026-10-20 14:00")
         and b["alertas"] == [("condicion_especial", "Fecha del vale vista provisoria. Depende de la pregunta 2 al abogado.", "frase")], str(b["alertas"]))
+b = bloque_vale_vista(res_("ambar", vv_estado="revisar", preguntas=[3]))
+revisar("alerta de la pregunta 3. dice que la hora de cierre es supuesta y no manda al abogado", "14:00, es supuesta" in b["alertas"][0][1] and "abogado" not in b["alertas"][0][1], b["alertas"][0][1])
+# 23 de Diciembre (auditoría). Mismo aviso con otros espacios. Si la lectura nueva queda en rojo, vale la guardada de la publicación anterior.
+import motor.vale_vista as _VV, unittest.mock as _mk, sqlite3 as _sq2
+from types import SimpleNamespace as _NS
+from motor.procesar_edicion import _lectura_anterior, agregar_vale_vista as _agregar
+_tx = "REMATE. 1° Juzgado Civil de Santiago, se rematará el 20 de noviembre de 2026 a las 12:00 horas. Vale vista hasta las 12:00 horas del día hábil anterior al remate, en la secretaría del tribunal. Rol C-1-2024."
+_frase = "Vale vista hasta las 12:00 horas del día hábil anterior al remate, en la secretaría del tribunal"
+_lec = lambda f: {"lecturas": [{"regla": "dias_habiles_antes", "dias": 1, "horas": None, "fecha": None, "hora_desde": None, "hora_hasta": "12:00", "frase_regla": f, "frases_extra": [], "contradiccion": None}] * 2}
+_cA = _sq2.connect(":memory:"); _cA.executescript("CREATE TABLE ediciones(id, fecha); CREATE TABLE avisos(id, edicion_id, rol, anio, texto); INSERT INTO ediciones VALUES (1,'2026-11-01');")
+_cA.execute("INSERT INTO avisos VALUES (1, 1, '1', '2024', ?)", (_tx,))
+def _probar(nuevo):
+    a = _NS(orden=1, rol="1", anio="2024", texto=nuevo)
+    ex = {1: {"fecha_remate": {"valor": "2026-11-20"}, "hora_remate": {"valor": "12:00"}, "tribunal": "1° Juzgado Civil de Santiago"}}
+    with _mk.patch.object(_VV, "leer_con_ia", return_value=_lec("una frase que no está en el aviso")), _mk.patch.object(_VV, "leer_guardada", side_effect=lambda t: _lec(_frase) if t == _tx else None):
+        _agregar([a], ex, "2026-11-02", None, _cA)
+    return ex[1]["vale_vista"]
+_b1, _b2 = _probar(_tx.replace("12:00 horas. Vale", "12:00  horas .Vale")), _probar(_tx.replace("20 de noviembre", "21 de noviembre"))
+revisar("mismo aviso con otros espacios. usa la lectura de la publicación anterior", (_b1["vv_estado"], _b1["vv_hasta"]) == ("calculado", "2026-11-19 12:00"), str(_b1))
+_txo, _frase = _tx, "Los postores deberán manifestar su interés mediante un correo electrónico al tribunal, para coordinar la entrega material del vale vista, a más tardar a las 12:00 horas del día hábil anterior"
+_tx = _txo.replace("Vale vista hasta las 12:00 horas del día hábil anterior al remate, en la secretaría del tribunal", _frase)
+_cA.execute("UPDATE avisos SET texto = ?", (_tx,)); _b3 = _probar(_tx.replace("12:00 horas. Los", "12:00  horas .Los"))
+revisar("plazo de un correo (C-6206-2023, Temuco). la lectura anterior no se hereda y sigue en rojo", (_b3["vv_estado"], _b3["vv_hasta"]) == ("revisar", None), str(_b3))
+revisar("aviso con una letra distinta. no hereda la lectura anterior", (_b2["vv_estado"], _b2["vv_hasta"]) == ("revisar", None), str(_b2))
 b = bloque_vale_vista(res_("ambar", vv_estado="revisar", preguntas=[2, 3, 5]))
 revisar("paso 3. ámbar con varias preguntas", b["alertas"][0][1] == "Fecha del vale vista provisoria. Depende de las preguntas 2, 3 y 5 al abogado.", b["alertas"][0][1])
 b = bloque_vale_vista(res_("rojo", vv_estado="revisar", vv_desde=None, vv_hasta=None, motivos=["Las dos lecturas de la IA no coinciden."]))
@@ -152,7 +176,7 @@ revisar("decisión 5, paso 2a. grupos de los 2 rojos del 14 de Octubre (9 error 
         str({k: v.split(". ")[0] for k, v in rojos.items()}))
 revisar("decisión 5, paso 2a. ninguna alerta roja muestra nombres internos (dia_anterior, en_el_remate, _)", not [v for v in rojos.values() if "_" in v])
 revisar("paso 4. una alerta condicion_especial de pregunta al abogado por cada remate en ámbar",
-        uno(C4, "SELECT COUNT(*) FROM alertas WHERE tipo = 'condicion_especial' AND texto LIKE 'Fecha del vale vista provisoria%'") == n_rem("ambar") > 0)
+        uno(C4, "SELECT COUNT(*) FROM alertas WHERE tipo = 'condicion_especial' AND (texto LIKE 'Fecha del vale vista provisoria%' OR texto LIKE 'El plazo cae en un día en que el tribunal no atiende%')") == n_rem("ambar") > 0)
 revisar("paso 4. una alerta dato_faltante de la IA por cada remate sin dato",
         uno(C4, "SELECT COUNT(*) FROM alertas WHERE tipo = 'dato_faltante' AND texto = ?", (NO_ENCONTRADA,)) == n_rem("sin_dato") > 0)
 revisar("paso 4. contradicción real solo en el aviso 9 (de 11 a 14 y hasta las 12)",

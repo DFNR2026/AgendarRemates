@@ -161,6 +161,15 @@ revisar("la tabla trae las costas del mínimo", "minimo_costas_clp" in r)
 V.quitar(CONF, bien_clave, sb)
 revisar("quitar no borra, deja la fila inactiva", f["activa"] is False and bien_clave in sb.filas)
 revisar("una fila quitada no sale en la tabla", V.listar(CONF, con, sb)["filas"] == [])
+# 23 de Diciembre (auditoría). Copia diaria de Ventas en el PC, con las quitadas también.
+import tempfile as _tf
+_car = Path(_tf.mkdtemp()) / "respaldos"
+_vac = V.copiar(CONF, _car, "2026-12-22", lambda *a, **k: (200, "[]"))
+_c1, _c2 = V.copiar(CONF, _car, "2026-12-23", sb), V.copiar(CONF, _car, "2026-12-23", sb)
+revisar("copia de Ventas. guarda también lo quitado, una vez al día, y no guarda una respuesta vacía",
+        _vac is None and _c2 is None and [f["activa"] for f in json.loads(_c1.read_text(encoding="utf-8"))] == [False], str(_c1.read_text(encoding="utf-8")))
+for _k in range(1, 32): V.copiar(CONF, _car, f"2027-01-{_k:02d}", sb)
+revisar("copia de Ventas. quedan 30", len(list(_car.glob("ventas_*.json"))) == 30)
 revisar("nunca se pide borrar a Supabase", all(m != "DELETE" for m, _, _ in sb.pedidos))
 V.agregar(CONF, con, remate_id, sb)
 revisar("volver a agregar recupera los montos escritos", f["activa"] is True and f["precio_venta"] == 80_000_000)

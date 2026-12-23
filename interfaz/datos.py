@@ -147,6 +147,41 @@ def texto_vv(desde, hasta, origen=None, regla=None):
     return txt + (" (el desde es estimado)" if origen == "estimado_dia_siguiente_edicion" else "")
 
 
+def aviso_plazo(it, hoy, ahora="00:00"):
+    """23 de Diciembre (auditoría, aprobado por Diego). Aviso grande de una causa agendada cuya entrega del vale vista vence hoy, el
+    próximo día hábil o ya venció sin marcarla como entregada. None si no hay nada que avisar. Lo que se entrega en el mismo remate no
+    se avisa aquí, y tampoco un remate que ya pasó."""
+    hasta = it.get("vv_hasta")
+    if not hasta or it.get("vv_entregado") or it.get("vv_tipo") == "remate" or (it.get("fecha_remate") or "9999") < hoy:
+        return None
+    dia, hora = hasta[:10], _hora(hasta)
+    a_las = f" a las {hora}" if hora else ""
+    if dia < hoy or (dia == hoy and hora and hora <= ahora):
+        return {"clase": "vencido", "texto": f"La entrega del vale vista VENCIÓ el {corta(dia)}{a_las} y no está marcada como entregada."}
+    if dia == hoy:
+        return {"clase": "hoy", "texto": f"La entrega del vale vista vence HOY{a_las}."}
+    from motor.vale_vista import habil
+    d = dt.date.fromisoformat(hoy) + dt.timedelta(days=1)
+    manana = d.isoformat()
+    while not habil(d) and d.isoformat() < dia:
+        d += dt.timedelta(days=1)
+    if d.isoformat() == dia:
+        return {"clase": "manana", "texto": f"La entrega del vale vista vence {'MAÑANA' if dia == manana else 'el próximo día hábil'}, {corta(dia)}{a_las}."}
+    return None
+
+
+def nota_vispera(hasta, regla=None):
+    """23 de Diciembre (auditoría). Los bancos no atienden en sucursal el 31 de Diciembre, así que el vale vista se saca antes. El
+    horario de los tribunales el 24 y el 31 no se encontró publicado, por eso solo se pide confirmarlo. No mueve ninguna fecha."""
+    if not hasta or regla == "en_el_remate" or hasta[5:10] not in ("12-24", "12-31"):
+        return None
+    t = "El plazo cae en víspera de feriado. Confirma antes a qué hora atiende el tribunal ese día."
+    if hasta[5:10] == "12-31":
+        from motor.vale_vista import habil_antes
+        t = f"Los bancos no atienden en sucursal el 31 de Diciembre. Saca el vale vista a más tardar el {corta(habil_antes(dt.date.fromisoformat(hasta[:10])).isoformat())}. " + t
+    return t
+
+
 def tipo_vv(desde, hasta, regla=None):
     """Tipo de entrega del vale vista para la ficha (Diego, 22 de Octubre). remate, dia, rango o None si no hay fecha."""
     if not hasta:
@@ -251,6 +286,9 @@ def armar(con, remate_id, extra=None):
         raise ErrorDato("No existe ese remate.")
     f.update(extra or {})
     al = alertas_de(con, f["aviso_id"], f["sub_orden"])
+    vispera = nota_vispera(f["vv_hasta"], f["vv_regla"])
+    if vispera:
+        al.append({"tipo": "condicion_especial", "texto": vispera, "clase": "ambar"})
     pubs = publicaciones(con, f["bien_id"])
     vigentes = [p for p in pubs if not p["ant"]]
     din = dinero(f)
@@ -300,6 +338,9 @@ def agenda(con, hoy):
         out.append(it)
     for m in manuales(con):
         out.append(m)
+    ahora = dt.datetime.now().strftime("%H:%M") if hoy == dt.date.today().isoformat() else "00:00"
+    for it in out:
+        it["plazo"] = aviso_plazo(it, hoy, ahora)
     return sorted(out, key=lambda x: (x["fecha_remate"] or "9999", x.get("hora") or ""))
 
 
@@ -519,7 +560,7 @@ def buscar(con, hoy, tribunal="", rol="", anio="", edicion="", pasados=False, li
         w, par = "WHERE b.edicion = ?", [edicion]
     # F2-04 (30 de Octubre). Una fecha anterior a la propia edición es un error de impresión, no un remate que ya pasó.
     # Antes escondía la propiedad. Se muestra mientras la edición sea de los últimos DIAS_FECHA_ERRADA días (con su alerta roja).
-    v = "" if pasados else "AND (fecha_remate IS NULL OR fecha_remate >= ? OR (fecha_remate < edicion AND edicion >= ?))"
+    v = "" if pasados else "AND (fecha_remate >= ? OR ((fecha_remate IS NULL OR fecha_remate < edicion) AND edicion >= ?))"
     if fecha:                     # 11 de Noviembre. Remates de un día. Un día que ya pasó se muestra igual.
         v, pasados = "AND fecha_remate = ?", True
         par.append(fecha)
@@ -527,11 +568,13 @@ def buscar(con, hoy, tribunal="", rol="", anio="", edicion="", pasados=False, li
         par += [hoy, (dt.date.fromisoformat(hoy) - dt.timedelta(days=DIAS_FECHA_ERRADA)).isoformat()]
     ids = [r[0] for r in con.execute(sql.format(w=w, v=v), par)]
     t, r_, a_, d_ = normalizar(tribunal), re.sub(r"\D", "", rol or ""), re.sub(r"\D", "", anio or ""), normalizar(direccion)
-    out = []
+    out, sin_tribunal = [], 0
     for rid in ids:
         f = con.execute("SELECT a.tribunal, a.rol, a.anio, r.direccion, r.comuna, r.modalidad FROM remates r JOIN avisos a ON a.id = r.aviso_id WHERE r.id = ?", (rid,)).fetchone()
         # 11 de Noviembre. El tribunal viene de la lista fija y se compara entero (antes "1°" también traía el 11°, el 21°...).
-        if t and t != normalizar(f[0]):
+        # 23 de Diciembre (auditoría). Los avisos sin tribunal leído no salen con este filtro, y la página dice cuántos son.
+        falta_trib = bool(t) and not f[0]
+        if t and not falta_trib and t != normalizar(f[0]):
             continue
         if r_ and r_ not in (f[1] or ""):
             continue
@@ -540,6 +583,9 @@ def buscar(con, hoy, tribunal="", rol="", anio="", edicion="", pasados=False, li
         if d_ and d_ not in normalizar(f"{f[3] or ''} {f[4] or ''}"):
             continue
         if modalidad in MODALIDADES and (f[5] or "sin_dato") not in MODALIDADES[modalidad] | {"sin_dato"}:
+            continue
+        if falta_trib:
+            sin_tribunal += 1
             continue
         out.append((rid, f[5]))
     if modalidad in MODALIDADES:   # los sin modalidad al fondo, en el mismo orden de siempre
@@ -552,7 +598,7 @@ def buscar(con, hoy, tribunal="", rol="", anio="", edicion="", pasados=False, li
         it = armar(con, rid)
         it["en_calendario"] = it["bien_id"] in agendados
         res.append(it)
-    return {"total": total, "mostrados": len(res), "resultados": res}
+    return {"total": total, "mostrados": len(res), "resultados": res, "sin_tribunal": sin_tribunal}
 
 
 # --- Acciones de Diego -----------------------------------------------------------------------------------------------

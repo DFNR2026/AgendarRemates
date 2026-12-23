@@ -13,7 +13,7 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 
 ✅ Motor de lectura, base de datos, agenda, lector diario en la nube, requisitos para participar, imprimir vale vista, historial y Ventas
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
-🔄 Llevar esos arreglos a los avisos ya cargados en la base real (espera la aprobación de Diego)
+✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
 ⬜ Lo de la lista Pendientes
 
 ## Al abrir un chat nuevo
@@ -24,23 +24,22 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 
 ## Pendientes
 
-Esperan una respuesta de Diego.
-1. Aplicar en la base real los arreglos de lectura del 23 de Diciembre. Respaldo del día y python -m db.igualar_a_recarga agendar_remates.db --aplicar. Medido en una copia, 345 avisos por cambiar y 150 saltados (bitácora del 23).
-2. 17° Civil. Sus avisos piden a la persona natural un certificado del Registro de Deudores para ser admitida (C-7264-2024, remate el 30 de Diciembre). Diego decidió el 13 de Noviembre que ese registro es irrelevante y no se lee. ¿Se hace una excepción para el 17°?
-3. Aviso en pantalla cuando el plazo del vale vista está por vencer o ya venció sin marcar como entregado. Hoy no existe.
-4. Fecha en que vence la llave "cron-job Agendar" de GitHub que usa cron-job.org. Cuando venza, las corridas quedan solo con el horario de GitHub, que se atrasa.
-5. Segundo lugar para los respaldos, fuera del mismo disco. Los montos de Ventas viven solo en Supabase y no tienen copia.
-6. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta. Relacionado, en el 14° Civil hay avisos con el vale vista a propia orden, y falta decir a nombre de quién va.
-7. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
-8. Las tareas programadas del 28 de Diciembre y del 2 de Marzo que buscan los feriados de 2027 ya no hacen falta. Cancelarlas.
-9. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
-10. Decisiones menores de la auditoría, en la tabla de la bitácora del 23.
+Esperan un dato o una decisión de Diego.
+1. "Mínimo X UF más $ Y" sin la palabra costas. Hoy alerta y no se suma al vale vista. ¿Se suma?
+2. 14° Civil. A nombre de quién va el vale vista que el aviso pide "a propia orden". La ficha lo advierte.
+3. Fecha en que vence la llave "cron-job Agendar" de GitHub que usa cron-job.org. Cuando venza, las corridas quedan solo con el horario de GitHub, que se atrasa.
+4. Segundo lugar para la carpeta respaldos, fuera del disco D. Desde el 23 de Diciembre también tiene la copia diaria de Ventas.
+5. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta.
+6. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
+7. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
+8. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo.
+9. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube, y cuando una propiedad queda repartida en dos fichas o dos quedan en una (H2-02, H2-07 y H2-08 de la bitácora del 23).
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
 - Procedimiento de otros tribunales en db\procedimientos_tribunal.json, cuando Diego los revise con Claude con las bases de una causa.
 - Volver a medir los requisitos por tribunal (última vez el 26 de Noviembre) con pruebas.medir_requisitos.
-- Reutilizar la lectura de Haiku cuando el aviso se republica igual con otros espacios. Ahorro de 1,5%, Diego lo dejó para después.
+- Ahorrar la llamada a Haiku cuando el aviso se republica igual con otros espacios (1,5%, Diego lo dejó para después). Desde el 23 de Diciembre la lectura anterior ya se usa cuando la nueva falla.
 - C-14497-2024 sigue pegado a C-3923-2025 en las ediciones del 14 y 15 de Diciembre ya cargadas.
 - Node 24 en el Mercurio (BITACORA_TRASPASO_MERCURIO.md). Mandamiento y Excel del Mercurio, en sus propios chats (CORRETAJE_PROPIEDADES.md).
 - En Diciembre de 2027, cargar los feriados de 2028.
@@ -49,18 +48,18 @@ Futuro sin fecha. Lo de después de adjudicar por tribunal (firma del acta, pago
 
 Descartado por Diego, no volver a proponer. Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
 
-Hallazgos de la auditoría del 30 de Octubre (REPORTE_AUDITORIA_2026-10-30.md). Todo cerrado, menos los menores que nunca tuvieron una respuesta escrita, F1-05, F1-08, F2-09, F2-10, F2-11, F2-12, F3-02, F3-09, F3-11 y F3-12. F2-07 y F3-10 quedaron cubiertos en parte por los arreglos del 23 de Diciembre.
+Hallazgos de la auditoría del 30 de Octubre (historico\reportes\REPORTE_AUDITORIA_2026-10-30.md). Todo cerrado, menos los menores que nunca tuvieron una respuesta escrita, F1-05, F1-08, F2-09, F2-10, F2-11, F2-12, F3-02, F3-09, F3-11 y F3-12. F2-07 y F3-10 quedaron cubiertos en parte por los arreglos del 23 de Diciembre.
 
 ## Si un día no llega la edición
 
 1. La nube corre entre las 6:25 y las 8:40. La despierta cron-job.org y de respaldo el horario de GitHub (.github\workflows\diario.yml). Mirar primero Actions en GitHub.
 2. Cada edición deja una marca en Supabase, bucket agendar, marcas/AAAA-MM-DD.json. Los estados "fallida" y "sin_remates" se reintentan solos, hasta 7 días atrás y 2 ediciones atrasadas por corrida (servidor\diario.py).
 3. El PC baja al abrir la agenda lo que falte de los últimos 30 días (interfaz\nube.py). Con el botón Actualizar ahora se repite.
-4. Todavía no hay una forma de cargar en la base real una edición leída a mano.
+4. Si falta un día, en GitHub, Actions, Lectura diaria de remates, Run workflow con modo real y la fecha AAAA-MM-DD. Después Actualizar ahora en la agenda. No hay una forma de cargar en la base real una edición leída a mano en el PC, y solo haría falta si fallan GitHub o Supabase.
 
 ## Si la base se daña o se pierde
 
-La agenda no crea una base vacía si falta el archivo y hay respaldos. Abre una página con los días disponibles. Para volver a un día, cerrar la agenda, copiar respaldos\agendar_remates_AAAA-MM-DD.db encima de agendar_remates.db y abrir. Las ediciones que falten bajan solas. Lo agendado o marcado después de ese respaldo se pierde. Hay un respaldo por día de uso y se guardan 14.
+La agenda no crea una base vacía si falta el archivo y hay respaldos. Abre una página con los días disponibles. Para volver a un día, cerrar la agenda, copiar respaldos\agendar_remates_AAAA-MM-DD.db encima de agendar_remates.db y abrir. Las ediciones que falten bajan solas. Lo agendado o marcado después de ese respaldo se pierde. Hay un respaldo por día de uso y se guardan 14. Los montos de Ventas están en respaldos\ventas_AAAA-MM-DD.json, uno por día y se guardan 30.
 
 NO BORRAR de la raíz, aunque parezcan viejos y no estén en git. interfaz_prueba.db, interfaz_prueba_antes_18oct.db, agendar_remates_vacia_antes_carga_21oct.db y la carpeta capturas. Las pruebas los usan y en un clon limpio de GitHub fallan tres.
 
@@ -109,6 +108,8 @@ Republicaciones y agenda.
 - Decisión de Diego del 18 de Octubre. NUEVO LLAMADO. Si un remate no se hizo y la propiedad vuelve a publicarse, es un remate nuevo con sus propias bases. No se compara dato por dato con el llamado anterior, se anota una vez como nuevo_llamado en cambios, la interfaz lo muestra aparte de "FECHAS CAMBIADAS" (no es un error del secretario), vale vista entregado y remate asistido vuelven a cero, y el calendario nunca toma datos del llamado anterior. Si Diego quitó la causa con la X y vuelve a publicarse, la interfaz lo avisa (va con el código de la interfaz). Bitácora del 18, puntos 30 a 33.
 - Diego elige el día. El calendario muestra la fecha del remate y la ventana completa del vale vista (desde y hasta), y el programa nunca elige por él. Al marcar el vale vista como entregado la ventana deja de mostrarse.
 - Todo remate agendado sin fecha de vale vista se avisa en el HUD como dato faltante que Diego debe resolver.
+- PLAZO DEL VALE VISTA (23 de Diciembre). Franja roja arriba y en la tarjeta cuando la entrega vence hoy, el próximo día hábil o ya venció sin marcarla como entregada. Desaparece al marcar Vale vista entregado. No sale si se entrega en el mismo remate ni si el remate ya pasó. interfaz\datos.py, aviso_plazo.
+- Si el plazo cae el 24 o el 31 de Diciembre, la ficha pide confirmar el horario del tribunal, y el 31 avisa que los bancos no atienden en sucursal. No mueve fechas.
 - Agenda sin estado "descartado". Si Diego no irá a un remate, lo quita con la X. Las causas que se agregan a mano tienen campo Dirección.
 - Decisión de Diego del 11 de Noviembre. HISTORIAL DE CAUSAS AGENDADAS. Botón Historial junto a Causas agendadas, con cada causa agendada y quitada, la fecha y hora exacta y Volver a agendar. Tabla agenda_historial. Parte vacía desde el 11 de Noviembre en la noche, nada de lo anterior cuenta (decisión de Diego). Bitácora del 11, puntos 36 a 38.
 
@@ -124,7 +125,7 @@ Pantalla.
 - El aviso de feriados provisorios sale desde el 20 de Diciembre del año anterior hasta que se cargue la lista. Los 17 feriados de 2027 se cargaron el 21 de Diciembre desde la prensa (El Desconcierto y Meganoticias), porque feriados.cl no respondió.
 
 Requisitos para participar.
-- Decisión de Diego del 13 de Noviembre. REQUISITOS PARA PARTICIPAR. Algunos tribunales piden más que el vale vista (correo previo, trámite por la Oficina Judicial Virtual, Clave Única, copia de la cédula, datos de contacto, formulario). El programa los lee con patrones fijos, sin IA (motor\requisitos.py), del aviso de cada causa, y los muestra SOLO en la ficha, en la caja "Requisitos para participar", con el plazo en palabras del aviso, a quién escribir y la frase. Cada causa muestra lo que dice su propio aviso. Si el tribunal tiene un patrón fuerte y el aviso no lo trae, la caja advierte que se rompió el patrón, y el paso siguiente es buscar en las bases aprobadas o propuestas y, si no está, preguntar al tribunal. Nunca se asume el requisito. El equipo y el link de Zoom SÍ se muestran. El Registro de Deudores de Alimentos es irrelevante y no se lee. Lo de después de adjudicar (firma del acta, pago del saldo, devolución) queda para el futuro, anotado en REQUISITOS_PARTICIPAR.md. Los n se cuentan por causa. El correo que se muestra es el del aviso de esa causa. La palabra correo sola no es un requisito (en el 2° y el 26° es para el pago del saldo y en el 8° para consultas). Patrón fuerte es 80% de las causas y al menos 10 causas, propuesto por Claude y SIN confirmar por Diego. La tabla medida está en db\requisitos_patron.json y no se actualiza sola (pruebas\medir_requisitos.py sobre una copia). Bitácora del 13.
+- Decisión de Diego del 13 de Noviembre. REQUISITOS PARA PARTICIPAR. Algunos tribunales piden más que el vale vista (correo previo, trámite por la Oficina Judicial Virtual, Clave Única, copia de la cédula, datos de contacto, formulario). El programa los lee con patrones fijos, sin IA (motor\requisitos.py), del aviso de cada causa, y los muestra SOLO en la ficha, en la caja "Requisitos para participar", con el plazo en palabras del aviso, a quién escribir y la frase. Cada causa muestra lo que dice su propio aviso. Si el tribunal tiene un patrón fuerte y el aviso no lo trae, la caja advierte que se rompió el patrón, y el paso siguiente es buscar en las bases aprobadas o propuestas y, si no está, preguntar al tribunal. Nunca se asume el requisito. El equipo y el link de Zoom SÍ se muestran. El Registro de Deudores de Alimentos es irrelevante y no se lee. EXCEPCIÓN puesta por Claude el 23 de Diciembre, dentro de los pendientes que Diego aprobó. Si el aviso obliga al postor a llevar el certificado de ese registro para ser admitido (17° Civil, 8 causas), sí se muestra. Lo de después de adjudicar (firma del acta, pago del saldo, devolución) queda para el futuro, anotado en REQUISITOS_PARTICIPAR.md. Los n se cuentan por causa. El correo que se muestra es el del aviso de esa causa. La palabra correo sola no es un requisito (en el 2° y el 26° es para el pago del saldo y en el 8° para consultas). Patrón fuerte es 80% de las causas y al menos 10 causas, propuesto por Claude y SIN confirmar por Diego. La tabla medida está en db\requisitos_patron.json y no se actualiza sola (pruebas\medir_requisitos.py sobre una copia). Bitácora del 13.
 - Decisión de Diego del 18 de Diciembre. PROCEDIMIENTO DEL TRIBUNAL revisado a mano. El 23° Civil tiene su procedimiento (protocolo de remate telemático más lo visto en C-11543-2023) en db\procedimientos_tribunal.json, y sale arriba de la caja Requisitos para participar de cada causa de ese tribunal, con la fecha de revisión y una alerta roja que pide conversarlo con Claude adjuntando las bases de esa causa para corroborar que nada cambió. Se agregan otros tribunales igual, cuando Diego los revise con Claude. Bitácora del 18.
 
 Ventas (11 de Diciembre).
@@ -145,6 +146,7 @@ Ventas (11 de Diciembre).
 - BITACORA_TRASPASO_MERCURIO.md. Lecciones que sirven para D:\Mercurio. El traspaso del motor se hizo el 17 de Octubre. Toda lección nueva se anota ahí.
 - banco_pruebas\LEEME_BANCO_PRUEBAS.md. Ediciones con su respuesta correcta y las trampas del diario.
 - AUDITORIA_LECTURA_MERCURIO_2026-10-14.md y RECONOCIMIENTO_EDICIONES_2026-10-14.md. La evidencia con que se diseñó la lectura. Leer antes de cambiarla.
+- historico\reportes. Los REPORTE_* de Claude Code y de auditorías anteriores, movidos desde la raíz el 23 de Diciembre. Las bitácoras los nombran sin la carpeta.
 - historico\auditoria_2026-12-22. Los cinco informes completos de la auditoría integral, con la evidencia de cada hallazgo.
 - Escritos_PJUD\LEEME_ESCRITOS.md. Modelos de escritos.
 

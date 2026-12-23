@@ -14,7 +14,8 @@ Qué se lee (investigación del 13 de Noviembre sobre 574 causas de los 30 Juzga
   tercero           datos de la persona para quien se compra
   link, link_por_correo, link_en_causa, minutos, camara, equipo, ayuda     todo lo de la conexión por videoconferencia
 Qué NO se lee, por decisión de Diego del 13 de Noviembre. Lo de después de adjudicar (firma del acta, pago del saldo, devolución),
-que queda para el futuro, y el Registro de Deudores de Pensiones de Alimentos, que es irrelevante.
+que queda para el futuro, y el Registro de Deudores de Pensiones de Alimentos, que es irrelevante. EXCEPCIÓN del 23 de Diciembre. Cuando
+el aviso obliga al postor a LLEVAR el certificado de ese registro para ser admitido (17° Civil), sí se muestra.
 La palabra correo sola no es un requisito. En el 2° y el 26° Civil el correo es para avisar el pago del saldo y en el 8° es para
 consultas (verificado en los avisos el 13 de Noviembre)."""
 import functools, json, re, unicodedata
@@ -29,7 +30,7 @@ AVISAN = ("correo", "ojv", "clave", "cedula", "contacto", "formulario", "link", 
 VIDEO = ("zoom", "en_linea", "mixta")
 TITULO = {"correo": "CORREO AL TRIBUNAL", "ojv": "OFICINA JUDICIAL VIRTUAL", "clave": "CLAVE ÚNICA", "firma_acta": "FIRMA ELECTRÓNICA", "cedula": "CÉDULA",
           "contacto": "DATOS DE CONTACTO", "formulario": "FORMULARIO", "persona_juridica": "PERSONA JURÍDICA",
-          "tercero": "COMPRA PARA OTRO", "link": "CONEXIÓN", "link_por_correo": "LINK", "link_en_causa": "LINK",
+          "tercero": "COMPRA PARA OTRO", "certificado": "CERTIFICADO", "link": "CONEXIÓN", "link_por_correo": "LINK", "link_en_causa": "LINK",
           "minutos": "ENTRAR ANTES", "camara": "CÁMARA", "equipo": "EQUIPO", "ayuda": "CORREO DEL TRIBUNAL"}
 NOMBRE = {"correo": "piden mandar un correo al tribunal antes del remate", "ojv": "piden un trámite previo por la Oficina Judicial Virtual",
           "clave": "piden Clave Única o firma electrónica avanzada", "cedula": "piden copia de la cédula o mostrarla",
@@ -65,6 +66,11 @@ _DESPUES_SUAVE = re.compile(r"\bsaldo\b|pagarse|pagadero|acta\s+(?:de\s+)?remate
                             r"podr[áa]\s+ser\s+retirado|transferencias\s+realizadas|escritura", re.I)
 _NO_POSTOR = re.compile(r"^\W*(?:en\s+el\s+caso\s+del\s+|el\s+)?ejecutante\b|^\W*(?:las\s+)?partes\s+del\s+juicio", re.I)
 _ENVIAR = re.compile(r"envi\w+|remit\w+|coordin\w+|comunicar|confirmar|solicit\w+|manifest\w+|acompa[ñn]ar\s+comprobante", re.I)
+# 23 de Diciembre (auditoría). Solo si el postor debe contar con el certificado. Lo que el tribunal revisa por su cuenta no se muestra.
+_CERTIFICADO = re.compile(r"(?:contar|constar|acompa[ñn]ar|presentar|exhibir|adjuntar)\s+(?:con\s+)?(?:el\s+|un\s+)?(?:correspondiente\s+)?certificado\s+"
+                          r"(?:emitido\s+por\s+)?(?:el\s+|del\s+|de\s+)?registro\s+(?:nacional\s+)?(?:de\s+)?deudores", re.I)
+# "debe ser acompañado ... mediante correo electrónico" (1° Civil de Viña del Mar) y "se recibirán ... al correo electrónico" (Pucón).
+_ENVIAR_CORREO = re.compile(r"acompa[ñn]ad[oa]s?\b.{0,170}?mediante\s+correo|se\s+recibir[áa]n?\b.{0,90}?al\s+correo", re.I)
 _AYUDA = re.compile(r"problemas\s+de\s+conexi|consultas?\b|consultad|\bdudas\b|no\s+pudiere\s+acceder|correo\s+institucional", re.I)
 _OJV = re.compile(r"oficina\s+judicial\s+virtual|(?<!\w)o\.?\s?j\.?\s?v\b\.?|carpeta\s+electr[óo]nica|expediente\s+digital|"
                   r"m[óo]dulo\s+\W?(?:audiencias?\s+de\s+remates?|remates|mis\s+remates)", re.I)
@@ -140,7 +146,8 @@ def correos(o: str) -> list:
     """Direcciones de correo escritas en la oración, sin los espacios que mete el diario."""
     out = []
     for m in _MAIL.finditer(o.replace(_P, ".")):
-        out.append((m.start(), re.sub(r"\s", "", m.group(1)).lower() + "@pjud.cl"))
+        # "correo electrónicojc1_vinadelmar_remates@pjud.cl", pegado en el diario (C-548-2025)
+        out.append((m.start(), re.sub(r"^electr[óo]nico(?=[a-z])", "", re.sub(r"\s", "", m.group(1)).lower()) + "@pjud.cl"))
     return sorted(out)
 
 
@@ -240,14 +247,16 @@ def _leer(texto: str | None) -> tuple:
             ay = _AYUDA.search(o)
             if ay and ay.start() < pos:          # la consulta va antes de la dirección. En el 29° "problemas de conexión" va después y es un requisito
                 pon("ayuda", o, pos, "Para consultas o problemas de conexión", correo=dire)
-            elif _ENVIAR.search(o) and not despues:
+            elif (_ENVIAR.search(o) or _ENVIAR_CORREO.search(o)) and not despues:
                 if re.search(r"c[óo]digo\s+de\s+acceso", o, re.I):
                     det = "Pide por correo el código de acceso de la videoconferencia"
                 elif re.search(r"comunicar\w*\s+(?:previamente\s+)?(?:su\s+)?asistencia", o, re.I):
                     det = "Avisa por correo quién irá a dejar el vale vista"
                 else:
                     det = "Escribe al tribunal antes del remate"
-                pon("correo", o, pos, det, correo=dire, plazo=_plazo(o, pos) or plazo_previo)
+                propio = _ENVIAR_CORREO.search(o)             # "acompañado ... con a lo menos 48 hrs. de antelación ..., mediante correo"
+                propio = propio and re.search(r"con\s+a\s+los?\s+menos\s+\d+\s+h[^,]{3,60}", propio.group(0), re.I)
+                pon("correo", o, pos, det, correo=dire, plazo=(propio.group(0).replace(_P, ".").strip() if propio else None) or _plazo(o, pos) or plazo_previo)
         # trámite previo por la Oficina Judicial Virtual
         m = _OJV.search(oc)
         if m and _OJV_PRE.search(o) and not despues and not no_postor and not _OJV_NO.search(oc):
@@ -288,6 +297,9 @@ def _leer(texto: str | None) -> tuple:
             m = _TERCERO.search(o)
             if m and not _antes(m):
                 pon("tercero", o, m.start(), "Si compras para otra persona, lleva sus datos")
+        m = _CERTIFICADO.search(o)
+        if m:
+            pon("certificado", o, m.start(), "Lleva el certificado del Registro Nacional de Deudores de Pensiones de Alimentos, a nombre de la persona natural que compra")
         m = _CLAVE.search(o)
         if not (m and not _CLAVE_NO.search(o)) and _FIRMA_QUIEN.search(o) and not _CLAVE_NO.search(o):
             tipos, pos = [], None

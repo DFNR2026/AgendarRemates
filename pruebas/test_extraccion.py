@@ -301,6 +301,11 @@ _x = _g("REMATE 19° Juzgado Civil de Santiago, se rematará el 27 de enero de 2
 _es("garantía. la comisión del martillero no es la garantía", _x["porcentaje"], None)
 _t = lambda t: _tr(t)["tribunal"]["valor"]
 _es("tribunal con el signo ° impreso como 3", _t("REMATE 22 3 JUZGADO CIVIL DE Santiago, Huérfanos N 3 1409"), "22° Juzgado Civil de Santiago")
+_dep = lambda t: any(x[1] == X_SOLO for x in extraer(t, "2026-12-01")["alertas"])
+from motor.extraccion import SOLO_DEPOSITO as X_SOLO
+if not _dep("Los interesados deberán consignar garantía del 10% del mínimo, caución que se verificará exclusivamente mediante depósito en la cuenta corriente del Tribunal."): fallas.append("garantía solo por depósito sin alerta (C-4937-2019)")
+if _dep("Garantía del 10% con vale vista. El saldo del precio se paga sólo mediante cupón de pago del Banco del Estado, siendo responsabilidad del adjudicatario."): fallas.append("el saldo por cupón no es la garantía (C-583-2025)")
+_es("JUZGADO DE CIVIL", _t("ANTE EL 27° JUZGADO DE CIVIL DE Santiago, Huérfanos 1409"), "27° Juzgado Civil de Santiago")
 _es("tribunal 3° de verdad", _t("REMATE 3° JUZGADO CIVIL DE Santiago, Huérfanos 1409"), "3° Juzgado Civil de Santiago")
 _es("tribunal que cruza el carácter 400", _t("x" * 385 + " 28° Juzgado Civil de Santiago, causa"), "28° Juzgado Civil de Santiago")
 if not any("no dice el número" in t for _, t in _tr("REMATE ANTE JUZGADO CIVIL DE Santiago, Huérfanos 1409")["alertas"]): fallas.append("tribunal de Santiago sin número sin alerta")

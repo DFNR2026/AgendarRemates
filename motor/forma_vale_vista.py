@@ -84,6 +84,8 @@ def como_llenar(tribunal: str | None, texto: str | None) -> dict:
             alertas.append("El aviso dice nominativo, pero en el 2° Civil el vale vista es siempre endosable. Confirma en el tribunal.")
         elif not tipo:
             tipo, de_regla = "endosable", True
+    if orden == "postor":      # 23 de Diciembre (auditoría). El 14° Civil pide el vale vista "tomado a propia orden"
+        alertas.append("El aviso lo pide a la orden del propio postor, y arriba sale el nombre del tribunal. Antes de sacarlo, pregunta en el tribunal o en el banco a nombre de quién va.")
     nada = "El aviso no lo dice" if texto is not None else "Sin dato, la causa se agregó a mano"
     tipo_txt = TIPO_TXT.get(tipo, nada)
     if de_regla:

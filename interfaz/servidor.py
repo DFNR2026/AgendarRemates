@@ -115,7 +115,13 @@ class Manejador(BaseHTTPRequestHandler):
                                                                    f"Pídele a Claude que lo revise ({self.sin_respaldo}).")
                     return self._json(e)
                 if u.path == "/api/venta":            # 11 de Diciembre de 2026. Tabla de venta con la Tasación Inciti
-                    return self._json({"ok": True, **V.listar(V.leer_config(), con)})
+                    self._json({"ok": True, **V.listar(V.leer_config(), con)})
+                    if not self.ventas_solo_lectura:      # copia diaria, después de responder para no demorar la pantalla (23 de Diciembre)
+                        try:
+                            V.copiar(V.leer_config(), Path(self.ruta_base).parent / "respaldos", hoy_chile())
+                        except Exception as e:
+                            anotar_error("copia diaria de Ventas", e)
+                    return
                 if u.path == "/api/venta/historial":  # propiedades quitadas de la tabla de venta, nada se borra (Diego, 11 de Diciembre)
                     return self._json({"ok": True, **V.historial(V.leer_config(), con)})
                 if u.path == "/api/venta/buscar":     # buscador propio de Ventas, remates pasados y futuros, sin filtros escondidos

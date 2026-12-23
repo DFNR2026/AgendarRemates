@@ -342,6 +342,14 @@ _MONTO_FIJO = re.compile(rf"(?:garant[ií]a|cauci[oó]n)[^.$%]{{0,40}}?{_PESOS}|
 _COMISION = re.compile(r"comisi[oó]n\s+(?:del?\s+|:\s*)?$", re.I)
 
 
+# 23 de Diciembre (auditoría). Avisos que no aceptan vale vista (C-4937-2019 de Melipilla, C-1069-2023 de Casablanca). El plazo que muestra
+# la agenda puede ser el del comprobante, y el depósito vence antes. No cambia ninguna fecha.
+_SOLO_DEPOSITO = re.compile(r"(?:garant[íi]a|cauci[óo]n)(?:(?!saldo|adjudicatari|\bprecio\b).){0,260}?(?:exclusivamente|[úu]nicamente|solamente|\bs[óo]lo)\s+"
+                            r"(?:mediante|por|a\s+trav[ée]s\s+del?|con|v[íi]a)\s+(?:un\s+|el\s+)?(?:dep[óo]sito|cup[óo]n)", re.I | re.S)
+SOLO_DEPOSITO = ("El aviso pide la garantía SOLO por depósito o cupón de pago, no con vale vista. La fecha de entrega que muestra la agenda "
+                 "puede ser la del comprobante. Lee en el aviso el plazo del depósito.")
+
+
 def garantia(texto: str) -> dict:
     """Devuelve {'garantia': {porcentaje, base, base_origen, monto, moneda, cita}, 'alertas': [...]}.
     base_origen. 'texto' si el aviso dice de qué es el porcentaje. 'asumido' si no lo dice (decisión de Diego,
@@ -475,7 +483,7 @@ _PAL_ORD = "|".join(sorted(list(_UNIDADES) + list(_DECENAS) + list(_ESPECIALES),
 # 22 de Diciembre (auditoría). Algunas páginas entregan el signo ° como un 3 suelto ("REMATE 22 3 JUZGADO CIVIL DE Santiago, Huérfanos
 # N 3 1409"). Antes se leía 3° Juzgado Civil sin ninguna alerta (5 causas, 10 avisos). El 3 solo cuenta como signo si hay otro número antes.
 _ORDINAL = rf"(?:(\d{{1,2}})\s*(?:°|º|er|ER|o\b|(?<=\d\s)3(?=\s+(?:juz|trib)))?|((?:{_PAL_ORD})(?:\s+(?:{_PAL_ORD}))?)(?:\s*\(\s*\d{{1,2}}\s*°?\s*\))?)"
-_TIPO = (r"(civil|(?:de\s+)?letras\s+(?:en\s+lo\s+)?civil|(?:de\s+letras\s+)?(?:de\s+)?cobranza\s+laboral(?:\s+y\s+previsional)?"
+_TIPO = (r"((?:de\s+)?civil|(?:de\s+)?letras\s+(?:en\s+lo\s+)?civil|(?:de\s+letras\s+)?(?:de\s+)?cobranza\s+laboral(?:\s+y\s+previsional)?"
          r"|de\s+letras(?:\s+del\s+trabajo)?|letras|de\s+familia|familia|de\s+polic[ií]a\s+local|polic[ií]a\s+local)")
 # Palabras que no son ciudad ("7° JUZGADO CIVIL, EN calle Huérfanos 1409")
 _NO_CIUDAD = {"en", "ubicado", "ubicada", "con", "causa", "autos", "rol", "huerfanos", "huérfanos", "calle", "avenida", "juicio", "expediente", "domiciliado"}
@@ -663,6 +671,8 @@ def extraer(texto: str, fecha_edicion: str | None = None) -> dict:
     ins = inscripcion(texto, fecha_edicion)
     ca = caratula(texto)
     alertas = fh["alertas"] + mc["alertas"] + ga["alertas"] + mo["alertas"] + tr["alertas"] + ins["alertas"] + ca["alertas"]
+    if _SOLO_DEPOSITO.search(texto):
+        alertas.append(("condicion_especial", SOLO_DEPOSITO))
     pegado = any("dos avisos pegados" in t for _, t in fh["alertas"])
     if pegado:
         return {"pegado": True, "fecha_remate": {"valor": None, "cita": None}, "hora_remate": {"valor": None, "cita": None},

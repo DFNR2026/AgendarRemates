@@ -20,7 +20,7 @@ pruebas\test_requisitos.py y pruebas\mutaciones_requisitos.py. La prueba con fra
 ## Decisiones de Diego del 13 de Noviembre
 
 Lo de después de adjudicar (firma del acta, pago del saldo, devolución) es interesante pero no es prioridad. Queda para el futuro. Lo encontrado está más abajo para no perderlo.
-El Registro de Deudores de Pensiones de Alimentos es totalmente irrelevante. No se lee ni se muestra. OJO (auditoría del 23 de Diciembre). Ocho causas del 17° Civil piden a la persona natural el certificado de ese registro para ser admitida como postor. Falta que Diego decida si se hace una excepción.
+El Registro de Deudores de Pensiones de Alimentos es totalmente irrelevante. No se lee ni se muestra. OJO (auditoría del 23 de Diciembre). Ocho causas del 17° Civil piden a la persona natural el certificado de ese registro para ser admitida como postor. Desde el 23 de Diciembre la ficha lo muestra como CERTIFICADO, solo cuando el aviso obliga al postor a llevarlo. Lo que el tribunal revisa por su cuenta sigue sin mostrarse.
 El equipo y el link de Zoom sí se muestran. Cada remate por videoconferencia entrega lo que su aviso dice de la conexión.
 Los n van por causa.
 El correo que se muestra es el que sale en el aviso de esa causa, aunque sea la casilla personal de un funcionario (3° Civil).
