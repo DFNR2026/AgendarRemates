@@ -25,15 +25,12 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ## Pendientes
 
 Esperan un dato o una decisión de Diego.
-1. "Mínimo X UF más $ Y" sin la palabra costas. 17 de las 300 causas en UF, y ninguna lo aclara en sus otras publicaciones. Hoy alerta y no se suma. Se le explicó a Diego con los datos (145 dicen costas con monto, 138 no traen ningún monto aparte) y falta su decisión.
-2. 14° Civil. 26 de sus 27 causas piden el vale vista "tomado a propia orden, susceptible de ser endosado al momento de la subasta". Diego dice que va a nombre del tribunal y así lo muestra la ficha, con una nota. Falta que confirme si en este tribunal la papeleta cambia.
-3. Fecha en que vence la llave "cron-job Agendar" de GitHub que usa cron-job.org. Cuando venza, las corridas quedan solo con el horario de GitHub, que se atrasa.
-4. Copia fuera del disco D de lo que solo vive en el PC (agendadas, quitadas, a mano, historial), unos 6 KB. Lo demás está en Supabase. Propuesta, un archivo pequeño en el OneDrive de Diego (5 GB como máximo). Las 19 copias "_antes_" ocupan 302 MB en respaldos.
-5. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta.
-6. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
-7. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
-8. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo.
-9. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube, y cuando una propiedad queda repartida en dos fichas o dos quedan en una (H2-02, H2-07 y H2-08 de la bitácora del 23).
+1. Copia fuera del disco D de lo que solo vive en el PC (agendadas, quitadas, a mano, historial), unos 6 KB. Lo demás está en Supabase. Propuesta, un archivo pequeño en el OneDrive de Diego (5 GB como máximo). Las 19 copias "_antes_" ocupan 302 MB en respaldos.
+2. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta.
+3. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
+4. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
+5. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo.
+6. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube, y cuando una propiedad queda repartida en dos fichas o dos quedan en una (H2-02, H2-07 y H2-08 de la bitácora del 23).
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
@@ -44,6 +41,8 @@ Por hacer, sin apuro.
 - Node 24 en el Mercurio (BITACORA_TRASPASO_MERCURIO.md). Mandamiento y Excel del Mercurio, en sus propios chats (CORRETAJE_PROPIEDADES.md).
 - En Diciembre de 2027, cargar los feriados de 2028.
 
+Sin importancia por ahora (Diego, 23 de Diciembre). El 14° Civil pide el vale vista "a propia orden". La ficha lo muestra a nombre del tribunal con una nota. No hay planes de ir a un remate de ese tribunal.
+
 Futuro sin fecha. Lo de después de adjudicar por tribunal (firma del acta, pago del saldo, devolución, anotado en REQUISITOS_PARTICIPAR.md). Google Calendar o celular. Cómo agrupar varias entregas en una sola visita al tribunal.
 
 Descartado por Diego, no volver a proponer. Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
@@ -52,7 +51,7 @@ Hallazgos de la auditoría del 30 de Octubre (historico\reportes\REPORTE_AUDITOR
 
 ## Si un día no llega la edición
 
-1. La nube corre entre las 6:25 y las 8:40. La despierta cron-job.org y de respaldo el horario de GitHub (.github\workflows\diario.yml). Mirar primero Actions en GitHub.
+1. La nube corre entre las 6:25 y las 8:40. La despierta cron-job.org, con la llave "cron-job Agendar" de GitHub que no tiene fecha de vencimiento (visto por Diego el 23 de Diciembre), y de respaldo el horario de GitHub (.github\workflows\diario.yml). Mirar primero Actions en GitHub.
 2. Cada edición deja una marca en Supabase, bucket agendar, marcas/AAAA-MM-DD.json. Los estados "fallida" y "sin_remates" se reintentan solos, hasta 7 días atrás y 2 ediciones atrasadas por corrida (servidor\diario.py).
 3. El PC baja al abrir la agenda lo que falte de los últimos 30 días (interfaz\nube.py). Con el botón Actualizar ahora se repite.
 4. Si falta un día, en GitHub, Actions, Lectura diaria de remates, Run workflow con modo real y la fecha AAAA-MM-DD. Después Actualizar ahora en la agenda. No hay una forma de cargar en la base real una edición leída a mano en el PC, y solo haría falta si fallan GitHub o Supabase.
@@ -81,7 +80,7 @@ Lectura del aviso.
 - Decisión de Diego del 10 de Noviembre (tarde). FECHA DEL REMATE CON ERRORES DEL AVISO. El día pegado a la palabra anterior ("rematará19 noviembre 2026") se lee igual y deja una alerta menor. Si el aviso no dice el año o lo imprime mal ("20026"), el año se toma de la primera vez que ese día ocurre desde la edición, así un remate de enero publicado en diciembre queda en enero del año siguiente, y siempre con alerta de error de escritura. Solo se usa si el aviso no trae ninguna fecha completa de remate. motor\extraccion.py, bitácora del 10, puntos 5 y 6.
 - Decisión de Diego del 11 de Noviembre. RESGUARDO DE LA FECHA DEL REMATE. Si la fecha elegida es anterior a la edición y el aviso trae otra fecha futura con su hora (que no sea de entrega ni de presentación), se toma la futura y queda una alerta roja que nombra la descartada. Nació de C-17087-2016 del 2° Civil, que tomaba la fecha del informe de tasación porque el verbo "rematar" en infinitivo no estaba en la lista (agregado el mismo día). Medido en 1.471 textos de aviso, con el verbo agregado salta 0 veces. motor\extraccion.py, bitácora del 11, puntos 2 a 6.
 - Rol sin guion después de la letra (C 19087-2024, C8834-2022). Se avisa como detalle menor, con tono normal.
-- Puesto por Claude en la auditoría del 23 de Diciembre, sin confirmar. El porcentaje de la comisión del martillero no es la garantía. Una garantía en pesos igual al mínimo, con porcentaje escrito, se calcula con el porcentaje. Un "más $" que el aviso no llama costas NO se suma y deja alerta.
+- Puesto por Claude en la auditoría del 23 de Diciembre, sin confirmar. El porcentaje de la comisión del martillero no es la garantía. Una garantía en pesos igual al mínimo, con porcentaje escrito, se calcula con el porcentaje.
 
 Vale vista.
 - La regla del vale vista se interpreta desde el texto de cada aviso, nunca se asume por la costumbre del tribunal. La historia del tribunal solo sirve como alarma cuando un aviso dice algo distinto. Las únicas excepciones son las reglas por tribunal de más abajo.
@@ -100,6 +99,7 @@ Vale vista.
 - Decisión de Diego del 11 de Noviembre. IMPRIMIR VALE VISTA. Botón en "Cómo llenar el vale vista" de las causas agendadas. Pregunta si mantener el monto mínimo o escribir otro, permite sumar otras causas agendadas con el "+" y genera un solo .docx igual a la plantilla del banco (Escritos_PJUD\Ejemplo vv banco), cada vale con el título "Vale Vista a nombre de tercero N°1" y así, separados por dos líneas en blanco. Si el aviso no dice el tipo, va en blanco. interfaz\papeleta.py, bitácora del 11, punto 28. Se quitó "Filtrar por tribunal" de Causas agendadas.
 
 Montos y UF.
+- "Mínimo X UF más $ Y" sin la palabra costas (Diego, 23 de Diciembre). SON costas aunque el aviso no lo diga, y van enteras en el vale vista. La ficha deja una nota. 17 causas de 300.
 - Decisión de Diego del 11 de Noviembre. COSTAS. En los remates en UF (ley de bancos) el vale vista es el 10% de las UF más las costas ENTERAS (ejemplo, 344,0359 UF más $328.400 de costas da $1.420.949 más $328.400, $1.749.349). En pesos no se suman. La garantía es un MÍNIMO, siempre se puede llevar más. interfaz\datos.py y la ficha, bitácora del 11, punto 29.
 - Vale vista en UF. Se muestra también en pesos, redondeado hacia arriba al peso. El SII publica por adelantado la UF de cada día hasta el 9 del mes siguiente. La agenda lee esa tabla una vez al día y usa la UF del día del remate cuando ya está publicada. Mientras no lo está, usa la de hoy marcada provisoria. De respaldo, mindicador.cl y findic.cl. Diego puede escribirla a mano y manda la suya. Se guarda en uf_guardada.json, fuera de la base y de git. interfaz\uf.py.
 

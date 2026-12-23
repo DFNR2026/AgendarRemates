@@ -291,8 +291,8 @@ _es("mínimo en pesos sigue igual", _m("Mínimo $ 51.301.262"), (51301262.0, "CL
 _es("costas calculadas en el proceso (C-10624-2025)", _m("Mínimo 3.223,0277 UF, equivalente en pesos a la fecha de la subasta, más las costas calculadas en el proceso de $ 760.100.- pesos"),
     (3223.0277, "UF", 760100.0))
 _x = _mc("El mínimo es de 1.500 unidades de fomento, más $ 314.900.- Remate por zoom")
-_es("suma sin la palabra costas. no se suma", _x["minimo"].get("costas_clp"), None)
-if not any("sin decir qué es" in t and "314.900" in t for _, t in _x["alertas"]): fallas.append("suma sin la palabra costas. falta la alerta")
+if _x["minimo"]["costas_clp"] != 314900 or "314.900" not in _x["minimo"]["cita_costas"]: fallas.append(f"suma sin la palabra costas. Diego, 23 de Diciembre, se cuenta como costas {_x}")
+if not any("sin llamarlo costas" in t and "314.900" in t for _, t in _x["alertas"]): fallas.append("suma sin la palabra costas. falta la alerta")
 _g = lambda t: _ex(t, "2026-12-20")["garantia"]
 _x = _g("REMATE 19° Juzgado Civil de Santiago, se rematará el 27 de enero de 2027, a las 12:00 horas. Mínimo de las posturas ascendente a $45.531.315. "
         "Interesados deben presentar vale vista por el 10% del mínimo.")

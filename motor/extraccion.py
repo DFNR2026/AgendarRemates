@@ -312,13 +312,15 @@ def minimo_y_costas(texto: str) -> dict:
         if cita_c:
             r["cita_costas"] = cita_c
         elif h["moneda"] == "UF":
-            # 22 de Diciembre (auditoría). "Mínimo 1.500 unidades de fomento, más $ 314.900" sin la palabra costas. Diego no ha decidido
-            # si se suma solo, así que se avisa y no se suma.
+            # "Mínimo 1.500 unidades de fomento, más $ 314.900" sin la palabra costas. DECISIÓN de Diego del 23 de Diciembre. Son costas
+            # aunque el aviso no lo diga, y van enteras en el vale vista como cualquier otra. La alerta queda para que él lo vea.
             extra = _MAS_SIN_COSTAS.match(texto[h["fin"]:h["fin"] + 200])
             if extra:
                 pesos = float(re.sub(r"[.\s]", "", extra.group(1)))
-                alertas.append(("condicion_especial", f"El aviso suma {_monto_legible(pesos, 'CLP')} al mínimo en UF sin decir qué es. Pueden ser las costas. "
-                                "El programa NO lo sumó al vale vista."))
+                frase = extra.group(0)
+                r["costas_clp"], r["cita_costas"] = pesos, frase[[z.start() for z in re.finditer(r"\bm[aá]s\b", frase, re.I)][-1]:]
+                alertas.append(("condicion_especial", f"El aviso suma {_monto_legible(pesos, 'CLP')} al mínimo en UF sin llamarlo costas. "
+                                "El programa lo cuenta como costas y va incluido en el vale vista."))
         return {"minimo": r, "alertas": alertas}
     # Varios mínimos distintos. Solo es una lista de remates si cada uno nombra su lote, oficina o depto.
     if all(d["inmueble"] for d in distintos) and len({d["inmueble"] for d in distintos}) == len(distintos):
