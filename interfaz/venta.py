@@ -322,6 +322,11 @@ def _direccion(f):
 
 # ─────────────────────────── Acciones de la página ───────────────────────────
 
+def _propiedades(con, bien_clave: str) -> int:
+    """Cuántas propiedades distintas tiene la causa. La Tasación Inciti viene por causa, no por propiedad (22 de Diciembre)."""
+    return con.execute("SELECT COUNT(*) FROM bienes WHERE causa_id IN (SELECT causa_id FROM bienes WHERE clave = ?)", (bien_clave,)).fetchone()[0]
+
+
 def listar(conf, con, pedir_fn=None) -> dict:
     pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
     filas = filas_supabase(conf, pedir_fn)
@@ -344,7 +349,7 @@ def listar(conf, con, pedir_fn=None) -> dict:
                        "comuna": (local["comuna"] if local else None) or t.get("comuna"),
                        "portales": portales((local["comuna"] if local else None) or t.get("comuna")),
                        "rol_avaluo": rol_avaluo(t.get("rol_sii"), rol_avaluo_aviso(textos_de_bien(con, f["bien_clave"])) if con is not None else None),
-                       "inciti": t or None, **calcular(f, t.get("clp"))})
+                       "propiedades_causa": _propiedades(con, f["bien_clave"]), "inciti": t or None, **calcular(f, t.get("clp"))})
     return {"filas": salida, "error_tasaciones": error_tas}
 
 

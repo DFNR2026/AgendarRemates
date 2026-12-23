@@ -90,6 +90,7 @@ def como_llenar(tribunal: str | None, texto: str | None) -> dict:
         tipo_txt += " (lo dijo el secretario del 11° Civil)" if t == TRIB_11 else " (siempre endosable en el 2° Civil, el aviso no lo dice)"
     return {"a_nombre_de": fila.get("en_palabras") or (t or "Sin tribunal"),
             "rut": fila.get("rut") or "Sin RUT en la tabla de tribunales",
+            "faltan": [x for x, falta in (("el tribunal", not t), ("el RUT", not fila.get("rut"))) if falta],      # la papeleta los deja en blanco (22 de Diciembre)
             "tipo": tipo, "tipo_txt": tipo_txt,
             "orden_txt": ORDEN_TXT.get(orden, nada),
             "cita": f["cita"], "llevar": SECRETARIO_11_LLEVAR if t == TRIB_11 else None, "alertas": alertas,

@@ -1,6 +1,6 @@
 # Portales de pago por comuna (Región Metropolitana)
 
-Generado el 11 de Diciembre de 2026 con búsquedas en la web y revisado el 13 de Diciembre con la lista que le pasaron a Diego, para la columna de deudas de Ventas. Los datos viven en db/portales_pago.json, que es lo que lee la agenda. Una comuna puede tener dos empresas según el sector, y en ese caso manda la boleta. Lo que dice (en blanco) no se pudo confirmar y queda para que Diego lo revise.
+Generado el 11 de Diciembre de 2026 con búsquedas en la web y revisado el 13 de Diciembre con la lista que le pasaron a Diego, para la columna de deudas de Ventas. Los datos viven en db/portales_pago.json, que es lo que lee la agenda. Una comuna puede tener dos empresas según el sector, y en ese caso manda la boleta. Lo que dice (en blanco) no se pudo confirmar. Revisión cerrada por Diego el 21 de Diciembre. Este archivo lo escribe db/generar_portales.py. No se corrige a mano.
 
 ## Empresas y su página de pago
 
@@ -72,27 +72,6 @@ Generado el 11 de Diciembre de 2026 con búsquedas en la web y revisado el 13 de
 | Talagante | Aguas Andinas | CGE | Metrogas |  |
 | Tiltil | Aguas Andinas | Enel | Metrogas | Agua, hay zonas puntuales fuera de Aguas Andinas (lista de Diego). |
 | Vitacura | Aguas Cordillera, Aguas Andinas | Enel | Metrogas |  |
-
-## Lista para revisar, agrupada
-
-Cada línea dice qué empresa muestra el programa y en qué comunas. Una comuna que aparece en dos líneas muestra las dos empresas con el aviso según sector, mira la boleta.
-
-### Deuda luz
-
-- (en blanco, sin confirmar) (3). Alhué, Curacaví, María Pinto.
-- CGE (16). Buin, Calera de Tango, El Bosque, El Monte, Isla de Maipo, La Pintana, Melipilla, Padre Hurtado, Paine, Peñaflor, Pirque, San Bernardo, San José de Maipo, San Pedro, Talagante. Compartida según sector en Puente Alto.
-- Enel (33). Cerrillos, Cerro Navia, Colina, Conchalí, Estación Central, Huechuraba, Independencia, La Cisterna, La Florida, La Granja, La Reina, Lampa, Las Condes, Lo Barnechea, Lo Espejo, Lo Prado, Macul, Maipú, Ñuñoa, Pedro Aguirre Cerda, Peñalolén, Providencia, Pudahuel, Quilicura, Quinta Normal, Recoleta, Renca, San Joaquín, San Miguel, San Ramón, Santiago, Tiltil, Vitacura.
-- EEPA (1). ninguna sola. Compartida según sector en Puente Alto.
-
-### Deuda agua
-
-- (en blanco, sin confirmar) (3). Alhué, María Pinto, San Pedro.
-- Aguas Andinas (48). Buin, Calera de Tango, Cerro Navia, Conchalí, Curacaví, El Bosque, El Monte, Huechuraba, Independencia, Isla de Maipo, La Cisterna, La Florida, La Granja, La Pintana, La Reina, Lo Espejo, Lo Prado, Macul, Melipilla, Ñuñoa, Padre Hurtado, Paine, Pedro Aguirre Cerda, Peñaflor, Peñalolén, Pirque, Providencia, Pudahuel, Puente Alto, Quilicura, Quinta Normal, Recoleta, Renca, San Bernardo, San Joaquín, San José de Maipo, San Miguel, San Ramón, Santiago, Talagante, Tiltil. Compartida según sector en Cerrillos, Colina, Estación Central, Lampa, Las Condes, Lo Barnechea, Vitacura.
-- SMAPA (3). Maipú. Compartida según sector en Cerrillos, Estación Central.
-- Sacyr Agua Metropolitana (2). ninguna sola. Compartida según sector en Colina, Lo Barnechea.
-- Sacyr Agua Lampa (1). ninguna sola. Compartida según sector en Lampa.
-- Aguas Cordillera (3). ninguna sola. Compartida según sector en Las Condes, Lo Barnechea, Vitacura.
-
 
 ## Fuentes
 

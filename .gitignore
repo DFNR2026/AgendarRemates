@@ -10,3 +10,11 @@ config.py
 logs/
 perfil_navegador/
 uf_guardada.json
+# 22 de Diciembre (auditoría). Documentos con nombres de personas, copias de la base y páginas guardadas. Nunca van a GitHub.
+Corretaje/
+respaldos/
+SII/
+*.tmp
+*.lnk
+Escritos_PJUD/Escrito vale vista *.docx
+Escritos_PJUD/VV_*.docx

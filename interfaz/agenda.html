@@ -231,11 +231,13 @@ const clave=it=>it.tipo==='manual'?'m'+it.manual_id:'b'+it.bien_id;
 const item=k=>(EST&&EST.agenda||[]).find(x=>clave(x)===k);
 
 async function api(ruta,cuerpo){
-  const r=await fetch(ruta,cuerpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)}:{cache:'no-store'});
+  let r;try{r=await fetch(ruta,cuerpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)}:{cache:'no-store'});}
+  catch(e){throw new Error('La agenda no responde. Ciérrala y ábrela de nuevo'+(cuerpo?', y revisa si el cambio quedó guardado.':'.'));}
   const j=await r.json(); if(j.ok===false) throw new Error(j.error||'Error'); return j;}
 function aviso(t,bien){const d=document.getElementById('toast');d.textContent=t;d.classList.toggle('bien',!!bien);d.classList.remove('oculto');clearTimeout(aviso.t);aviso.t=setTimeout(()=>d.classList.add('oculto'),7000);}
 async function cargar(){try{EST=await api('/api/estado');render();}catch(e){aviso('No se pudo leer la agenda. '+e.message);return;}
   if(!UF||UF.dia!==EST.hoy)api('/api/uf').then(u=>{UF={...u,dia:EST.hoy};render();}).catch(()=>{});}   // UF del día (5 de Noviembre), sin internet la agenda abre igual
+/* null si falló. Quien llama vuelve a dibujar si la pantalla quedó distinta de la base. */
 async function hacer(ruta,cuerpo){try{const r=await api(ruta,cuerpo);await cargar();if(UI.panel==='buscar')await buscar();if(UI.dia)await cargarDia(false);if(UI.panel==='historial')await cargarHist();return r;}catch(e){aviso(e.message);return null;}}
 
 function fmtCLP(n){return '$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
@@ -250,12 +252,13 @@ function pesosHTML(it){if(!it.uf)return '';
   // 11 de Noviembre. En los remates en UF se suman las costas enteras (decisión de Diego).
   const co=it.costas?`. Incluye ${fmtCLP(it.costas)} de costas`:'';
   if(sii)return `<div class="pesos">= ${fmtCLP(Math.ceil(ufVV(it)*sii)+(it.costas||0))} en pesos<div class="gris" style="font-size:12px;font-weight:400">Con la UF de ${fmtUF(sii)}, la del día del remate (${diaCorto(r)}), publicada por el SII${co}</div></div>`;
-  const cuando=UF.manual?'escrita a mano':(h&&h>UF.fecha?`de hoy, provisoria para la entrega del ${diaCorto(h)}`:`del ${diaCorto(UF.fecha)}`);
+  const cuando=UF.manual?'escrita a mano':(h&&h>UF.fecha?`de hoy, provisoria para la entrega del ${diaCorto(h)}`:r&&r>UF.fecha?`de hoy, provisoria para el remate del ${diaCorto(r)}`:`del ${diaCorto(UF.fecha)}`);
   return `<div class="pesos">= ${fmtCLP(Math.ceil(ufVV(it)*UF.valor)+(it.costas||0))} en pesos<div class="gris" style="font-size:12px;font-weight:400">Con la UF de ${fmtUF(UF.valor)}, ${cuando}${co}</div></div>`;}
 /* UF del vale vista sin redondear (la ficha muestra 4 decimales) */
 function ufVV(it){return it.uf_vv||it.uf;}
 /* 11 de Noviembre. Monto mínimo del vale vista en pesos, hacia arriba. UF del día del remate si el SII ya la publicó, o la de hoy, más las costas enteras.
    En pesos el monto directo. null si no se puede calcular. */
+function ufProvisoria(it){const r=String(it&&it.fecha_remate||'').slice(0,10);return !!(it&&it.uf&&UF&&UF.valor&&!UF.manual&&!(UF.tabla&&r&&UF.tabla[r])&&(!r||r>UF.fecha));}
 function montoMin(it){if(!it)return null;
   if(it.uf){const r=String(it.fecha_remate||'').slice(0,10),v=UF&&(!UF.manual&&UF.tabla&&r&&UF.tabla[r]||UF.valor);return v?Math.ceil(ufVV(it)*v)+(it.costas||0):null;}
   return it.monto_clp||null;}
@@ -266,6 +269,7 @@ function papHTML(){if(!UI.pap)return '';const usados=UI.pap.map(e=>e.k);
     return `<div class="caja" style="gap:8px"><div class="fila"><b>Vale vista N°${i+1}. Papeleta para ${E(it.rol)} · ${E(it.direccion||'Sin dirección')}</b>${i?`<button class="btn2" data-acc="papQuitar" data-i="${i}">Quitar</button>`:''}</div>
       <div class="gris" style="font-size:13px">A nombre de ${E(f.a_nombre_de||'sin dato')} · RUT ${E(f.rut||'sin dato')} · Tipo ${TIPO_PAP[f.tipo]||'en blanco, el aviso no lo dice'}</div>
       <label class="chk"><input type="checkbox" data-pap-min="${i}" ${e.min?'checked':''}>Mantener el monto mínimo (${m?fmtCLP(m):'no se puede calcular, escribe el monto'})</label>
+      ${(f.faltan||[]).length?`<div class="al ambar" style="font-size:13px">Falta ${E(f.faltan.join(' y '))}. En la hoja queda en blanco. Averígualo antes de ir al banco.</div>`:''}${ufProvisoria(it)?`<div class="al ambar" style="font-size:13px">Este mínimo usa la UF de hoy, porque la del día del remate todavía no se publica. Ese día puede ser más alta y el vale vista quedaría corto. Escribe un monto mayor o espera la UF del SII.</div>`:''}
       ${e.min?'':`<label class="lab">Otro monto en pesos<input class="campo" data-pap-monto="${i}" value="${E(e.monto)}" placeholder="Ej. 3.000.000" inputmode="numeric"></label>`}</div>`;}).join('');
   const resto=EST.agenda.filter(it=>!usados.includes(clave(it)));
   return `<div style="display:flex;flex-direction:column;gap:10px;margin-top:6px"><h3>Imprimir vale vista</h3>${bloques}
@@ -277,7 +281,7 @@ function papVales(){const vales=[];
     const monto=e.min?montoMin(it):Number(String(e.monto).replace(/[$.\s]/g,''));
     if(!monto||!isFinite(monto)||monto<=0)return `Falta el monto del vale vista de ${it.rol}. Escríbelo en pesos.`;
     if(!e.min){const m=montoMin(it);if(m&&monto<m)return `El monto de ${it.rol} (${fmtCLP(monto)}) es menor que el mínimo (${fmtCLP(m)}).`;}
-    vales.push({a_nombre_de:f.a_nombre_de||'',rut:f.rut||'',monto:Math.ceil(monto),tipo:TIPO_PAP[f.tipo]?f.tipo:'',rol:it.rol});}
+    const fal=f.faltan||[];vales.push({a_nombre_de:fal.includes('el tribunal')?'':f.a_nombre_de||'',rut:fal.includes('el RUT')?'':f.rut||'',monto:Math.ceil(monto),tipo:TIPO_PAP[f.tipo]?f.tipo:'',rol:it.rol});}
   return vales.length?vales:'No hay vales vista para imprimir.';}
 async function papGenerar(){const v=papVales();if(typeof v==='string'){aviso(v);return;}
   try{const r=await fetch('/api/papeleta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vales:v})});
@@ -541,6 +545,10 @@ function minimoV(f){if(f.minimo_monto==null)return '<span class="gris">Sin dato<
   if(!v)return `${E(uf)} <span class="lb">(ley de bancos)</span><div class="nota-v">Sin el valor de la UF</div>`;
   const cual=sii?'UF del '+diaCorto(r):(UF.manual?'UF escrita a mano':'UF de hoy, provisoria');
   return `${fmtCLP(Math.ceil(f.minimo_monto*v)+co)}<div class="lb">(ley de bancos)</div><div class="nota-v">${E((+f.minimo_monto).toLocaleString('es-CL',{maximumFractionDigits:4}))} UF</div>${co?`<div class="nota-v">más ${fmtCLP(co)} de costas</div>`:''}<div class="nota-v">${E(cual)}</div>`;}
+/* 22 de Diciembre (auditoría). El mínimo en pesos, para avisar cuando una puja queda por debajo. Nadie se adjudica bajo el mínimo. */
+function minimoPesosV(f){if(f.minimo_monto==null)return null;if(f.minimo_moneda!=='UF')return f.minimo_monto;
+  const r=String(f.fecha_remate||'').slice(0,10),v=(UF&&!UF.manual&&UF.tabla&&r&&UF.tabla[r])||(UF&&UF.valor);return v?Math.ceil(f.minimo_monto*v)+(f.minimo_costas_clp||0):null;}
+function bajoMinimoV(f,p){const m=minimoPesosV(f);return p!=null&&p>0&&m!=null&&p<m?'<span class="falta">¡Menor que el mínimo!</span>':'';}
 /* 2. Aviso rojo bajo una celda calculada cuando falta un dato para calcularla (Diego, 11 de Diciembre). */
 function falta(x){return `<span class="falta">¡Falta ${x}!</span>`;}
 /* 0. Rol de avalúo sobre la cajita de contribuciones. Primero el del SII que encontró Inciti, si no, el impreso en el aviso.
@@ -571,14 +579,14 @@ function extraV(f,k){
   return '';}
 function celdaV(f,k,ed,tit){
   if(ed){const pd=POR_DEFECTO_V[k];const inp=`<input class="cv${pd?' fijo':''}${DEST_V.includes(k)?' dest':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${f[k]==null?'':fmtCLP(f[k])}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${pd?` title="Viene con ${fmtCLP(pd)}. Si lo borras vuelve a ${fmtCLP(pd)}."`:''}>`;
-    if(k!=='margen_objetivo')return `<td class="num${DEST_V.includes(k)?' dest':''}">${extraV(f,k)}${inp}</td>`;
+    if(k!=='margen_objetivo')return `<td class="num${DEST_V.includes(k)?' dest':''}">${extraV(f,k)}${inp}${k==='puja_maxima'?bajoMinimoV(f,f.puja_maxima):''}</td>`;
     const fv=f.precio_venta==null,fm=f.margen_objetivo==null;
-    return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}${f.puja_sugerida!=null&&f.puja_sugerida<=0?'<span class="falta">¡Con ese margen no alcanza para pujar!</span>':''}</td>`;}
+    return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${bajoMinimoV(f,f.puja_sugerida)}${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}${f.puja_sugerida!=null&&f.puja_sugerida<=0?'<span class="falta">¡Con ese margen no alcanza para pujar!</span>':''}</td>`;}
   if(k==='minimo')return `<td class="num">${minimoV(f)}</td>`;
   if(k==='inciti'){const t=f.inciti;
     const sii=t&&t.dir_sii?`<div class="nota-v sii" title="Propiedad que tasó Inciti, según el SII. Compárala con la dirección de la fila.">Tasó ${E(t.dir_sii)}${t.comuna?', '+E(t.comuna):''}</div>${t.rol_sii?`<div class="nota-v sii">Rol SII ${E(t.rol_sii)}</div>`:''}`:'';
     if(t&&t.clp){const pdf=/^https:\/\//.test(t.pdf||'')?`<a href="${E(t.pdf)}" target="_blank" rel="noopener">PDF del informe</a>`:'';
-      return `<td class="num">${fmtCLP(t.clp)}${t.fecha?`<div class="nota-v">${E(diaCorto(t.fecha))}</div>`:''}${pdf?`<div class="nota-v">${pdf}</div>`:''}${sii}</td>`;}
+      return `<td class="num">${fmtCLP(t.clp)}${t.fecha?`<div class="nota-v">${E(diaCorto(t.fecha))}</div>`:''}${pdf?`<div class="nota-v">${pdf}</div>`:''}${sii}${f.propiedades_causa>1?`<div class="nota-v">Una sola tasación para las ${f.propiedades_causa} propiedades de esta causa</div>`:''}</td>`;}
     /* Sin valor. El motivo del Mercurio, o que no la ha tasado, o que no se pudo leer su archivo (nunca se confunde con "no tasada"). */
     const motivo=t&&t.texto?t.texto:(VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio':'El Mercurio no ha tasado esta causa');
     return `<td class="num"><span class="gris motivo">${E(motivo)}</span>${sii}</td>`;}
@@ -594,7 +602,7 @@ function ventaHTML(){const V=VENTA;
   if(!V.filas)return h+(V.error?'':'<p class="peq gris">Cargando la tabla de venta...</p>')+'</section>';
   if(V.err_tas)h+=`<div class="al ambar" style="font-size:14px">${E(V.err_tas)}</div>`;
   const F=V.filas,conDelta=F.filter(f=>f.delta!=null);
-  h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con precio de venta)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
+  h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con delta calculado)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
   if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
   h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
@@ -692,7 +700,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='nubeAct'||a==='nubeReintentar'){if(UI.conf){UI.conf=false;renderCentro();}await actualizarNube();}
   else if(a==='nubeSeguir'||a==='nubeOk'){NUBE.estado='oculto';renderVelo();}
   else if(a==='buscar'){if(!UI.fIni){UI.fIni=true;UI.f.edicion='';}   // abre con Todas las ediciones (Diego, 14 de Diciembre, antes abría con la última edición, 11 de Noviembre)
-    UI.panel='buscar';renderPanel();if(!UI.res)await buscar();}
+    UI.panel='buscar';renderPanel();await buscar();}   // siempre busca de nuevo. Antes seguía diciendo "Ya está en tu calendario" de una causa recién quitada (22 de Diciembre)
   else if(a==='conf'){UI.conf=!UI.conf;renderCentro();}
   else if(a==='modoCal'){if(UI.modo==='venta'){UI.modo=null;UI.conf=false;render();}}
   else if(a==='venta'){const ya=UI.modo==='venta';UI.modo='venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;if(!ya)render();if(UI.modo==='venta'){if(VENTA.filas){cargarVenta(true).then(()=>{const a=document.activeElement;if(UI.modo!=='venta'||(a&&a.matches('input,select,textarea')&&!a.dataset.venta))return;pintarV(null,null);});}else{await cargarVenta(true);renderCentro();}}}
@@ -732,7 +740,7 @@ document.addEventListener('click',e=>{if(UI.conf&&!e.target.closest('.eng-env'))
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.dataset&&t.dataset.acc==='dia'){e.preventDefault();t.click();}});   // el día del calendario también con el teclado
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.venta){await ventaEditar(t);return;}   // celda de la tabla de venta (11 de Diciembre)
-  if(t.dataset.acc==='entregado'){const it=item(t.dataset.k);if(it)await hacer('/api/marcar',{campo:'vv_entregado',valor:t.checked,...(it.tipo==='manual'?{manual_id:it.manual_id}:{bien_id:it.bien_id})});}
+  if(t.dataset.acc==='entregado'){const it=item(t.dataset.k);if(it){const r=await hacer('/api/marcar',{campo:'vv_entregado',valor:t.checked,...(it.tipo==='manual'?{manual_id:it.manual_id}:{bien_id:it.bien_id})});if(!r)render();}}   // si no se guardó, la casilla vuelve a como está en la base (22 de Diciembre)
   else if(t.dataset.filtro==='edicion'||t.dataset.filtro==='pasados'||t.dataset.filtro==='trib'){UI.f[t.dataset.filtro]=t.type==='checkbox'?t.checked:t.value;await buscar();}
   else if(t.dataset.filtro==='fecha'){UI.f.fecha=t.value;if(t.value&&UI.f.edicion){UI.f.edicion='';aviso('Con un día elegido se busca en todas las ediciones.',true);}renderPanel();await buscar();}
   else if(t.dataset.form==='mod'){UI.form.mod=t.value;}

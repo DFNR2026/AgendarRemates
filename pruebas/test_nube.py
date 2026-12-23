@@ -66,7 +66,16 @@ revisar("las respuestas de la nube se juntan en ia_respuestas", (tmp / "ia_respu
 c = sqlite3.connect(base); ref = sqlite3.connect(RAIZ / "interfaz_prueba.db")
 Q = ("SELECT a.orden, r.sub_orden, r.vv_estado, r.vv_desde, r.vv_hasta, r.vv_regla, r.direccion, r.comuna, r.fecha_remate "
      "FROM remates r JOIN avisos a ON a.id = r.aviso_id JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha = '2026-10-18' ORDER BY 1, 2")
-nuevo, viejo = c.execute(Q).fetchall(), ref.execute(Q).fetchall()
+# CORRECCIÓN del 22 de Diciembre (auditoría). El aviso 128 del 18 de Octubre traía pegados dos remates de juez partidor ("EN TERCER
+# LLAMADO SE REMAtará"), los dos descartados. Ahora el segundo es el aviso 129 y los siguientes corren un lugar. Para comparar con la
+# referencia se saca el 129 y se devuelve la numeración anterior. Todo lo demás debe seguir idéntico.
+def _lee(con, consulta):
+    filas = con.execute(consulta).fetchall()
+    return filas if con is not c else [(x[0] - 1,) + tuple(x[1:]) if x[0] > 129 else x for x in filas if x[0] != 129]
+nuevo, viejo = _lee(c, Q), ref.execute(Q).fetchall()
+revisar("el aviso 129 del 18 de Octubre es el remate de juez partidor que iba pegado al 128, y sigue descartado",
+        c.execute("SELECT a.filtro_motivos, a.texto LIKE 'EN TERCER LLAMADO%' FROM avisos a JOIN ediciones e ON e.id = a.edicion_id "
+                  "WHERE e.fecha = '2026-10-18' AND a.orden = 129").fetchone() == ("juez partidor", 1))
 # CORRECCIÓN del 4 de Noviembre. La referencia es la carga del 20 de Octubre, anterior a las respuestas del abogado. Se le aplican
 # solo esos cambios. Pregunta 5, el martes y jueves del 21° Civil ya no queda en ámbar (mismas fechas). Pregunta 11, sin la alerta
 # ASUMIDO. Del lado nuevo se saca la recomendación del martes, que no existía. Todo lo demás debe seguir idéntico.
@@ -131,17 +140,21 @@ _FALLA_IA = lambda o, t: o in _oG and t.startswith("Falla de la IA.")
 # 11 de Noviembre (noche). Hora sin minutos. Los avisos 128 y 130 (jueces partidores descartados, "rematará 15 horas" y "13 horas") ahora
 # leen su hora y pierden la alerta de hora no encontrada. Comprobado contra el texto.
 _HORA_NUEVA = lambda o, t: o in (128, 130) and t == "No se encontró la hora del remate junto a la fecha."
-revisar("147 remates del 18 de Octubre", len(nuevo) == 147, str(len(nuevo)))
+# 22 de Diciembre (auditoría). El 49 ("Mínimo subasta: UF. 2.775,3511") ahora lee su mínimo y el 57 avisa que no dice el número del juzgado.
+# El 128 pierde la alerta de Google Meet, que era del remate que llevaba pegado (ahora 129).
+_DIC_VIEJO = lambda o, t: (o == 49 and t == "No se encontró el mínimo del remate.") or (o == 128 and t == "Remate en línea por Google Meet, no por Zoom.")
+_DIC_NUEVO = lambda o, t: o == 57 and t.startswith("El aviso no dice el número del Juzgado Civil de Santiago.")
+revisar("147 remates del 18 de Octubre (148 con el que iba pegado)", len(nuevo) == 147, str(len(nuevo)))
 revisar("vale vista, dirección y fecha iguales aviso por aviso a la carga con Haiku del 20 de Octubre", nuevo == viejo,
         str([x for x in zip(nuevo, viejo) if x[0] != x[1]][:2]))
 QA = ("SELECT a.orden, al.tipo, al.texto FROM alertas al JOIN avisos a ON a.id = al.aviso_id JOIN ediciones e ON e.id = a.edicion_id "
       "WHERE e.fecha = '2026-10-18' ORDER BY 1, 2, 3")
 revisar("alertas del 18 iguales a la carga con Haiku (salvo las respuestas del abogado y la regla del 24° Civil)",
-        [x for x in c.execute(QA).fetchall() if not _ABOGADO_NUEVO(x[2]) and not _SEC_NUEVO(x[0], x[2]) and x[0] not in _oF]
-        == sorted(_tr(x) for x in ref.execute(QA).fetchall() if not _ABOGADO_VIEJO(x[2]) and not _SEC_VIEJO(x[0], x[2]) and x[0] not in _oF and not _FALLA_IA(x[0], x[2]) and not _HORA_NUEVA(x[0], x[2])))
+        [x for x in _lee(c, QA) if not _DIC_NUEVO(x[0], x[2]) and not _ABOGADO_NUEVO(x[2]) and not _SEC_NUEVO(x[0], x[2]) and x[0] not in _oF]
+        == sorted(_tr(x) for x in ref.execute(QA).fetchall() if not _DIC_VIEJO(x[0], x[2]) and not _ABOGADO_VIEJO(x[2]) and not _SEC_VIEJO(x[0], x[2]) and x[0] not in _oF and not _FALLA_IA(x[0], x[2]) and not _HORA_NUEVA(x[0], x[2])))
 revisar("grupo 3. las 14 propiedades que ganan fecha tenían una alerta roja de falla de la IA y ya no la tienen",
-        all(any(_FALLA_IA(o, x[2]) for x in ref.execute(QA) if x[0] == o) for o in _oG) and not any(_FALLA_IA(x[0], x[2]) for x in c.execute(QA)))   # sorted porque el texto nuevo ordena distinto
-_alF = lambda con: {o: sorted((t, x) for oo, t, x in con.execute(QA) if oo == o) for o in sorted(_oF)}
+        all(any(_FALLA_IA(o, x[2]) for x in ref.execute(QA) if x[0] == o) for o in _oG) and not any(_FALLA_IA(x[0], x[2]) for x in _lee(c, QA)))   # sorted porque el texto nuevo ordena distinto
+_alF = lambda con: {o: sorted((t, x) for oo, t, x in _lee(con, QA) if oo == o) for o in sorted(_oF)}
 _SIN_FECHA = ("revisar_lectura", "No se encontró la fecha del remate.")
 # 11 de Noviembre (noche). El 75 escribe "a las 09,00 horas" y ahora la hora con coma se lee, así que ya no queda la alerta de hora.
 _CAMBIO_F = {75: None,
@@ -152,11 +165,11 @@ revisar("avisos 75, 82 y 143 del 18. solo cambian la alerta de fecha no encontra
         _alF(c) == {o: sorted([x for x in v if x != _SIN_FECHA and not (o == 82 and _ROJO_SIN_FECHA(x)) and not _FALLA_IA(o, x[1])] + ([_CAMBIO_F[o]] if _CAMBIO_F[o] else [])) for o, v in _alF(ref).items()}
         and all(_SIN_FECHA in v for v in _alF(ref).values()) and any(_ROJO_SIN_FECHA(x) for x in _alF(ref)[82]), str(_alF(c))[:600])
 revisar("24° Civil. cada alerta de regla no encontrada del 24° se cambió por la de la secretaria", len(_r24) > 0 and
-        sum(1 for x in ref.execute(QA) if _SEC_VIEJO(x[0], x[2]) and x[2] == _VV_VIEJO) == sum(1 for x in c.execute(QA) if _SEC_NUEVO(x[0], x[2]) and x[2] in _VV_TRIB),
+        sum(1 for x in ref.execute(QA) if _SEC_VIEJO(x[0], x[2]) and x[2] == _VV_VIEJO) == sum(1 for x in _lee(c, QA) if _SEC_NUEVO(x[0], x[2]) and x[2] in _VV_TRIB),
         str(sorted(_r24)))
 revisar("las alertas que se sacaron de la referencia son solo de las preguntas 2, 4, 5 y 11, y hay una recomendación por cada pregunta 5",
         sum(1 for x in ref.execute(QA) if x[2] == "Fecha del vale vista provisoria. Depende de la pregunta 5 al abogado.") + 1      # + el 91 del grupo 3
-        == sum(1 for x in c.execute(QA) if _ABOGADO_NUEVO(x[2])))
+        == sum(1 for x in _lee(c, QA) if _ABOGADO_NUEVO(x[2])))
 # CORRECCIÓN del 21 de Octubre. Antes se comparaba el total de cambios de las dos bases, y eso dependía de lo cargado antes del 18
 # en interfaz_prueba.db (que se rehízo con el descarte de tribunales no civiles y pasó de 8 a 7). Ahora se comparan solo los
 # cambios que nacen con la edición del 18 de Octubre, que es lo que esta prueba carga.
@@ -244,6 +257,21 @@ revisar("F2-08. un zip dañado avisa esa edición sin culpar a internet y la sig
 import urllib.error
 revisar("F2-08. un error de red sí dice internet y un archivo que falta no",
         "internet" in N.texto_error(urllib.error.URLError("sin red")) and "internet" not in N.texto_error(FileNotFoundError(2, "No such file")))
+# 22 de Diciembre (auditoría). Una edición que quedó con 0 avisos se vuelve a cargar cuando la nube ya la leyó bien (17 de Diciembre).
+bv = t8 / "pv.db"; shutil.copy(RAIZ / "interfaz_prueba_antes_18oct.db", bv); tv = t8 / "raizv"
+(tv / "capturas" / "2026-10-18").mkdir(parents=True)
+_nv = json.loads((RAIZ / "capturas" / "2026-10-18" / "navegacion.json").read_text(encoding="utf-8")); _nv.update(rollos=[], paginas_con_remates=[])
+(tv / "capturas" / "2026-10-18" / "navegacion.json").write_text(json.dumps(_nv), encoding="utf-8")
+SV_ = Supa({"marcas/2026-10-18.json": b'{"estado": "sin_remates", "paginas": 0}', "capturas/2026-10-18.zip": b"x"})
+rv1 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
+_nav = lambda: (lambda k: (k.execute("SELECT COUNT(*) FROM avisos a JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha = '2026-10-18'").fetchone()[0],
+                           k.execute("SELECT COUNT(*) FROM ediciones WHERE fecha = '2026-10-18'").fetchone()[0]))(sqlite3.connect(bv))
+revisar("vacía. la edición sin remates queda en la base con 0 avisos", rv1["cargadas"] == ["2026-10-18"] and _nav() == (0, 1), str((rv1, _nav())))
+rv2 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
+revisar("vacía. mientras la nube siga sin avisos no se recarga", rv2["cargadas"] == [] and _nav() == (0, 1), str(rv2))
+SV_.a.update({"marcas/2026-10-18.json": b'{"estado": "listo", "avisos": 145}', "capturas/2026-10-18.zip": zip_de(RAIZ / "capturas" / "2026-10-18", RAIZ)})
+rv3 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
+revisar("vacía. cuando la nube ya la leyó se baja la captura nueva y entran sus avisos", rv3["cargadas"] == ["2026-10-18"] and _nav() == (145, 1), str((rv3, _nav())))
 shutil.rmtree(t8, ignore_errors=True)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
 sys.exit(1 if FALLAS else 0)

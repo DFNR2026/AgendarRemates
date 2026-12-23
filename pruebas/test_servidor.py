@@ -183,8 +183,8 @@ revisar("F2-05. con marca incompleta o listo sigue sin hacer nada", D.correr(S, 
 _mk = lambda f, e: (f"marcas/{f}.json", json.dumps({"estado": e}).encode())
 S = Supa(dict([_mk("2026-10-17", "listo"), _mk("2026-10-16", "fallida"), _mk("2026-10-14", "sin_remates"),
                _mk("2026-10-13", "incompleta"), _mk("2026-10-12", "listo"), _mk("2026-10-11", "listo"), _mk("2026-10-09", "listo")]))
-revisar("F2-05. días pendientes del más nuevo al más viejo, sin marca o fallida, solo 7 días atrás",
-        D.pendientes(S, F) == ["2026-10-16", "2026-10-15"], str(D.pendientes(S, F)))
+revisar("F2-05. días pendientes del más nuevo al más viejo, sin marca o fallida, y al final los sin_remates, solo 7 días atrás",
+        D.pendientes(S, F) == ["2026-10-16", "2026-10-15", "2026-10-14"], str(D.pendientes(S, F)))
 _leidos = []
 def _lector_atrasado(fecha):
     _leidos.append(fecha)
@@ -193,7 +193,7 @@ S.a.update(dict([_mk("2026-10-11", "fallida")]))
 hechos = D.recuperar(S, F, datetime(2026, 10, 18, 8, 35), _lector_atrasado, carga(), maximo=2)
 revisar("F2-05. recupera solo los 2 más nuevos y les deja marca listo", hechos == ["2026-10-16", "2026-10-15"] and _leidos == hechos
         and all((S.marca(f"marcas/{f}.json") or {}).get("estado") == "listo" for f in hechos), str(hechos))
-revisar("F2-05. el siguiente último intento sigue con el que faltaba", D.pendientes(S, F) == ["2026-10-11"], str(D.pendientes(S, F)))
+revisar("F2-05. el siguiente último intento sigue con el que faltaba", D.pendientes(S, F) == ["2026-10-11", "2026-10-14"], str(D.pendientes(S, F)))
 _llamadas = []
 _correr, _recuperar = D.correr, D.recuperar
 D.correr = lambda *a, **k: 0
@@ -210,9 +210,70 @@ D.correr, D.recuperar = _correr, _recuperar
 for _k in ("INTENTO_FINAL", "MODO", "FECHA"): _os.environ.pop(_k, None)
 del _sys.modules["servidor.estado"]
 revisar("F2-05. el flujo no toma una marca fallida como hecha y deja seguir al último intento",
-        "grep -q '\"fallida\"' marca.json" in yml and '-ge 0830' in yml)
+        """grep -qE '"estado": "(fallida|sin_remates)"' marca.json""" in yml and "run: python -m servidor.diario" in yml and '-ge 0830' in yml)
 
+# 15. 22 de Diciembre (auditoría). Edición publicada a medias. El lector avisa y ahora cuenta como problema.
+_AL = ["B11 dice que siguen avisos en C9, pero esa página no existe en la edición"]
+S = Supa()
+revisar("a medias y no es el último. sale con 2 y sin marca", D.correr(S, F, "real", False, AHORA, lector(DEL_DIA, 8, _AL), nada) == 2 and S.marca(f"marcas/{F}.json") is None)
+D.correr(S, F, "real", True, AHORA, lector(DEL_DIA, 8, _AL), carga())
+revisar("a medias en el último intento. marca incompleta con el motivo", (S.marca(f"marcas/{F}.json") or {}).get("estado") == "incompleta"
+        and "C9" in S.marca(f"marcas/{F}.json")["motivo"])
+def _lector_real(quitar):
+    def leer(fecha):
+        c = D.CAPTURAS / fecha; shutil.rmtree(c, ignore_errors=True)
+        shutil.copytree(RAIZ / "banco_pruebas" / "2026-10-14", c)
+        n = json.loads((c / "navegacion.json").read_text(encoding="utf-8"))
+        if quitar: n["rollos"] = [x[:-1] for x in n["rollos"]]
+        (c / "navegacion.json").write_text(json.dumps(n, ensure_ascii=False), encoding="utf-8")
+        return 0
+    return leer
+revisar("a medias sin alarma del lector (14 de Octubre real sin su última página). se reintenta", D.correr(Supa(), "2026-10-14", "real", False, AHORA, _lector_real(True), nada) == 2)
+revisar("la misma edición completa queda lista", D.correr(Supa(), "2026-10-14", "real", False, AHORA, _lector_real(False), carga()) == 0)
+# Una marca sin_remates tampoco bloquea para siempre (17 de Diciembre).
+S = Supa(dict([_mk(F, "sin_remates")])); L = lector(DEL_DIA, 8)
+revisar("con marca sin_remates vuelve a leer y deja la marca listo", D.correr(S, F, "real", True, AHORA, L, carga()) == 0 and L.llamado
+        and S.marca(f"marcas/{F}.json")["estado"] == "listo")
 shutil.rmtree(tmp, ignore_errors=True)
+
+# 16. 22 de Diciembre (auditoría). servidor/estado.py contra un servidor HTTP de este PC. Antes no tenía ninguna prueba, porque las demás
+# usan un Supabase de mentira con las mismas funciones.
+import threading as _th, urllib.error as _ue
+from http.server import BaseHTTPRequestHandler as _BH, HTTPServer as _HS
+_cofre, _vistos = {}, []
+class _Falso(_BH):
+    def log_message(self, *a): pass
+    def _r(self, c, b=b"{}"):
+        self.send_response(c); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        k = self.path.split("/object/agendar/")[1]
+        if k.startswith("roto"): return self._r(500)
+        if k.startswith("sinpermiso"): return self._r(401)
+        self._r(200, _cofre[k]) if k in _cofre else self._r(400)
+    def do_POST(self):
+        b = self.rfile.read(int(self.headers["Content-Length"])); _vistos.append((self.path, self.headers.get("x-upsert"), b))
+        if "/object/list/" in self.path:
+            q = json.loads(b); n = [k[len(q["prefix"]):] for k in sorted(_cofre) if k.startswith(q["prefix"])][:q["limit"]]
+            return self._r(200, json.dumps([{"name": x, "id": "1"} for x in n] + [{"name": "carpeta", "id": None}]).encode())
+        k = self.path.split("/object/agendar/")[1]
+        if k in _cofre and self.headers.get("x-upsert") != "true": return self._r(409)
+        _cofre[k] = b; self._r(200)
+_h = _HS(("127.0.0.1", 0), _Falso); _th.Thread(target=_h.serve_forever, daemon=True).start()
+from servidor import estado as _E
+_antes_env = {k: _os.environ.get(k) for k in ("SUPABASE_URL", "SUPABASE_KEY")}
+_os.environ.update(SUPABASE_URL=f"http://127.0.0.1:{_h.server_address[1]}/", SUPABASE_KEY="clave_de_mentira")
+_cwd = _os.getcwd(); _os.chdir(tempfile.mkdtemp())
+_E.subir_texto("uno", "marcas/a.json"); _E.subir_texto("dos ñ", "marcas/a.json")
+revisar("estado. subir dos veces reemplaza y leer devuelve lo último", _E.leer_texto("marcas/a.json") == "dos ñ")
+revisar("estado. existe dice sí y no", _E.existe("marcas/a.json") and not _E.existe("marcas/no.json"))
+for _k in range(40): _cofre[f"marcas/2026-11-{_k:02d}.json"] = b"{}"
+revisar("estado. listar trae todas las marcas sin el prefijo y sin carpetas", len(_E.listar("marcas/")) == 41 and "carpeta" not in _E.listar("marcas/"))
+for _k in ("roto", "sinpermiso"):
+    try: _E.existe(_k); _ok = False
+    except _ue.HTTPError: _ok = True
+    revisar(f"estado. un error de Supabase no se toma como 'no existe' ({_k})", _ok)
+_os.chdir(_cwd); _h.shutdown()
+for _k, _v in _antes_env.items(): _os.environ.pop(_k, None) if _v is None else _os.environ.__setitem__(_k, _v)
 revisar("candado. ia_respuestas del proyecto sin cambios (no llamó a Haiku)",
         antes_ia == sorted(p.name for p in (RAIZ / "ia_respuestas").rglob("*.json")))
 revisar("capturas del proyecto sin cambios", antes_cap == sorted(p.name for p in (RAIZ / "capturas").iterdir()))

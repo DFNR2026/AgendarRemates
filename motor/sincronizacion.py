@@ -6,14 +6,17 @@ la IA, o sin la sección de remates), muestra una franja ámbar más suave. Solo
 import datetime as dt
 import re
 from motor.republicaciones import fecha_legible, CUADRE_ALARMA
-from motor.procesar_edicion import VV_ALARMA, DIR_ALARMA, SIN_REMATES
+from motor.procesar_edicion import VV_ALARMA, DIR_ALARMA, SIN_REMATES, A_MEDIAS
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 VENTANA = 7          # días hacia atrás desde hoy que se revisan (incluido hoy). Puesto por Claude, a confirmar con Diego.
 # F2-06 (30 de Octubre). También una página del diario que no se pudo leer y los roles que no quedaron en ningún aviso.
 # Antes la edición salía "al día" y esos remates se perdían sin franja.
 PAGINA_SIN_LEER = "No se pudo leer "
-_INCOMPLETA = (VV_ALARMA, DIR_ALARMA, SIN_REMATES[:12], PAGINA_SIN_LEER, CUADRE_ALARMA)
+_INCOMPLETA = (VV_ALARMA, DIR_ALARMA, SIN_REMATES[:12], PAGINA_SIN_LEER, CUADRE_ALARMA, A_MEDIAS)
+# 22 de Diciembre (auditoría). "B11 dice que siguen avisos en C9, pero esa página no existe en la edición". El lector ya daba esta
+# alarma y nadie la usaba, así que una edición publicada a medias quedaba "al día".
+PAGINA_NO_EXISTE = "pero esa página no existe en la edición"
 
 
 def _linea_simple(x: str) -> str:
@@ -41,7 +44,7 @@ def estado_sincronizacion(con, hoy: str, ventana: int = VENTANA) -> dict:
     for d in sorted(dias):
         if d in eds:
             estado, alarmas = eds[d]
-            lineas = [_linea_simple(x) for x in (alarmas or "").splitlines() if x.startswith(_INCOMPLETA)]
+            lineas = [_linea_simple(x) for x in (alarmas or "").splitlines() if x.startswith(_INCOMPLETA) or PAGINA_NO_EXISTE in x]
             if estado == "fallida" or lineas:
                 incompletas.append({"fecha": d, "lineas": lineas or ["La lectura de esta edición quedó fallida."]})
     ultima = max(eds) if eds else None

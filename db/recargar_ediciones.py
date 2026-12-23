@@ -9,6 +9,7 @@ import sys, sqlite3, datetime as dt
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
+from db.respaldo import carpeta_de
 from motor.procesar_edicion import cargar_edicion
 from motor import republicaciones as RP
 from interfaz.nube import captura_completa
@@ -40,8 +41,19 @@ def main():
     if not aplicar:
         print("Solo lectura. Para aplicar agrega --aplicar."); return
     hoy = dt.date.today().isoformat()
-    if not any((RAIZ / "respaldos").glob(f"*{hoy}*.db")):
+    if not any(carpeta_de(ruta).glob(f"{Path(ruta).stem}_{hoy}*.db")):
         print(f"No hay respaldo de hoy ({hoy}) en respaldos. Se detiene."); sys.exit(1)
+    # 22 de Diciembre (auditoría). Primero se recarga en una copia en memoria. Si una edición no se puede cargar, el error salta
+    # aquí y la base queda intacta. Antes se borraba primero y un error a mitad dejaba la edición fuera de la base.
+    ensayo = sqlite3.connect(":memory:")
+    con.backup(ensayo)
+    ensayo.execute("PRAGMA foreign_keys = ON")
+    with ensayo:
+        ensayo.execute(f"DELETE FROM cambios WHERE remate_nuevo IN ({rem}) OR remate_anterior IN ({rem})", fechas * 2)
+        ensayo.execute(f"DELETE FROM ediciones WHERE fecha IN ({marcas})", fechas)
+    for f in fechas:
+        cargar_edicion(ensayo, f, dt.datetime.now().isoformat(timespec="seconds"), RAIZ / "capturas" / f, cliente=None, usar_ia=True)
+    ensayo.close()
     with con:
         con.execute(f"DELETE FROM cambios WHERE remate_nuevo IN ({rem}) OR remate_anterior IN ({rem})", fechas * 2)
         con.execute(f"DELETE FROM ediciones WHERE fecha IN ({marcas})", fechas)

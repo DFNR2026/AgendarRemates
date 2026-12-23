@@ -52,7 +52,7 @@ _DOMINIO = re.compile(r"\b(?:zoom|pjud-?\s?cl|www|pjud|poderjudicial|docs|google
 # Una inicial de un nombre ("María J. de la Fuente") no corta.
 _CORTE = re.compile(r"\.(?:-)?\s+(?=[A-ZÁÉÍÓÚÑ¿‘“\"'(]|\d\)\s)|(?<![\s.][A-ZÁÉÍÓÚÑ])\.(?:-)?\s+(?=[a-záéíóúñ]{2,}\b)")
 # El diario parte los correos con espacios ("xandrade @pjud.cl", "jcsantiago8_ remates@pjud.cl", "22jcivil santiago_remates@pjud.cl").
-_MAIL = re.compile(r"(?<![\w.])((?:\d+jcivil\s?)?[A-Za-z][\w.]*(?:_\s?[A-Za-z]\w*)?_?)\s?@\s?pjud\.\s?cl\b", re.I)
+_MAIL = re.compile(r"(?<![\w.])((?:\d+jcivil\s?)?[A-Za-z][\w.]*(?:_\s?[A-Za-z]\w*)?_?)-?\s?@\s?pjud\.\s?cl\b", re.I)
 # Solo cuentan las direcciones del Poder Judicial. El aviso C-5164-2025 del 29° trae pegado un correo de gmail que no es del tribunal.
 # Texto de una demanda notificada por avisos, pegado al remate ("Tercer Otrosí: Personería"). No es un requisito.
 _NO_AVISO = re.compile(r"otros[íi]\b|notif[íi]quese|vengo\s+en\b", re.I)
@@ -90,13 +90,13 @@ _CEDULA = re.compile(r"(?:foto)?copia[^.]{0,80}?(?:c[ée]dula|carn[ée]t?\b)|(?:
                      r"exhibir\s+(?:en\s+c[áa]mara\s+)?(?:su\s+|sus\s+respectivas\s+)?c[ée]dula|exhibici[óo]n\s+de\s+la\s+(?:correspondiente\s+)?c[ée]dula|"
                      r"c[ée]dula\s+de\s+identidad\s+vigente|su\s+c[ée]dula\s+de\s+identidad\s+vigente", re.I)
 _CONTACTO = re.compile(r"(?:correo|e-?mail)[^.]{0,140}?(?:tel[ée]f[oó]n|celular)|(?:tel[ée]f[oó]n|celular)[^.]{0,140}?(?:correo|e-?mail)|registrar\s+correo|datos\s+de\s+contacto", re.I)    # "datos de contacto" del 9° Civil (26 de Noviembre)
-_FORM = re.compile(r"formulario|acta\s+predeterminada|documento\s+anexo|datos\s+necesarios\s+para\s+su\s+individualizaci[óo]n", re.I)
+_FORM = re.compile(r"formulario|acta\s+predeterminada|documentos?\s+anexos?|datos\s+necesarios\s+para\s+su\s+individualizaci[óo]n", re.I)
 _PJ = re.compile(r"personer[íi]a|(?:copia|c[ée]dula|datos|rut)[^.]{0,80}representante\s+legal|representante\s+legal[^.]{0,60}(?:nombre|rut)|"
                  r"persona\s+jur[íi]dica[^.]{0,90}(?:exhibir|rut)|rut\s+de\s+la\s+sociedad", re.I)
 _TERCERO = re.compile(r"(?:adjudique|adquir\w+)\s+para\s+(?:un\s+)?tercero|para\s+qui[ée]n\s+pretende\s+adquirir|por\s+quien\s+se\s+presentan|"
                       r"en\s+representaci[óo]n\s+de\s+un\s+tercero", re.I)
-_ZOOM_URL = re.compile(r"(pjud-?\s?cl\.\s?)?zoom\.?\s?us/\s?j/\s?((?:\d\s?){9,11})", re.I)
-_ZOOM_ID = re.compile(r"\bID\b\s*(?:zoom\s*)?(?:de\s+)?(?:la\s+)?(?:reuni[óo]n|audiencia|tribunal)?\s*(?:N°)?\s*:?\s*((?:\d\s?){9,11})(?!\d)", re.I)
+_ZOOM_URL = re.compile(r"(pjud-?\s?cl\.\s?)?zoom\.?\s?us/\s?j\s?/\s?((?:\d\s?){9,11})", re.I)
+_ZOOM_ID = re.compile(r"\bID\b\s*(?:zoom\s*)?(?:de\s+)?(?:la\s+)?(?:reuni[óo]n|audiencia|tribunal)?\s*(?:es\s+)?(?:el\s+)?(?:N°)?\s*:?\s*((?:\d\s?){9,11})(?!\d)", re.I)
 _ZOOM_LINK_NUM = re.compile(r"\blink\s*:\s*((?:\d\s?){9,11})(?!\d)", re.I)       # el 22° Civil escribe "en el link: 98584722830"
 _ZOOM_COD = re.compile(r"(?:c[óo]digo\s+(?:de\s+)?acceso|contraseña|\bclave)\s*:?\s*(\d{4,8})\b", re.I)
 _LINK_CORREO = re.compile(r"(?:link|enlace|invitaci[óo]n(?:es)?)\b[^.]{0,60}?(?:(?:v[íi]a|por|mediante|al)\s+correo|se\s+remitir[áa]|ser[áa]\s+enviad)|"
@@ -391,7 +391,7 @@ def para_ficha(tribunal: str | None, texto: str | None, modalidad: str | None = 
             continue
         faltan.append(k)
         base = f"En el {_corto(tribunal)} {si} de {n} causas medidas {NOMBRE[k]}"
-        adv.append(base + ("." if texto is None else " y el aviso de esta causa no lo trae."))
+        adv.append(base + ("." if texto is None else  " y el programa no lo encontró en el aviso de esta causa. Léelo antes de darlo por ausente."))
     if adv:
         adv.append(A_MANO if texto is None else ROTO)
     conexion = ("link", "link_por_correo", "link_en_causa", "correo")       # con un correo para coordinar ya se sabe a quién pedirlo

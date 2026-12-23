@@ -3,7 +3,7 @@
 Al abrir la agenda (o con "Actualizar ahora") baja de Supabase las ediciones que la nube ya leyó y que la base de este PC
 no tiene, y las carga SOLO con las respuestas de Haiku guardadas. Nunca llama a Haiku y nunca crea el cliente.
 Candado de la base real. Si la base es agendar_remates.db, no carga nada mientras config.py no diga
-CARGA_REAL_APROBADA = True (la primera carga real espera la aprobación de Diego).
+CARGA_REAL_APROBADA = True (Diego aprobó la primera carga el 21 de Octubre).
 Necesita en config.py SUPABASE_URL y SUPABASE_KEY (las mismas del proyecto Agendar_Calendario).
 """
 from __future__ import annotations
@@ -137,13 +137,16 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
     t.append(f"abrir base {time.perf_counter() - c:.1f}s")
     try:
         locales = {f: (a or "") for f, a in con.execute("SELECT fecha, alarmas FROM ediciones")}
+        # 22 de Diciembre (auditoría). Una edición que quedó en la base con 0 avisos (el diario estaba a medias) se vuelve a cargar sola
+        # cuando la nube ya la leyó bien. Con 0 avisos no hay nada agendado ni visto que se pueda perder. El 17 de Diciembre se hizo a mano.
+        vacias = {f for f, in con.execute("SELECT fecha FROM ediciones e WHERE NOT EXISTS (SELECT 1 FROM avisos a WHERE a.edicion_id = e.id)")}
         cargar, retomar, marcas = [], [], {}
         c = time.perf_counter()
         for f in fechas:
             # 14 de Diciembre (Diego). Leer las 31 marcas una por una tardaba 16 a 19 segundos de los 17 a 26 de cada apertura
             # (logs\\tiempos_actualizar.txt, 16 aperturas del 11 al 14 de Diciembre). La marca de una edición ya cargada y sin
             # alarma de vale vista ni de dirección no se usa para nada, así que no se pide. Solo se leen las que faltan o se retoman.
-            if f in locales and not any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
+            if f in locales and f not in vacias and not any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
                 continue
             m = json.loads(E.leer_texto(f"marcas/{f}.json"))
             marcas[f] = m
@@ -151,6 +154,9 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
                 if m.get("estado") == "fallida":
                     out["problemas"].append(f"La nube no pudo leer la edición del {dia_largo(f)}. {m.get('motivo') or ''}".strip())
                 else:
+                    cargar.append(f)
+            elif f in vacias:
+                if m.get("avisos"):
                     cargar.append(f)
             elif m.get("estado") == "listo" and any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
                 retomar.append(f)
@@ -174,7 +180,7 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
                 carpeta = raiz / "capturas" / f
                 c = time.perf_counter()
                 try:
-                    if not captura_completa(carpeta, f):
+                    if f in vacias or not captura_completa(carpeta, f):     # la captura vacía también sirve, por eso se baja la nueva
                         E.bajar(f"capturas/{f}.zip", tmp / f"{f}.zip")
                         _extraer(tmp / f"{f}.zip", tmp / "nueva", f"capturas/{f}/", solo_nuevos=False)
                         nueva = tmp / "nueva" / "capturas" / f
@@ -185,6 +191,9 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
                         carpeta.parent.mkdir(parents=True, exist_ok=True)
                         shutil.move(str(nueva), str(carpeta))
                     c2 = time.perf_counter()
+                    if f in vacias:
+                        with con:
+                            con.execute("DELETE FROM ediciones WHERE fecha = ? AND NOT EXISTS (SELECT 1 FROM avisos a WHERE a.edicion_id = ediciones.id)", (f,))
                     cargar_edicion(con, f, ahora, carpeta, cliente=None, usar_ia=True)
                     t.append(f"edición {f} bajar {c2 - c:.1f}s cargar {time.perf_counter() - c2:.1f}s")
                 except Exception as e:

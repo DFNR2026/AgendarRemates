@@ -7,6 +7,7 @@ en la bitácora del 16 (plataforma Zoom que el banco no tenía, partidores sin t
 55 y 61, y el inmueble escrito corto). Todo lo demás debe ser igual.
 También carga el viernes 09-10 (cuerpos B y G) y comprueba la unión sin duplicar por huella del texto.
 """
+import shutil
 import json, sys, tempfile
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
@@ -163,6 +164,38 @@ with tempfile.TemporaryDirectory() as tmp:
     revisar("sincronización. base vacía", estado_sincronizacion(Z, "2026-10-14")["franja_negra"] == ["SIN SINCRONIZAR. La base no tiene ninguna edición cargada."])
     for f in ("2026-10-13", "2026-10-14"):
         cargar_edicion(Z, f, "x", RAIZ / "banco_pruebas" / f, usar_ia=False)
+    # 22 de Diciembre (auditoría). La última página con remates del 13 de Octubre (B10) no muestra dónde termina la sección. Es la única falsa
+    # alarma en 74 ediciones. Se comprueba y se limpia para seguir con lo demás.
+    from motor.procesar_edicion import A_MEDIAS, desde_captura as _dc
+    _a13 = Z.execute("SELECT alarmas FROM ediciones WHERE fecha = '2026-10-13'").fetchone()[0] or ""
+    revisar("a medias. la última página sin el final de la sección deja alarma y franja ámbar", _a13.startswith(A_MEDIAS) and "B10" in _a13
+            and any(A_MEDIAS in x for x in estado_sincronizacion(Z, "2026-10-14")["franja_ambar"]), _a13)
+    with Z:
+        Z.execute("UPDATE ediciones SET alarmas = NULL, estado = 'ok' WHERE fecha = '2026-10-13'")
+    _d9 = Path(tmp) / "a_medias"; shutil.copytree(RAIZ / "banco_pruebas" / "2026-10-14", _d9)
+    _n9 = json.loads((_d9 / "navegacion.json").read_text(encoding="utf-8"))
+    revisar("a medias. el 14 de Octubre completo no deja alarma", not any(x.startswith(A_MEDIAS) for x in (_dc("2026-10-14", _d9)[0]["alarmas"] or "").splitlines()))
+    _n9["rollos"] = [r[:-1] for r in _n9["rollos"]]
+    (_d9 / "navegacion.json").write_text(json.dumps(_n9, ensure_ascii=False), encoding="utf-8")
+    _e9 = _dc("2026-10-14", _d9)
+    revisar("a medias. el 14 de Octubre sin su última página sí la deja", (_e9[0]["alarmas"] or "").count(A_MEDIAS) == 1 and len(_e9[2]) < 61, f"{len(_e9[2])} avisos")
+    # Una página con la cornisa en un solo renglón no se puede recortar. Antes sus avisos se perdían sin alarma.
+    _p9 = _n9["paginas_con_remates"][0]["archivo"]; (_d9 / _p9.replace(".txt", ".geo.json")).unlink()
+    (_d9 / _p9).write_text((_d9 / _p9).read_text(encoding="utf-8").replace("1616\nRemates de\npropiedades", "1616 Remates de propiedades"), encoding="utf-8")
+    revisar("a medias. la página con remates que no se puede recortar deja alarma", "no pudo separar sus avisos" in (_dc("2026-10-14", _d9)[0]["alarmas"] or ""))
+    # El lector avisa que falta una página y ahora se ve en la franja.
+    with Z:
+        Z.execute("UPDATE ediciones SET alarmas = 'B11 dice que siguen avisos en C9, pero esa página no existe en la edición' WHERE fecha = '2026-10-13'")
+    revisar("a medias. la página que el diario anuncia y no existe enciende la franja", "C9" in " ".join(estado_sincronizacion(Z, "2026-10-14")["franja_ambar"]))
+    with Z:
+        Z.execute("UPDATE ediciones SET alarmas = NULL WHERE fecha = '2026-10-13'")
+    # 22 de Diciembre (auditoría). Tres rollos (13 de Noviembre, B, C y G). El tercero se compara también con el segundo.
+    from motor.procesar_edicion import unir_rollos
+    from types import SimpleNamespace as _NS
+    _av = lambda o, t, c: _NS(orden=o, texto=t, rol_impreso=None, paginas=[c + "1"])
+    _u = unir_rollos([[_av(1, "aviso uno", "B")], [_av(1, "aviso dos", "C")], [_av(1, "aviso uno", "G"), _av(2, "aviso  dos", "G"), _av(3, "aviso tres", "G")]])
+    revisar("tres rollos. cada aviso queda una vez y solo el que de verdad está en un cuerpo lleva alerta",
+            [a.texto for a in _u[0]] == ["aviso uno", "aviso dos", "aviso tres"] and [k for k, v in _u[1].items() if v] == [3], str(_u[1]))
     e = estado_sincronizacion(Z, "2026-10-14")
     revisar("sincronización. al día con el 13 y el 14 (los días antes de la primera edición no cuentan)", e["al_dia"] and e["faltan"] == [], str(e))
     e = estado_sincronizacion(Z, "2026-10-16")

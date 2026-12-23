@@ -466,6 +466,28 @@ _l3 = _L("dias_habiles_antes", "Garantía mediante vale vista a nombre del Terce
 _x = V.resolver([_l3, dict(_l3)], _t3, "2026-11-25", "12:00", "2026-11-10")
 if _x.get("vv_hasta") or not any("dos plazos" in m for m in _x.get("motivos", [])):
     fallas.append(f"3° Civil. la oración siguiente no se mira si la del segundo plazo habla del vale vista {_x.get('vv_hasta')} {_x.get('motivos')}")
+# 22 de Diciembre (auditoría). El falso segundo plazo. Frases reales de los avisos y de las respuestas guardadas de Haiku.
+from motor.vale_vista import verificar as _ver, resolver as _res
+def _caso(nombre, regla, frase, contra, desde, hasta, plazos, dias=1, extra=""):
+    t = f"REMATE. Vale vista. {frase}. {extra} {contra}. Demás bases en autos."
+    r = {"regla": regla, "dias": dias, "horas": None, "fecha": None, "hora_desde": desde, "hora_hasta": hasta, "frase_regla": frase, "frases_extra": [], "contradiccion": contra}
+    hay = any("dos plazos" in m for m in _ver(r, t, "2026-12-01")["motivos"])
+    if hay != plazos:
+        fallas.append(f"segundo plazo. {nombre} {hay}")
+_F29 = "documento que se deberá presentar materialmente en la Secretaría del Tribunal hasta las 12:00 hrs. del día hábil anterior a la subasta"
+_S29 = "y si dicho día fuera sábado, hasta las 12:00 hrs. del viernes anterior a la subasta"
+_caso("la excepción del sábado del 29° no cuenta", "dias_habiles_antes", _F29, _S29, None, "12:00", False)
+_caso("la regla repetida junto con la excepción no cuenta", "dias_habiles_antes", _F29, "hasta las 12:00 hrs. del día hábil anterior a la subasta, " + _S29, None, "12:00", False)
+_caso("la excepción con otra hora sí cuenta", "dias_habiles_antes", _F29, _S29.replace("12:00", "10:00"), None, "12:00", True)
+_F22 = "La entrega material del Vale Vista deberá verificarse el día jueves inmediatamente anterior a la fecha de la subasta, entre las 10:00 y las 12:30 horas"
+_caso("la misma frase repetida del 22° no cuenta", "dia_anterior", _F22, _F22, "10:00", "12:30", False, None)
+_caso("la información del 15° no cuenta", "viernes_anterior", "los postores deberán comparecer al Tribunal el día viernes anterior a la fecha de la subasta, de 12:00 a 13:00 horas, a fin de entregar el vale vista",
+      "Dicha información solo será recibida hasta el día anterior a aquel en que corresponda hacer entrega material del documento en el tribunal", "12:00", "13:00", False, None)
+_caso("el pago de la demanda del 17° no cuenta", "dia_anterior", "vale vista a la orden del Tribunal, que deberá entregarse antes de las 12:00 horas del día anterior al fijado para el remate",
+      "dentro de quinto día hábil desde la fecha de la demanda", None, "12:00", False, None)
+_F3 = "los postores deberán comparecer al Tribunal el día hábil anterior al día de la subasta, esto es, el viernes anterior, de 11 a 14 hrs., a fin de hacer entrega del respectivo vale vista"
+_caso("los dos horarios del 3° siguen contando", "dias_habiles_antes", _F3, "hasta las 12 hrs. del día hábil anterior a la fecha fijada para el remate", "11:00", "14:00", True)
+_caso("los dos horarios del 3° leídos al revés siguen contando", "dias_habiles_antes", "hasta las 12 hrs. del día hábil anterior a la fecha fijada para el remate", "de 11 a 14 hrs", None, "12:00", True, 1, _F3 + ".")
 print("\n".join(fallas) if fallas else f"{medidos} avisos del 14 de Octubre y casos en rojo revisados.")
 print("RESULTADO.", "FALLAS" if fallas else "TODO OK")
 sys.exit(1 if fallas else 0)

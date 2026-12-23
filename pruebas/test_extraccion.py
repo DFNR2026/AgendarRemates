@@ -275,6 +275,45 @@ if _r["alertas"]:
     fallas.append(f"fecha. el año con punto dejó alertas {_r['alertas']}")
 _fh("se rematará el 15 de octubre, 5.001 metros cuadrados, a las 12:00 horas", "2026-10-10", "2026-10-15", "12:00", "error_escritura",
     "una superficie de 5.001 metros no es un año (inventado a propósito)")
+# 22 de Diciembre (auditoría). Montos, garantía, tribunal y fechas. Textos reales de los avisos.
+from motor.extraccion import extraer as _ex, minimo_y_costas as _mc, tribunal as _tr
+def _es(nombre, obtenido, esperado):
+    if obtenido != esperado: fallas.append(f"{nombre}. esperado {esperado} obtenido {obtenido}")
+_m = lambda t: (lambda x: (x["minimo"].get("monto"), x["minimo"].get("moneda"), x["minimo"].get("costas_clp")))(_mc(t))
+_es("mínimo UF 'unidades fomento'", _m("Mínimo para las posturas 4.458,8163.- unidades fomento más $649.600 costas."), (4458.8163, "UF", 649600.0))
+_es("mínimo UF con espacio después de la coma", _m("Mínimo posturas 1.701, 851272 UF, más costas"), (1701.851272, "UF", None))
+_es("mínimo UF con punto decimal (C-10254-2022)", _m("El mínimo para la subasta es 1599.29948 Unidades de Fomento"), (1599.29948, "UF", None))
+if not any("con punto en vez de coma" in t for _, t in _mc("El mínimo para la subasta es 1599.29948 Unidades de Fomento")["alertas"]):
+    fallas.append("mínimo UF con punto decimal sin alerta")
+_es("mínimo UF antes del número", _m("Mínimo subasta: UF. 2.775,3511.-"), (2775.3511, "UF", None))
+_es("mínimo UF normal sigue igual", _m("Mínimo 1.500 unidades de fomento"), (1500.0, "UF", None))
+_es("mínimo en pesos sigue igual", _m("Mínimo $ 51.301.262"), (51301262.0, "CLP", None))
+_es("costas calculadas en el proceso (C-10624-2025)", _m("Mínimo 3.223,0277 UF, equivalente en pesos a la fecha de la subasta, más las costas calculadas en el proceso de $ 760.100.- pesos"),
+    (3223.0277, "UF", 760100.0))
+_x = _mc("El mínimo es de 1.500 unidades de fomento, más $ 314.900.- Remate por zoom")
+_es("suma sin la palabra costas. no se suma", _x["minimo"].get("costas_clp"), None)
+if not any("sin decir qué es" in t and "314.900" in t for _, t in _x["alertas"]): fallas.append("suma sin la palabra costas. falta la alerta")
+_g = lambda t: _ex(t, "2026-12-20")["garantia"]
+_x = _g("REMATE 19° Juzgado Civil de Santiago, se rematará el 27 de enero de 2027, a las 12:00 horas. Mínimo de las posturas ascendente a $45.531.315. "
+        "Interesados deben presentar vale vista por el 10% del mínimo.")
+_es("garantía. el mínimo entero no es la garantía (C-14187-2024)", (_x["porcentaje"], _x["monto"]), (10, None))
+_x = _g("REMATE 19° Juzgado Civil de Santiago, se rematará el 27 de enero de 2027, a las 12:00 horas. Mínimo $78.000.000, garantía 7.800.000.- comisión 2% más IVA.")
+_es("garantía. la comisión del martillero no es la garantía", _x["porcentaje"], None)
+_t = lambda t: _tr(t)["tribunal"]["valor"]
+_es("tribunal con el signo ° impreso como 3", _t("REMATE 22 3 JUZGADO CIVIL DE Santiago, Huérfanos N 3 1409"), "22° Juzgado Civil de Santiago")
+_es("tribunal 3° de verdad", _t("REMATE 3° JUZGADO CIVIL DE Santiago, Huérfanos 1409"), "3° Juzgado Civil de Santiago")
+_es("tribunal que cruza el carácter 400", _t("x" * 385 + " 28° Juzgado Civil de Santiago, causa"), "28° Juzgado Civil de Santiago")
+if not any("no dice el número" in t for _, t in _tr("REMATE ANTE JUZGADO CIVIL DE Santiago, Huérfanos 1409")["alertas"]): fallas.append("tribunal de Santiago sin número sin alerta")
+_fh("REMATE ANTE EL 9° Juzgado Civil de Santiago, se subastará7 diciembre de 2026, a las 12:00 horas", "2026-11-20", "2026-12-07", "12:00", None, "día pegado al verbo")
+_fh("se rematará el 10 de diciembre de 2026 a las 14:00hrs. por zoom", "2026-11-20", "2026-12-10", "14:00", None, "hora pegada a hrs.")
+_r = _fh("se rematará el día 15 de diciembre del año en curso, a las 12:00 horas", "2026-11-29", "2026-12-15", "12:00", None, "año en curso")
+if _r["alertas"]: fallas.append(f"fecha. 'del año en curso' dejó alertas {_r['alertas']}")
+_r = _fh("se rematará el jueves 16 de noviembre del año 2026, a las 12:00 horas", "2026-11-01", "2026-11-16", "12:00", "contradiccion", "día de la semana que no calza (C-15089-2012)")
+_r = _fh("se rematará el lunes 16 de noviembre del año 2026, a las 12:00 horas", "2026-11-01", "2026-11-16", "12:00", None, "día de la semana que calza")
+if _r["alertas"]: fallas.append(f"fecha. día de la semana correcto dejó alertas {_r['alertas']}")
+_x = _mc("A). Departamento N° 1.714, del edificio. Mínimo postura la suma de $60.356.526. B). Departamento N° 1.914, del edificio. Mínimo postura la suma de $60.356.526. "
+         "C). Departamento N° 2.214, del edificio. Mínimo postura la suma de $60.363.505.")["minimo"]
+_es("tres departamentos con punto de miles (C-11859-2025)", [y["inmueble"] for y in _x.get("lista") or []], ["departamento 1714", "departamento 1914", "departamento 2214"])
 for c, n in aciertos.items():
     print(f"{c:12} aciertos {n} de {len(banco)} (mínimo {MINIMOS[c]})")
     if n < MINIMOS[c]: fallas.append(f"{c} bajó a {n} aciertos")

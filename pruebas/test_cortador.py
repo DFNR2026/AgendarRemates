@@ -217,5 +217,22 @@ print(f"\n=== F15 del 11 de Octubre, franja real === huella {_h15}")
 if _h15 != "0d5d087f2625895e":   # igual que con el código anterior al arreglo
     fallas += 1
 
+# 22 de Diciembre (auditoría). Comienzos de aviso que quedaban pegados al anterior. Los textos son reales, recortados.
+from motor.cortador import cortar as _cortar
+import inspect as _ins
+_REM = "REMATE. ANTE EL 28° JUZGADO CIvil Santiago, Huérfanos 1409, piso 13, se subastará el 6 de noviembre de 2026, a las 13:10 horas, por videoconferencia. Demás bases en autos Rol C-18503-2019. "
+_COMIENZOS = {
+    "JUZGADO DE LETRAS DE COLINA": "en jmvglegal@gmail.com JUZGADO DE LETRAS DE COLINA, Av. Interprovincial N° 130, Colina, en rol Civil C-574-2025, rematará el 17 de diciembre de 2026, a las 12:00 horas.",
+    "EN QUINTO LLAMADO": "EN QUINTO LLAMADO SE REMAtará el 18 de diciembre de 2026, a las 16:30 horas, ante juez partidor Mauricio Cortés Rosso.",
+    "EXTRACTO PARA PUBLICACIÓN.": "EXTRACTO PARA PUBLICACIÓN. Remate Juez Partidor, María D. Prieto Cañas, juicio partición, rematará el 4 de enero de 2027.",
+    "SEÑOR JUEZ ÁRBITRO": "SEÑOR JUEZ ÁRBITRO CARLOS MUnizaga Troncoso, Huérfanos 1294, rematará el 11 de diciembre de 2026.",
+}
+for _k, _v in _COMIENZOS.items():
+    _tx = _REM + _v
+    _av = _cortar(_tx, [(0, "B1")])
+    _ok = len(_av) == 2 and _av[1].texto.startswith(_k)
+    print(f"comienzo {_k}", "OK" if _ok else [a.texto[:60] for a in _av])
+    fallas += not _ok
+
 print("\nRESULTADO.", "TODO OK" if not fallas else f"{fallas} ediciones con diferencias")
 sys.exit(1 if fallas else 0)

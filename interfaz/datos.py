@@ -193,12 +193,14 @@ def dinero(f):
     elif p is not None and f.get("minimo_monto"):
         gar = f"{p:g}% del mínimo"
         v = f["minimo_monto"] * p / 100
-        monto = plata(v, f.get("minimo_moneda"))
+        # 22 de Diciembre (auditoría). En pesos se muestra hacia arriba, igual que la papeleta. C-11543-2023 decía $5.130.126 en la ficha y
+        # $5.130.127 en la papeleta, y el 10% de $51.301.262 es 5.130.126,2, o sea la ficha pedía un peso menos que el mínimo.
+        monto = plata(v if f.get("minimo_moneda") == "UF" else math.ceil(round(v, 6)), f.get("minimo_moneda"))
         uf = round(v, 4) if f.get("minimo_moneda") == "UF" else None
         if uf and costas:
             monto += f" más ${numero(costas)} de costas"
         if f.get("minimo_moneda") == "CLP":
-            monto_clp = math.ceil(v)
+            monto_clp = math.ceil(round(v, 6))
     else:
         gar, monto = "Sin dato", "Sin dato"
     if mf and (f.get("garantia_moneda") or "CLP") == "CLP":
@@ -258,13 +260,14 @@ def armar(con, remate_id, extra=None):
         "tribunal": f["tribunal"] or "Sin tribunal", "tc": tribunal_corto(f["tribunal"]), "caratula": f["caratula"] or "Sin carátula",
         "inmueble": f["inmueble"], "fecha_remate": f["fecha_remate"], "hora": f["hora_remate"],
         "remate_txt": (larga(f["fecha_remate"]) + (f" a las {f['hora_remate']}" if f["hora_remate"] else "")) if f["fecha_remate"] else "Sin fecha del remate",
-        "remate_corto": (corta(f["fecha_remate"]) + (f" a las {f['hora_remate']}" if f["hora_remate"] else "")) if f["fecha_remate"] else "Sin fecha",
+        # 23 de Diciembre (auditoría). Con el año impreso mal (C-18503-2019, remate del 6 de Noviembre de 2024) la tarjeta no lo mostraba.
+        "remate_corto": (corta(f["fecha_remate"]) + (f" de {f['fecha_remate'][:4]}" if f["fecha_remate"] < f["edicion"] else "") + (f" a las {f['hora_remate']}" if f["hora_remate"] else "")) if f["fecha_remate"] else "Sin fecha",
         "modalidad": f["modalidad"], "mod": modo(f["modalidad"]), "mod_txt": modalidad_texto(f["modalidad"], f["plataforma"]),
         "direccion": ", ".join(x for x in (f["direccion"], f["comuna"]) if x) or "El programa todavía no lee la dirección de este aviso.",
         **din, "asumido": any("ASUMIDO" in a["texto"] for a in al),
         "vv_desde": f["vv_desde"], "vv_hasta": f["vv_hasta"], "vv_txt": texto_vv(f["vv_desde"], f["vv_hasta"], f["vv_desde_origen"], f["vv_regla"]), "vv_tipo": tipo_vv(f["vv_desde"], f["vv_hasta"], f["vv_regla"]),
         "vv_color": color_vv(f["vv_estado"], f["vv_hasta"]), "vv_regla": f["vv_regla_texto"],
-        "vv_llegada": nota_llegada(f["tribunal"], f["vv_desde"], f["vv_desde_origen"], f["vv_regla"], f["hora_remate"]),
+        "vv_llegada": ("" if f["vv_hasta"] else "Primero averigua qué día se entrega, el programa no lo sabe. ") + nota_llegada(f["tribunal"], f["vv_desde"], f["vv_desde_origen"], f["vv_regla"], f["hora_remate"]),
         "vv_de_publicacion": f.get("vv_de_publicacion"), "alertas": al,
         "vv_forma": forma_vv(con, f["tribunal"], f.get("aviso_texto"), f["fecha_remate"]),     # cómo llenar el vale vista (Diego, 6 de Noviembre)
         # 13 de Noviembre (Diego). Requisitos para participar además del vale vista, leídos del aviso de ESTA causa, solo para la ficha.
@@ -714,9 +717,12 @@ def agregar_manual(con, datos):
     rol = re.sub(r"\D", "", datos.get("rol") or "") or None
     anio = re.sub(r"\D", "", datos.get("anio") or "") or None
     with con:
-        cur = con.execute("INSERT INTO agenda_manual(tribunal, rol, anio, caratula, direccion, fecha_remate, hora_remate, modalidad, vv_desde, vv_hasta, "
-                          "monto_vv, agregado_en) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                          ((datos.get("trib") or "").strip() or None, rol, anio, (datos.get("car") or "").strip() or None,
+        # 22 de Diciembre (auditoría). SQLite reutiliza el número de una causa a mano quitada. La causa nueva quedaba con el número de la
+        # vieja en el historial y la vieja perdía "Volver a agendar". Ahora el número nunca se repite.
+        nuevo_id = con.execute("SELECT MAX(COALESCE((SELECT MAX(id) FROM agenda_manual), 0), COALESCE((SELECT MAX(manual_id) FROM agenda_historial), 0)) + 1").fetchone()[0]
+        cur = con.execute("INSERT INTO agenda_manual(id, tribunal, rol, anio, caratula, direccion, fecha_remate, hora_remate, modalidad, vv_desde, vv_hasta, "
+                          "monto_vv, agregado_en) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (nuevo_id, (datos.get("trib") or "").strip() or None, rol, anio, (datos.get("car") or "").strip() or None,
                            (datos.get("direccion") or "").strip() or None, fecha,
                            (datos.get("hora") or "").strip() or None, _MOD.get(datos.get("mod"), "sin_dato"), vd, vh,
                            (datos.get("monto") or "").strip() or None, _ahora()))
@@ -731,7 +737,7 @@ def reemplazar_manual(con, manual_id, remate_id):
         raise ErrorDato("Esa causa a mano ya no existe.")
     r = agendar(con, remate_id)
     with con:
-        con.execute("UPDATE agenda SET vv_entregado = ?, remate_asistido = ? WHERE bien_id = ?", (m[0], m[1], r["bien_id"]))
+        con.execute("UPDATE agenda SET vv_entregado = MAX(vv_entregado, ?), remate_asistido = MAX(remate_asistido, ?) WHERE bien_id = ?", (m[0], m[1], r["bien_id"]))
         _anotar(con, "quitada", manual_id=manual_id)     # 11 de Noviembre. Cambiada por la publicada, queda en el historial
         con.execute("DELETE FROM agenda_manual WHERE id = ?", (manual_id,))
     return r

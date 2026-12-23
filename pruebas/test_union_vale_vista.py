@@ -413,7 +413,7 @@ real_antes = huella(REAL_DEL_PROYECTO)
 sal = subprocess.run([sys.executable, "-B", "-c", LANZADOR, str(RAIZ), str(FALSA), "--retomar", "2026-10-09", str(FALSA), "--solo-guardadas"],
                      cwd=RAIZ, capture_output=True, encoding="utf-8", errors="replace", env=ENV_UTF8, timeout=170)
 real_despues = huella(REAL_DEL_PROYECTO)
-revisar("decisión 8, paso 5. el comando se niega a tocar la base real", "La base real espera la aprobación de Diego" in sal.stdout + sal.stderr,
+revisar("decisión 8, paso 5. el comando se niega a tocar la base real", "La base real la carga la agenda" in sal.stdout + sal.stderr,
         (sal.stdout + sal.stderr)[-200:])
 revisar("F3-06. la base real de mentira quedó igual (el comando no la abrió)", huella(FALSA) == falsa_antes)
 revisar("F3-06. agendar_remates.db del proyecto no se tocó durante el comando", real_despues == real_antes)

@@ -1,5 +1,8 @@
 """Genera db/portales_pago.json y PORTALES_PAGO.md (11 de Diciembre de 2026, revisado el 13 de Diciembre con la lista de Diego). Portales de pago de agua, luz y gas por comuna de la RM.
-Las empresas no se dividen por comuna sino por zona de concesión, por eso una comuna puede tener dos según el sector."""
+Las empresas no se dividen por comuna sino por zona de concesión, por eso una comuna puede tener dos según el sector.
+Uso, desde la carpeta del proyecto. python db\\generar_portales.py  (escribe los dos archivos en su lugar)
+                                    python db\\generar_portales.py CARPETA  (los deja en CARPETA para revisarlos antes)
+PORTALES_PAGO.md sale de aquí. Si se corrige a mano, el cambio se pierde al volver a generarlo."""
 import json, sys, unicodedata, re
 from pathlib import Path
 
@@ -92,28 +95,6 @@ NOTAS = {
     "Estación Central": "Agua, SMAPA tiene oficina en la comuna. Depende del sector.",
 }
 
-def agrupado():
-    out = []
-    for serv, titulo in (("luz", "Deuda luz"), ("agua", "Deuda agua")):
-        out.append(f"### {titulo}"); out.append("")
-        emp = {}
-        for c in RM:
-            d = salida[norm(c)]
-            for e in d[serv]:
-                emp.setdefault(e, []).append(c)
-            if not d[serv]:
-                emp.setdefault("(en blanco, sin confirmar)", []).append(c)
-        for e, cs in emp.items():
-            solo = [c for c in cs if len(salida[norm(c)][serv]) <= 1]
-            comp = [c for c in cs if len(salida[norm(c)][serv]) > 1]
-            linea = f"- {e} ({len(cs)}). " + (", ".join(solo) if solo else "ninguna sola")
-            if comp:
-                linea += ". Compartida según sector en " + ", ".join(comp)
-            out.append(linea + ".")
-        out.append("")
-    return out
-
-
 salida, filas_md = {}, []
 for c in RM:
     luz = (["Enel"] if c in ENEL else []) + (["CGE"] if c in CGE else []) + (["EEPA"] if c in EEPA else [])
@@ -127,19 +108,18 @@ datos = {"_info": "Portales de pago por comuna de la Región Metropolitana, 11 d
                   "Lo que está en blanco no se pudo confirmar y lo revisa Diego.",
          "empresas": {k: {"url": v[0], "verificada": v[1], "nota": v[2]} for k, v in E.items()},
          "comunas": salida}
-dest = Path(sys.argv[1])
-(dest / "portales_pago.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+RAIZ = Path(__file__).resolve().parent.parent
+dest_json, dest = (Path(sys.argv[1]),) * 2 if len(sys.argv) > 1 else (RAIZ / "db", RAIZ)
+(dest_json / "portales_pago.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
 md = ["# Portales de pago por comuna (Región Metropolitana)", "",
       "Generado el 11 de Diciembre de 2026 con búsquedas en la web y revisado el 13 de Diciembre con la lista que le pasaron a Diego, para la columna de deudas de Ventas. Los datos viven en "
       "db/portales_pago.json, que es lo que lee la agenda. Una comuna puede tener dos empresas según el sector, y en ese caso manda "
-      "la boleta. Lo que dice (en blanco) no se pudo confirmar y queda para que Diego lo revise.", "",
+      "la boleta. Lo que dice (en blanco) no se pudo confirmar. Revisión cerrada por Diego el 21 de Diciembre. "
+      "Este archivo lo escribe db/generar_portales.py. No se corrige a mano.", "",
       "## Empresas y su página de pago", "", "| Empresa | Página | Verificada | Nota |", "|---|---|---|---|"]
 for k, v in E.items():
     md.append(f"| {k} | {v[0]} | {'Sí' if v[1] else 'No'} | {v[2]} |")
 md += ["", "## Por comuna", "", "| Comuna | Agua | Luz | Gas | Nota |", "|---|---|---|---|---|"] + filas_md + ["",
-       "## Lista para revisar, agrupada", "",
-       "Cada línea dice qué empresa muestra el programa y en qué comunas. Una comuna que aparece en dos líneas muestra las dos "
-       "empresas con el aviso según sector, mira la boleta.", ""] + agrupado() + ["",
        "## Fuentes", "",
        "- Enel, comunas de concesión, comunicado de prensa del 5 de mayo de 2026 (enel.cl).",
        "- Distribuidora eléctrica por comuna, tabla tarifaria del primer semestre de 2026 publicada por CNN Chile (Enel, CGED y EEPA).",

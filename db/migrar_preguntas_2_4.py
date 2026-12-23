@@ -7,6 +7,8 @@ Uso. python -m db.migrar_preguntas_2_4 RUTA_BASE [--aplicar]
 """
 import sys, sqlite3, datetime as dt
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from db.respaldo import carpeta_de
 RAIZ = Path(__file__).resolve().parent.parent
 TEXTOS = tuple(f"Fecha del vale vista provisoria. Depende de la pregunta {n} al abogado." for n in (2, 4))
 
@@ -30,7 +32,7 @@ def main():
     if not aplicar:
         print("Solo lectura. Para aplicar agrega --aplicar."); return
     hoy = dt.date.today().isoformat()
-    if not any((RAIZ / "respaldos").glob(f"*{hoy}*.db")):
+    if not any(carpeta_de(ruta).glob(f"{Path(ruta).stem}_{hoy}*.db")):
         print(f"No hay respaldo de hoy ({hoy}) en respaldos. Se detiene."); sys.exit(1)
     with con:
         con.executemany("DELETE FROM alertas WHERE id = ?", [(i,) for i in ids_alertas])

@@ -96,7 +96,7 @@ def guardar_manual(ruta, valor, hoy):
 # guardada por el navegador comillas dobles. Se aceptan las dos.
 URL_SII = "https://www.sii.cl/valores_y_fechas/uf/uf{}.htm"
 _MESES_SII = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
-DIAS_TABLA = 45              # la página recibe solo los días de hoy en adelante, hasta 45 días. Puesto por Claude.
+DIAS_TABLA = 45              # la página recibe hasta 45 días después de hoy. Puesto por Claude.
 
 
 def leer_tabla_sii(html, anio):
@@ -120,7 +120,8 @@ def leer_tabla_sii(html, anio):
 
 
 def tabla_sii(ruta, hoy, abrir=abrir_url, ahora=None):
-    """{AAAA-MM-DD: valor} desde hoy hasta DIAS_TABLA días, con la tabla del SII leída una vez al día (reintento cada REINTENTO_MIN
+    """{AAAA-MM-DD: valor} de los días guardados hasta DIAS_TABLA días después de hoy (desde el 22 de Diciembre también los pasados,
+    porque Ventas valorizaba un remate ya hecho con la UF de hoy), con la tabla del SII leída una vez al día (reintento cada REINTENTO_MIN
     minutos si falla). En diciembre lee también el año siguiente. Si nunca se pudo leer, {}."""
     ahora = ahora or dt.datetime.now()
     g = _leer(ruta)
@@ -130,18 +131,18 @@ def tabla_sii(ruta, hoy, abrir=abrir_url, ahora=None):
     if t.get("leida") != hoy and not reciente:
         t["intento"] = ahora.isoformat(timespec="seconds")
         anios = [int(hoy[:4])] + ([int(hoy[:4]) + 1] if hoy[5:7] == "12" else [])
-        valores = {}
+        valores = {}           # solo lo recién leído, para saber si el SII respondió
         for a in anios:
             try:
                 valores.update(leer_tabla_sii(abrir(URL_SII.format(a)), a))
             except Exception:
                 continue
         if valores.get(hoy):
-            t.update(leida=hoy, valores=valores)
+            t.update(leida=hoy, valores={**(t.get("valores") or {}), **valores})      # en enero no se pierde la UF del año anterior
         g["sii"] = t
         try:
             _escribir(ruta, g)
         except Exception:
             pass
     hasta = (dt.date.fromisoformat(hoy) + dt.timedelta(days=DIAS_TABLA)).isoformat()
-    return {f: v for f, v in sorted((t.get("valores") or {}).items()) if hoy <= f <= hasta}
+    return {f: v for f, v in sorted((t.get("valores") or {}).items()) if f <= hasta}

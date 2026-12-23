@@ -14,7 +14,7 @@ CAPTURAS = RAIZ / "capturas"                    # texto de cada página leída, 
 
 # Supabase, proyecto Agendar_Calendario (20 de Octubre). La agenda baja de aquí lo que la nube leyó cada mañana.
 SUPABASE_URL = "https://hkxxufbzerkbdpjaowrz.supabase.co"
-SUPABASE_KEY = ""          # clave secreta (secret o service_role) del proyecto. Nunca va a GitHub.
+SUPABASE_KEY = ""          # en el PC, la clave PUBLICABLE (sb_publishable_...), que solo lee (F3-08). La secreta va solo en los secretos de GitHub.
 CARGA_REAL_APROBADA = False   # la agenda real (agendar_remates.db) solo se actualiza cuando Diego lo apruebe
 
 # 11 de Diciembre de 2026. Tasación Inciti para la tabla de venta. La lee del proyecto mercurio-robot (Supabase), SOLO el archivo

@@ -18,7 +18,7 @@ import json, re, sys
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from motor.cortador import construir_rollo, cortar, roles_en
+from motor.cortador import construir_rollo, cortar, roles_en, recortar_pagina, muestra_el_final
 from motor.orden_columnas import leer_pagina
 from motor.extraccion import extraer
 from db.carga import guardar_edicion, es_partidor, motivo_descarte
@@ -266,6 +266,7 @@ def retomar_vale_vista(con, fecha: str, cliente=None) -> dict:
 
 
 # --- Dirección leída por la IA (parte 3.7b, decisiones de Diego del 17 de Octubre) -----------------------------------
+A_MEDIAS = "Posible edición a medias."          # 22 de Diciembre (auditoría). Comienzo de las alarmas de páginas que pueden faltar
 SIN_REMATES = ("Sin remates. El lector no encontró la sección 1616 Remates de propiedades en esta edición. "
                "Revisa en el diario que de verdad no traiga remates.")
 DIR_ALARMA = "Dirección. "      # comienzo de la línea de alarma de la edición (la busca retomar_direccion)
@@ -388,7 +389,9 @@ def unir_rollos(cortados: list) -> tuple:
     alertas, resumen = {}, []
     for k, otro in enumerate(cortados[1:], start=2):
         libres = {}
-        for a in avisos[:len(cortados[0])]:
+        # 22 de Diciembre (auditoría). Se compara con todo lo ya aceptado, no solo con el primer rollo. El 13 de Noviembre hubo tres
+        # rollos (B11, C8 y G) y quedaron 37 avisos duplicados. Es la única de las 74 ediciones capturadas que cambia.
+        for a in avisos:
             libres.setdefault(huella(a.texto), []).append(a)
         unidos = espacios = 0
         solos = []
@@ -397,6 +400,8 @@ def unir_rollos(cortados: list) -> tuple:
             if gem:
                 a = gem.pop(0)
                 unidos += 1
+                if a.orden in alertas:          # ya no es cierto que solo aparece en su cuerpo
+                    alertas[a.orden] = [x for x in alertas[a.orden] if not x[1].startswith("Aviso que solo aparece en el cuerpo ")]
                 espacios += a.texto != b.texto
                 if (a.rol_impreso or "") != (b.rol_impreso or ""):
                     alertas.setdefault(a.orden, []).append(("revisar_lectura",
@@ -429,19 +434,31 @@ def desde_captura(fecha: str, carpeta: Path | None = None):
                    "roles_en_texto": 0, "alarmas": "\n".join(alarmas), "_roles": set()}
         return edicion, [], [], {}
     por_nombre = {p["pagina"]: p for p in nav["paginas_con_remates"]}
-    paginas, cortados, roles = [], [], set()
+    paginas, cortados, roles, propias, finales = [], [], set(), [], []
     for rollo_nombres in nav["rollos"]:
         for n in rollo_nombres:
             paginas.append({"nombre": n, "cuerpo": n[0], "numero": int(n[1:]), "id_pagina": por_nombre[n]["id"],
                             "orden_rollo": len(paginas) + 1, "texto": (d / por_nombre[n]["archivo"]).read_text(encoding="utf-8")})
-        rollo, marcas = construir_rollo([(n, leer_pagina(d / por_nombre[n]["archivo"])) for n in rollo_nombres])
+        textos = [(n, leer_pagina(d / por_nombre[n]["archivo"])) for n in rollo_nombres]
+        rollo, marcas = construir_rollo(textos)
+        # 22 de Diciembre (auditoría). Dos alarmas para lo que antes se perdía sin aviso. a) El diario se publica por partes (17 de
+        # Diciembre). Sin su última página la edición del 12 de Noviembre baja de 86 a 68 avisos y parecía completa. b) Una página con la
+        # cornisa que no se puede recortar no aporta ningún aviso, y el cuadre de roles no la ve porque cuenta sobre lo ya recortado.
+        finales.append((textos[-1][0], muestra_el_final(textos[-1][1])) if textos else (None, False))
+        for k, (n, t) in enumerate(textos):
+            if (por_nombre[n].get("cornisas") or 0) > 0 and not recortar_pagina(t, k == len(textos) - 1):
+                propias.append(f"{A_MEDIAS} La página {n} trae la sección de remates pero el programa no pudo separar sus avisos.")
         cortados.append(cortar(rollo, marcas))
         roles |= {(r[1], r[2]) for r in roles_en(rollo)}
+    # Basta que un cuerpo muestre el final. En 74 ediciones solo el 13 de Octubre (B10) da una falsa alarma.
+    if not any(ok for _, ok in finales):
+        propias.append(f"{A_MEDIAS} La página {finales[-1][0]} es la última con remates y no muestra dónde termina la sección. "
+                       "Puede faltar una página. Revisa la edición en el diario.")
     avisos, alertas, resumen = unir_rollos(cortados)
-    alarmas = list(nav.get("alarmas") or []) + resumen
+    alarmas = list(nav.get("alarmas") or []) + propias + resumen
     solo_otro = len(avisos) > len(cortados[0])
     cuerpos = " ".join(f"{c}{v.split('n=')[-1]}" for c, v in sorted(nav["cuerpos"].items()))
-    edicion = {"fecha": fecha, "leida_en": nav["leida_en"], "estado": "con_alarmas" if nav.get("alarmas") or solo_otro else "ok",
+    edicion = {"fecha": fecha, "leida_en": nav["leida_en"], "estado": "con_alarmas" if nav.get("alarmas") or propias or solo_otro else "ok",
                "cuerpos_revisados": cuerpos, "roles_en_texto": len(roles), "alarmas": "\n".join(alarmas) or None,
                "_roles": roles}                # para el cuadre (parte 4). La carga no guarda esta clave
     return edicion, paginas, avisos, alertas
@@ -494,7 +511,7 @@ if __name__ == "__main__":
                          "     python -m motor.procesar_edicion --retomar AAAA-MM-DD RUTA_BASE [--solo-guardadas]")
     fecha, ruta = args[0], Path(args[1])
     if ruta.resolve() == BASE.resolve():
-        raise SystemExit("Por ahora solo en bases de prueba. La base real espera la aprobación de Diego.")
+        raise SystemExit("Por ahora solo en bases de prueba. La base real la carga la agenda (interfaz/nube.py) o db/recargar_ediciones.py.")
     # --solo-guardadas no crea el cliente de Haiku (nunca llama a la API). Lo usan las pruebas (17 de Octubre, la prueba del
     # paso 5 llamó a Haiku en el PC de Diego porque el comando creaba el cliente con la clave de config.py).
     solo_guardadas = "--solo-guardadas" in sys.argv

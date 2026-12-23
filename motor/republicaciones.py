@@ -52,7 +52,7 @@ def alertas_cuadre(avisos: list, extraido: dict) -> dict:
         rs = roles_del_aviso(a.texto)
         if len(rs) > 1 and not (extraido.get(a.orden) or {}).get("pegado"):
             out.setdefault(a.orden, []).append(("error_escritura",
-                f"El aviso imprime {len(rs)} roles distintos ({' y '.join(r[2] for r in rs)}). Es un error de escritura del aviso. "
+                f"El aviso imprime {len(rs)} roles distintos ({' y '.join(r[2] for r in rs)}). Puede ser un error de escritura, una causa acumulada o dos avisos pegados. Léelo completo. "
                 "Confirma en el tribunal cuál es el correcto antes de ir."))
     return out
 
@@ -119,6 +119,11 @@ def registrar_cambios(con, fecha: str, ahora: str) -> dict:
     después). Rehace lo de esas ediciones, así se puede correr de nuevo (por ejemplo después de retomar)."""
     sig = con.execute("SELECT MIN(fecha) FROM ediciones WHERE fecha > ?", (fecha,)).fetchone()[0]
     res = {"comparados": 0, "cambios": 0, "por_campo": {}, "posibles_republicaciones": 0}
+    # 22 de Diciembre (auditoría). Propiedades cuyo nuevo llamado ya se había detectado en esta edición o en una posterior. Una edición vieja
+    # que entraba tarde volvía a detectarlo y borraba el "vale vista entregado" que Diego ya había marcado.
+    ya_en_este_llamado = {b for b, in con.execute(
+        "SELECT k.bien_id FROM cambios k JOIN remates r ON r.id = k.remate_nuevo JOIN avisos a ON a.id = r.aviso_id "
+        "JOIN ediciones e ON e.id = a.edicion_id WHERE k.campo = 'nuevo_llamado' AND e.fecha >= ?", (fecha,))}
     with con:
         for f in [x for x in (fecha, sig) if x]:
             nuevos = con.execute(_Q + "AND e.fecha = ?", (f,)).fetchall()
@@ -146,7 +151,7 @@ def registrar_cambios(con, fecha: str, ahora: str) -> dict:
                     con.execute("INSERT INTO cambios(bien_id, remate_anterior, remate_nuevo, campo, valor_anterior, valor_nuevo, detectado_en, visto) "
                                 "VALUES (?,?,?,?,?,?,?,?)", fila + (ahora, int(fila in vistos)))
                     res["nuevos_llamados"] = res.get("nuevos_llamados", 0) + 1
-                    if (n[1], n[0]) not in ya_avisados:
+                    if (n[1], n[0]) not in ya_avisados and n[1] not in ya_en_este_llamado:
                         con.execute("UPDATE agenda SET vv_entregado = 0, remate_asistido = 0 WHERE bien_id = ?", (n[1],))
                     continue
                 for i, (campo, _, clave) in enumerate(CAMPOS, start=3):

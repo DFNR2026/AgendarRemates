@@ -25,24 +25,24 @@ _DIA_SEM = r"(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s+
 # de Octubre). Por eso antes del día solo se exige que no haya otro dígito, y no un corte de palabra. Medido en 2.138 avisos, cambian 4.
 # 10 de Noviembre. El día puede traer el signo de ordinal ("próximo 1° de Diciembre de 2026", C-316-2024 del 11° Civil, 9 y 10 de Noviembre).
 # 11 de Noviembre. También el año escrito con punto ("14 de octubre del 2.026", aviso del 10 de Octubre). Solo la forma 2.0xx.
-FECHA_TEXTO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+)?(\d{{4}}|2\.0\d\d)\b", re.I)
+FECHA_TEXTO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+(?:de\s+)?)?(\d{{4}}|2\.0\d\d)\b", re.I)
 # 10 de Noviembre (decisión de Diego). Fecha sin año ("el día 19 de noviembre a las 13:00 horas", C-6843-2024 del 10° Civil y C-8664-2025
 # del 9° Civil) o con el año mal impreso ("25 de noviembre de 20026", C-10957-2025 del 12° Civil). Solo se usan si el aviso no trae
 # ninguna fecha completa de remate. El año se toma de la primera vez que ese día ocurre desde la edición, así un remate de enero
 # publicado en diciembre queda en enero del año siguiente. Siempre con alerta de error de escritura.
-FECHA_SIN_ANIO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\b(?!\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+)?(?:\d{{4}}|2\.0\d\d))", re.I)
-FECHA_ANIO_MALO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+)?(\d{{5,6}})\b", re.I)
+FECHA_SIN_ANIO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\b(?!\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+(?:de\s+)?)?(?:\d{{4}}|2\.0\d\d))", re.I)
+FECHA_ANIO_MALO = re.compile(rf"(?<!\d)(\d{{1,2}})[°º]?\s+(?:de\s+)?({_MES})\s*,?\s+(?:de\s+|del\s+)?(?:a[ñn]o\s+(?:de\s+)?)?(\d{{5,6}})\b", re.I)
 # "11/11/2026", "27/10/ 2026"
 FECHA_NUM = re.compile(r"\b(\d{1,2})/(\d{1,2})/\s?(\d{4})\b")
 # "a las 13:15 horas", "13:45 hrs.", "a las 11.30 horas", "a las 11:00,", "A Las 15:05 Horas", "10:30 HRS"
 # 11 de Noviembre. También la hora escrita con coma ("a las 10,00 horas", 27° Civil del 5 y 6 de Noviembre, "09,00 horas" del 18° Civil).
-HORA = re.compile(r"(?:\ba(?:\s+las)?\s+)?\b(\d{1,2})[:.,]\s?(\d{2})\b(?:\s*(?:horas|hrs?)\b\.?)?", re.I)
+HORA = re.compile(r"(?:\ba(?:\s+las)?\s+)?\b(\d{1,2})[:.,]\s?(\d{2})(?:\b|(?=hrs?\b|horas\b))(?:\s*(?:horas|hrs?)\b\.?)?", re.I)
 HORA_SIN_MINUTOS = re.compile(r"(?:\ba\s+las\s+)?(?<![\d:.,])\b(\d{1,2})\s*(?:horas|hrs?)\b\.?", re.I)
 # Palabras que anuncian el remate
 # 11 de Noviembre. Se agrega el infinitivo "rematar" ("se dispuso rematar el día 1 de diciembre de 2026", C-17087-2016 del 2° Civil).
 # Sin él la fecha se tomaba del "remate" siguiente, que era la de la tasación. En todas las capturas cambian 6 textos y nada más.
 # 10 de Noviembre. Se agrega "rematase" y "remátese" ("Rit N° C-10-2025, rematase el día 20 de Noviembre de 2026", Juzgado de Letras de Peñaflor).
-VERBO = re.compile(r"\b(?:se\s+)?(?:rematar(?:[áa]n?)?|rem[aá]t[ae]se|remata|subastar[áa]n?|se\s+subasta|remate|subasta|llamado\s+con\s+fecha)\b", re.I)
+VERBO = re.compile(r"\b(?:se\s+)?(?:rematar(?:[áa]n?)?|rem[aá]t[ae]se|remata|subastar[áa]n?|se\s+subasta|remate|subasta|llamado\s+con\s+fecha)(?![a-záéíóúñ_])", re.I)
 
 
 def _fechas(texto):
@@ -126,7 +126,9 @@ def fecha_y_hora(texto: str, fecha_edicion: str | None = None) -> dict:
                 # no otro remate ("del mínimo del remate, el que deberá ser entregado ... el miércoles 09/12/2026", C-5618-2025,
                 # 25 al 28 de Octubre, y "deberá ser entregado ... el día 26 de octubre", C-4265-2021 del 06-10). En 24 ediciones
                 # eran los 5 falsos pegados. En los 6 pegados reales esa palabra no está entre el verbo y la fecha.
-                if not (fecha_edicion and valor < fecha_edicion) and not re.search(r"entreg", texto[v.end():ini], re.I):
+                # 22 de Diciembre (auditoría). Tampoco cuenta la que sigue a "con indicación del tomador" (23° Civil, C-17726-2024, "deberán
+                # acompañar vale vista ... del remate, con indicación del tomador, en dependencias del Tribunal el día 30 de noviembre").
+                if not (fecha_edicion and valor < fecha_edicion) and not re.search(r"entreg|del\s+tomador", texto[v.end():ini], re.I):
                     cercanas.add(valor)
                 break
     resultado = {"fecha_remate": {"valor": None, "cita": None}, "hora_remate": {"valor": None, "cita": None}, "alertas": alertas}
@@ -151,9 +153,11 @@ def fecha_y_hora(texto: str, fecha_edicion: str | None = None) -> dict:
         if sin:
             ini, fin, valor, cita, malo = min(sin)
             elegida = (ini, fin, valor, cita)
+            en_curso = re.match(r"\s*,?\s*(?:de|del)\s+(?:presente\s+)?(?:a[ñn]o\s+en\s+curso|presente\s+a[ñn]o)", texto[fin:fin + 40], re.I)
             porque = "porque es la primera vez que ese día ocurre desde la edición del diario"
-            alertas.append(("error_escritura", f"El aviso imprime mal el año del remate ({cita}). Se tomó {valor[:4]} {porque}." if malo else
-                            f"El aviso no dice el año del remate ({cita}). Se tomó {valor[:4]} {porque}."))
+            if not en_curso:      # 22 de Diciembre (auditoría). "15 de diciembre del año en curso" sí dice el año
+                alertas.append(("error_escritura", f"El aviso imprime mal el año del remate ({cita}). Se tomó {valor[:4]} {porque}." if malo else
+                                f"El aviso no dice el año del remate ({cita}). Se tomó {valor[:4]} {porque}."))
     if not elegida:
         alertas.append(("revisar_lectura", "No se encontró la fecha del remate."))
         return resultado
@@ -173,6 +177,14 @@ def fecha_y_hora(texto: str, fecha_edicion: str | None = None) -> dict:
     if ini > 0 and texto[ini - 1].isalpha():
         # 10 de Noviembre. Diego quiere ver todo error de escritura del aviso, aunque sea menor.
         alertas.append(("detalle_menor", f"El aviso imprime el día del remate pegado a la palabra anterior ({texto[max(0, ini - 8):fin].strip()})."))
+    # 22 de Diciembre (auditoría). Diego quiere ver toda contradicción del aviso. "jueves 16 de noviembre del año 2026" (C-15089-2012) es lunes.
+    dia = re.search(r"\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s*,?\s*(?:d[ií]a\s+)?$", texto[max(0, ini - 25):ini], re.I)
+    if dia:
+        nombres = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        real = nombres[dt.date.fromisoformat(valor).weekday()]
+        dicho = dia.group(1).lower().replace("miercoles", "miércoles").replace("sabado", "sábado")
+        if dicho != real:
+            alertas.append(("contradiccion", f"El aviso dice que el remate es el {dicho} {fecha_palabras(valor)}, pero ese día es {real}. Confirma la fecha en el tribunal."))
     if fecha_edicion and valor < fecha_edicion:
         alertas.append(("error_escritura", f"La fecha del remate ({fecha_palabras(valor)}) es anterior a la edición del diario ({fecha_palabras(fecha_edicion)})."))
     h, hc = _hora_tras(texto, fin, fin + 80)
@@ -188,20 +200,25 @@ def fecha_y_hora(texto: str, fecha_edicion: str | None = None) -> dict:
 MINIMO = re.compile(r"m[ií]nimo", re.I)
 # Una mención de "mínimo" que pertenece a la garantía o a las alzas no es el mínimo del remate
 _NO_ES_MINIMO = re.compile(r"(?:%[^%]{0,15}|sobre\s+el\s+|conforme\s+al\s+|equivalente\s+al\s+)$", re.I)
-_PESOS = r"\$\s?(\d{1,3}(?:\.\s?\d{3})+|\d+)"
-_NUM_UF = r"(\d{1,3}(?:\.\d{3})+(?:\s?,\d+)?|\d+(?:\s?,\d+)?)"
+_PESOS = r"\$\s?(\d{1,3}(?:\s?\.\s?\d{3})+|\d+)"      # también "$ 140.000 .813" (22 de Diciembre, C-2285-2020)
+# 22 de Diciembre (auditoría). También "1.701, 851272" (espacio después de la coma) y "1599.29948" (punto en vez de coma, con más de
+# tres dígitos detrás, que nunca es un separador de miles). Antes se leían 851.272 UF y 29.948 UF sin ninguna alerta.
+_NUM_UF = r"(\d{1,4}\.\d{4,}(?!\d)|\d{1,3}(?:\.\d{3})+(?!\d)(?:\s?,\s?\d+)?|\d+(?:\s?,\s?\d+)?)"
+_PUNTO_DECIMAL = re.compile(r"\d{1,4}\.\d{4,}")
 MONTO = re.compile(
-    rf"(\$\s?)?{_NUM_UF}\s*\.?-?\s*(?:UF\b|U\.F\.|unidades\s+de\s+fomento)"     # 355,969402 unidades de fomento / 1.100 UF / "$1.771,0860.- Unidades de Fomento" (signo $ por error)
-    rf"|\bUF\s*{_NUM_UF}"                                                         # UF 2.824.-
+    rf"(\$\s?)?{_NUM_UF}\s*\.?-?\s*(?:UF\b|U\.\s?F\b\.?|unidad(?:es)?\s+(?:de\s+)?fomento)"     # 355,969402 unidades de fomento / 1.100 UF / "$1.771,0860.- Unidades de Fomento" (signo $ por error)
+    rf"|\bU\.?F\.?\s*{_NUM_UF}"                                                    # UF 2.824.- y "U.F. 784,4309" (22 de Diciembre)
     rf"|{_PESOS}", re.I)                                                          # $ 17.364.913
-_ETIQUETA = re.compile(r"\b(oficina|lote|departamento|depto|casa|local|bodega|estacionamiento|parcela|sitio)\s*(?:N[°º]?\s*)?(\d+[A-Za-z]?)\b", re.I)
+_ETIQUETA = re.compile(r"\b(oficina|lote|departamento|depto|casa|local|bodega|estacionamiento|parcela|sitio)\s*(?:N[°º]?\s*)?(\d{1,2}\.\d{3}(?!\d)|\d+[A-Za-z]?)\b", re.I)   # "Departamento N° 1.714" (22 de Diciembre)
 
 
 def _a_numero(m):
     """(monto, moneda, signo_pesos_en_uf). Grupos. 1 signo $ antes de UF, 2 número UF, 3 número tras 'UF', 4 pesos."""
     if m.group(4):
         return float(re.sub(r"[.\s]", "", m.group(4))), "CLP", False
-    txt = m.group(2) or m.group(3)
+    txt = re.sub(r"\s", "", m.group(2) or m.group(3))
+    if _PUNTO_DECIMAL.fullmatch(txt):
+        return float(txt), "UF", bool(m.group(1))
     return float(re.sub(r"\s", "", txt).replace(".", "").replace(",", ".")), "UF", bool(m.group(1))
 
 
@@ -221,7 +238,8 @@ def _costas(texto, desde):
     montos = [float(re.sub(r"[.\s]", "", x.group(1))) for x in re.finditer(_PESOS, texto[ini:pos_costas])]
     if not montos:
         # la palabra costas va antes del monto ("más las costas procesales y personales que corresponden a la suma de $ 1.315.000")
-        alreves = re.match(rf"[^.$]{{0,90}}?suma\s+de\s+{_PESOS}", texto[fin:fin + 130], re.I)
+        # 22 de Diciembre (auditoría). También "más las costas calculadas en el proceso de $ 760.100" (C-10624-2025 del 1° Civil)
+        alreves = re.match(rf"[^.$]{{0,90}}?\s(?:de|a|por)\s+{_PESOS}", texto[fin:fin + 130], re.I)
         if alreves:
             montos = [float(re.sub(r"[.\s]", "", alreves.group(1)))]
             fin = fin + alreves.end()
@@ -233,6 +251,9 @@ def _costas(texto, desde):
     if not montos:
         return None, None
     return sum(montos), texto[ini:fin]
+
+
+_MAS_SIN_COSTAS = re.compile(rf"[^.%$]{{0,120}}?\bm[aá]s\s+(?:la\s+(?:suma|cantidad)\s+de\s+)?{_PESOS}", re.I)
 
 
 def _monto_legible(monto, moneda):
@@ -264,11 +285,14 @@ def minimo_y_costas(texto: str) -> dict:
         # Antes se tomaba el último nombrado en los 300 caracteres anteriores, y fallaba cuando un lote trae varias piezas.
         # 14-10 aviso 30 ("Lote 4. Conformado por el Estacionamiento N° 6 ..., cuyo mínimo") daba "estacionamiento 6" y
         # 06-10 aviso 73 ("1) Departamento N° 41 ..., bodega N° 41 ... y estacionamiento N° 22") daba "estacionamiento 22".
+        if moneda == "UF" and _PUNTO_DECIMAL.fullmatch(m.group(2) or m.group(3)):
+            alertas.append(("error_escritura", f"El aviso escribe las Unidades de Fomento con punto en vez de coma ({m.group(0).strip()}). "
+                            f"Se leyó como {_monto_legible(monto, 'UF')}."))
         etiqueta = _ETIQUETA.search(texto, a.start(), m.start())
         if not etiqueta:
             etiqueta = _ETIQUETA.search(texto, hallados[-1]["fin"] if hallados else 0, a.start())
         hallados.append({"monto": monto, "moneda": moneda, "cita": texto[a.start():m.end()], "fin": m.end(),
-                         "inmueble": f"{etiqueta.group(1).lower()} {etiqueta.group(2)}" if etiqueta else None})
+                         "inmueble": f"{etiqueta.group(1).lower()} {etiqueta.group(2).replace('.', '')}" if etiqueta else None})
     vacio = {"monto": None, "moneda": None, "costas_clp": None, "cita": None}
     if not hallados:
         alertas.append(("revisar_lectura", "No se encontró el mínimo del remate."))
@@ -287,6 +311,14 @@ def minimo_y_costas(texto: str) -> dict:
         r = {"monto": h["monto"], "moneda": h["moneda"], "costas_clp": costas, "cita": h["cita"]}
         if cita_c:
             r["cita_costas"] = cita_c
+        elif h["moneda"] == "UF":
+            # 22 de Diciembre (auditoría). "Mínimo 1.500 unidades de fomento, más $ 314.900" sin la palabra costas. Diego no ha decidido
+            # si se suma solo, así que se avisa y no se suma.
+            extra = _MAS_SIN_COSTAS.match(texto[h["fin"]:h["fin"] + 200])
+            if extra:
+                pesos = float(re.sub(r"[.\s]", "", extra.group(1)))
+                alertas.append(("condicion_especial", f"El aviso suma {_monto_legible(pesos, 'CLP')} al mínimo en UF sin decir qué es. Pueden ser las costas. "
+                                "El programa NO lo sumó al vale vista."))
         return {"minimo": r, "alertas": alertas}
     # Varios mínimos distintos. Solo es una lista de remates si cada uno nombra su lote, oficina o depto.
     if all(d["inmueble"] for d in distintos) and len({d["inmueble"] for d in distintos}) == len(distintos):
@@ -307,6 +339,8 @@ _PORC = re.compile(r"(?:un\s+)?(\d{1,2}(?:,\d+)?)\s?%", re.I)
 _PORC_SIN_SIGNO = re.compile(r"(?:\bal|\bel|\bpor\s+el|\bequivalente\s+al)\s+(\d{1,2})\s+del?\s+(?:(?:precio|valor|monto)\s+)?(m[ií]nimo|tasaci[oó]n)", re.I)
 _MONTO_FIJO = re.compile(rf"(?:garant[ií]a|cauci[oó]n)[^.$%]{{0,40}}?{_PESOS}|ascendente\s+a\s+{_PESOS}", re.I)
 
+_COMISION = re.compile(r"comisi[oó]n\s+(?:del?\s+|:\s*)?$", re.I)
+
 
 def garantia(texto: str) -> dict:
     """Devuelve {'garantia': {porcentaje, base, base_origen, monto, moneda, cita}, 'alertas': [...]}.
@@ -318,6 +352,9 @@ def garantia(texto: str) -> dict:
     for p in _PORC.finditer(texto):
         # el porcentaje debe estar cerca de una palabra de garantía (hasta 300 caracteres después o 80 antes).
         # 300 por el aviso de Iquique ("garantía suficiente de cualquiera de estas dos formas... 10% del mínimo")
+        # 22 de Diciembre (auditoría). "garantía 7.600.000.- comisión 2% más IVA" es la comisión del martillero, no la garantía.
+        if _COMISION.search(texto[max(0, p.start() - 25):p.start()]):
+            continue
         if any(a - 80 <= p.start() <= a + 300 for a in anclas):
             porcentajes.append(p)
     g = {"porcentaje": None, "base": "sin_dato", "base_origen": None, "monto": None, "moneda": None, "cita": None}
@@ -435,7 +472,9 @@ _UNIDADES = {"primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3,
 _DECENAS = {"decimo": 10, "décimo": 10, "vigesimo": 20, "vigésimo": 20, "trigesimo": 30, "trigésimo": 30}
 _ESPECIALES = {"undecimo": 11, "undécimo": 11, "duodecimo": 12, "duodécimo": 12, "decimotercer": 13, "decimotercero": 13}
 _PAL_ORD = "|".join(sorted(list(_UNIDADES) + list(_DECENAS) + list(_ESPECIALES), key=len, reverse=True))
-_ORDINAL = rf"(?:(\d{{1,2}})\s*(?:°|º|er|ER|o\b)?|((?:{_PAL_ORD})(?:\s+(?:{_PAL_ORD}))?)(?:\s*\(\s*\d{{1,2}}\s*°?\s*\))?)"
+# 22 de Diciembre (auditoría). Algunas páginas entregan el signo ° como un 3 suelto ("REMATE 22 3 JUZGADO CIVIL DE Santiago, Huérfanos
+# N 3 1409"). Antes se leía 3° Juzgado Civil sin ninguna alerta (5 causas, 10 avisos). El 3 solo cuenta como signo si hay otro número antes.
+_ORDINAL = rf"(?:(\d{{1,2}})\s*(?:°|º|er|ER|o\b|(?<=\d\s)3(?=\s+(?:juz|trib)))?|((?:{_PAL_ORD})(?:\s+(?:{_PAL_ORD}))?)(?:\s*\(\s*\d{{1,2}}\s*°?\s*\))?)"
 _TIPO = (r"(civil|(?:de\s+)?letras\s+(?:en\s+lo\s+)?civil|(?:de\s+letras\s+)?(?:de\s+)?cobranza\s+laboral(?:\s+y\s+previsional)?"
          r"|de\s+letras(?:\s+del\s+trabajo)?|letras|de\s+familia|familia|de\s+polic[ií]a\s+local|polic[ií]a\s+local)")
 # Palabras que no son ciudad ("7° JUZGADO CIVIL, EN calle Huérfanos 1409")
@@ -447,7 +486,7 @@ _NO_CIUDAD = {"en", "ubicado", "ubicada", "con", "causa", "autos", "rol", "huerf
 # Arreglo traído del Mercurio (18 de Octubre). La segunda palabra de la ciudad no puede ser Causa, Caratulado, Rol, Juicio,
 # Autos ni Expediente ("6° JUZGADO CIVIL DE Santiago Causa" del 16-10 y del 17-10). Igual que en el Mercurio, también "ubicada" y
 # con límite de palabra (medido, no cambia ningún aviso de las 10 ediciones capturadas).
-_TRIBUNAL = re.compile(rf"(?:{_ORDINAL}\s*)?(?:juz(?:gado)?\.?|tribunal)\s+{_TIPO}\s*,?\s*(?:de\s+|del\s+)?([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+(?!(?i:(?:huerfanos|huérfanos|ubicad[oa]|causa|caratulad\w*|rol|juicio|autos|expediente)\b))(?-i:[A-ZÁÉÍÓÚÑ][a-záéíóúñA-ZÁÉÍÓÚÑ]+))?(?:\s+(?-i:del?|de\s+la)\s+(?-i:[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+))?)", re.I)
+_TRIBUNAL = re.compile(rf"(?:{_ORDINAL}\s*)?(?:juz(?:gado)?\.?|tribunal)\s+{_TIPO}\s*,?\s*(?:de\s+|del\s+)?([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+(?!(?i:(?:huerfanos|huérfanos|ubicad[oa]|causa|caratulad\w*|rol|juicio|autos|expediente)\b))(?-i:[A-ZÁÉÍÓÚÑ][a-záéíóúñA-ZÁÉÍÓÚÑ]+))?(?:\s+(?-i:[Dd]el?|[Dd]e\s+[Ll]a)\s+(?-i:[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+))?)", re.I)
 _MINUSC = {"de", "del", "y"}
 
 
@@ -471,8 +510,10 @@ def tribunal(texto: str) -> dict:
     """Devuelve {'tribunal': {valor, cita}, 'alertas': [...]}. Forma única. '7° Juzgado Civil de Santiago',
     'Juzgado de Letras de Colina', 'Juzgado de Cobranza Laboral y Previsional de Santiago'."""
     alertas = []
-    m = _TRIBUNAL.search(texto[:400])
-    if not m:
+    # 22 de Diciembre (auditoría). El tribunal debe EMPEZAR en los primeros 400 caracteres. Antes se cortaba el texto ahí mismo y un
+    # nombre partido por el corte quedaba "28° Juzgado Civil de Santiag" (C-12813-2026).
+    m = _TRIBUNAL.search(texto[:520])
+    if not m or m.start() >= 400:
         alertas.append(("revisar_lectura", "No se encontró el tribunal al comienzo del aviso."))
         return {"tribunal": {"valor": None, "cita": None}, "alertas": alertas}
     num = _ordinal_a_numero(m.group(1), m.group(2)) if (m.group(1) or m.group(2)) else None
@@ -493,6 +534,11 @@ def tribunal(texto: str) -> dict:
         tipo = "civil"                                            # en Santiago los juzgados de letras numerados son los civiles
     tipo = {"civil": "Civil"}.get(tipo, "de " + _titulo(tipo))
     valor = (f"{num}° " if num else "") + f"Juzgado {tipo} de {ciudad}"
+    if num and re.match(r"\d{1,2}\s3\s", m.group(0)):
+        alertas.append(("error_escritura", f"El aviso imprime mal el número del tribunal (\u201c{m.group(0)}\u201d). Se leyó {valor}. Confírmalo en el aviso."))
+    if tipo == "Civil" and ciudad == "Santiago" and not num:
+        # C-2690-2024, C-21126-2024 y C-12684-2025. En Santiago hay 30 juzgados civiles, así que sin número no se sabe a cuál ir.
+        alertas.append(("dato_faltante", "El aviso no dice el número del Juzgado Civil de Santiago. Averígualo antes de sacar el vale vista."))
     return {"tribunal": {"valor": valor, "cita": m.group(0)}, "alertas": alertas}
 
 
@@ -609,6 +655,11 @@ def extraer(texto: str, fecha_edicion: str | None = None) -> dict:
     """Corre las cinco extracciones. Si el trozo trae dos avisos pegados (dos fechas de remate distintas),
     NO entrega ningún dato. Solo la alerta, para que Diego lea el aviso en su página."""
     fh, mc, ga, mo, tr = fecha_y_hora(texto, fecha_edicion), minimo_y_costas(texto), garantia(texto), modalidad(texto), tribunal(texto)
+    # 22 de Diciembre (auditoría). "Mínimo de las posturas ascendente a $45.531.315" (C-14187-2024 del 19° Civil) se tomaba también como
+    # garantía de monto fijo y la ficha pedía un vale vista por el mínimo entero. Si los dos montos son iguales y hay porcentaje, vale el porcentaje.
+    g_, m_ = ga["garantia"], mc["minimo"]
+    if g_["monto"] is not None and g_["porcentaje"] is not None and m_.get("moneda") == "CLP" and g_["monto"] == m_.get("monto"):
+        g_["monto"] = g_["moneda"] = None
     ins = inscripcion(texto, fecha_edicion)
     ca = caratula(texto)
     alertas = fh["alertas"] + mc["alertas"] + ga["alertas"] + mo["alertas"] + tr["alertas"] + ins["alertas"] + ca["alertas"]

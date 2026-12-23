@@ -100,8 +100,18 @@ revisar("nuevo llamado. retomar no borra lo que Diego marcó después", con.exec
 with con:
     con.execute("DELETE FROM cambios WHERE campo = 'nuevo_llamado' AND bien_id = ?", (b9854,))
 RP.registrar_cambios(con, "2026-10-09", "x")
-revisar("nuevo llamado. al detectarlo por primera vez, vale vista entregado y remate asistido vuelven a cero",
-        con.execute("SELECT vv_entregado, remate_asistido FROM agenda WHERE bien_id = ?", (b9854,)).fetchone() == (0, 0))
+_reinicio = con.execute("SELECT vv_entregado, remate_asistido FROM agenda WHERE bien_id = ?", (b9854,)).fetchone()
+# 22 de Diciembre (auditoría). El llamado se había detectado en la edición del 10 (la del 9 no estaba) y Diego ya marcó la entrega. Al entrar
+# tarde la del 9, el llamado se detecta de nuevo ahí y no debe borrar la marca.
+with con:
+    con.execute("UPDATE agenda SET vv_entregado = 1 WHERE bien_id = ?", (b9854,))
+    con.execute("UPDATE cambios SET remate_nuevo = ? WHERE campo = 'nuevo_llamado' AND bien_id = ?", (r10, b9854))
+RP.registrar_cambios(con, "2026-10-09", "x")
+revisar("nuevo llamado. una edición vieja que entra tarde no borra el vale vista entregado",
+        uno("SELECT vv_entregado FROM agenda WHERE bien_id = ?", b9854) == 1 and uno("SELECT COUNT(*) FROM cambios WHERE campo = 'nuevo_llamado' AND bien_id = ? AND remate_nuevo = ?", b9854, r09) == 1)
+with con:
+    con.execute("UPDATE agenda SET vv_entregado = 0, remate_asistido = 0 WHERE bien_id = ?", (b9854,))
+revisar("nuevo llamado. al detectarlo por primera vez, vale vista entregado y remate asistido vuelven a cero", _reinicio == (0, 0), str(_reinicio))
 revisar("nuevo llamado. sigue siendo uno solo", con.execute(QC).fetchall() == ESPERADOS)
 a10 = uno("SELECT aviso_id FROM remates WHERE id = ?", r10)
 with con:

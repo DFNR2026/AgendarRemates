@@ -10,6 +10,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 from db.carga import identidad_inmueble, clave_inmueble
+from db.respaldo import carpeta_de
 from motor.extraccion import inscripcion
 from motor import republicaciones as RP
 
@@ -54,7 +55,7 @@ def main():
     if not aplicar:
         print("Solo lectura. Para aplicar agrega --aplicar."); return
     hoy = dt.date.today().isoformat()
-    if not any((RAIZ / "respaldos").glob(f"*{hoy}*.db")):
+    if not any(carpeta_de(ruta).glob(f"{Path(ruta).stem}_{hoy}*.db")):
         print(f"No hay respaldo de hoy ({hoy}) en respaldos. Se detiene."); sys.exit(1)
     fechas = sorted({x[5] for x in mv})
     with con:

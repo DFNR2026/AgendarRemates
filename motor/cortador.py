@@ -9,7 +9,7 @@ Pasos.
 2. Quitar las cornisas "1616 / Remates de / propiedades" que el diario repite en cada columna,
    las flechas "MÁS AVISOS..." y "VIENEN DE...", y unir las palabras cortadas por guion.
 3. Cortar por inicio de aviso. Si un trozo queda con dos roles distintos, se parte por el cierre
-   del primer aviso. Si no se puede partir, se marca para revisión y nunca se descarta.
+   del primer aviso. Si no se puede partir, se marca para revisión.
 """
 from __future__ import annotations
 import re
@@ -31,6 +31,13 @@ def recortar_pagina(texto: str, es_ultima: bool) -> str:
         if s:
             t = t[:s.start()]
     return t
+
+
+def muestra_el_final(texto: str) -> bool:
+    """22 de Diciembre (auditoría). True si después de la cornisa 1616 aparece la sección siguiente (1620 en adelante), o sea si la página
+    muestra dónde terminan los remates. En 84 de los 86 rollos capturados la última página lo muestra y ninguna intermedia lo hace."""
+    m = re.search(r"(?m)^\s*1616\s*\n\s*Remates\s+de\s*\n\s*propiedades\s*$", texto)
+    return bool(m and SECCION_SIGUIENTE.search(texto[m.start():]))
 
 
 def _guion_fin_de_renglon(m):
@@ -96,17 +103,21 @@ INICIO = re.compile(
     r"|EXTRACTO\s+\d{1,2}\s*[°º]\s*(?:JUZGADO|TRIBUNAL)\b"                  # "Ltda.’. EXTRACTO 3°JUZGADO CIVIL DE Viña del Mar" iba pegado al rol 1442-2024 (16-10 y 17-10). Traído del Mercurio el 18 de Octubre
     r"|(?<=[a-záéíóúñ] )\d{1,2}\s*[°º]\s+JUZGADO\s+CIVIL\b(?=.{0,120}?\b(?:[Rr]ematar[áa]|[Rr]emata|[Ss]ubastar[áa])\b)"
                                                                             # "pagarse al contado 15° JUZGADO CIVIL SANTIAGO. ... Rematará" sin punto antes (visto el 2026-10-06)
+    r"|(?<=[a-z] )JUZGADO\s+DE\s+LETRAS\s+DE\s+[A-ZÁÉÍÓÚÑ]{4,}\b(?=.{0,200}?\b(?:[Rr]ematar[áa]|[Ss]ubastar[áa]))"
+                                                                            # 22 de Diciembre (auditoría). "jmvglegal@gmail.com JUZGADO DE LETRAS DE COLINA" iba pegado a un remate particional y se descartaba con él (C-574-2025, 27, 29 y 30 de Noviembre)
     r"|(?:(?<=\. )|(?<=\.’ )|(?<=\.” )|(?<=\.\) )|^)(?:"                    # o un encabezado de tribunal al comenzar una oración
     rf"(?:ANTE\s+(?:EL\s+)?)?{ORDINAL}\s+(?:JUZGADO|TRIBUNAL|JUZ)"
     rf"|EXTRACTO\.?\s+{ORDINAL}\s+(?:Juzgado|Tribunal)\b"   # F2-03 (1 de Noviembre). "Toro Barrera’. EXTRACTO. VIGÉSIMO PRIMER Juzgado Civil" escondía C-18510-2019 dentro de C-15893-2024 (27-10 aviso 81). Solo con Juzgado o Tribunal sin mayúsculas, porque con JUZGADO la regla de abajo ya corta después de "EXTRACTO. " y moverlo cambiaba el texto de unos 100 avisos
     r"|(?:ANTE\s+(?:EL\s+)?)?JUZGADO\s+(?:DE\s+)?(?:COBRANZA|LETRAS|FAMILIA)"   # 10 de Noviembre. "Cerda/Cerda. ANTE EL JUZGADO LETRAS PEÑAflor" iba pegado al aviso de un juez partidor y se descartaba con él (C-10-2025, 2, 4 y 5 de Noviembre)
-    r"|EXTRACTO\s+(?:PARTICI|NOTIFICACI)"
+    r"|EXTRACTO\s+(?:PARTICI|NOTIFICACI|PARA\s+PUBLICACI[OÓ]N\.)"   # "EXTRACTO PARA PUBLICACIÓN. Remate Juez Partidor" iba pegado a C-12450-2024 del 29° Civil (20 de Diciembre)
     r"|(?:EXTRACTO\.?\s+)?ANTE\s+(?:(?:EL|LA)\s+)?(?:SEÑORA?\s+)?(?:JUEZ|[ÁA]RBITR[OA]\b)"   # 10 de Noviembre. "Secretaría. ANTE ÁRBITRO DANIEL STEINmetz Reyes, partición" iba pegado a C-7314-2015 del 30° Civil y le borraba la fecha (7 de Noviembre, aviso 133)
     #          # EXTRACTO. ANTE EL SEÑOR JUEZ Árbitro (pegado al 30° Civil, visto el 2026-10-06)
     r"|(?:[A-ZÁÉÍÓÚÑ]+\s+){1,4}REMATA\b"                                  # COMUNA PROVIDENCIA REMATA (partidor sin rol, visto el 2026-10-11)
     r"|JUEZA?\s+[ÁA]RBITR[OA]\b"                                          # JUEZ ÁRBITRO ARTURO GÓMEZ Tomás (pegado a Cobranza, visto el 2026-10-06)
     r"|EXTRACTO\s*:\s*JUEZA?\s+(?:PARTIDOR|[ÁA]RBITR[OA])\b"                # "Secretaría del Tribunal. EXTRACTO: JUEZ PARTIDOR, RAÚL Toro González" con dos puntos iba pegado a C-10-2025 de Peñaflor (3 de Noviembre, aviso 77)
+    r"|SEÑORA?\s+JUEZA?\s+[ÁA]RBITR[OA]\b"                                  # 22 de Diciembre (auditoría)
     r"|JUEZ\s+PARTIDOR\b"                                                  # JUEZ PARTIDOR, CRISTIÁN LESCOT Jerez, rematará (sin rol, visto el 2026-10-14)
+    r"|EN\s+(?:PRIMER|SEGUNDO|TERCER|CUARTO|QUINTO)\s+LLAMADO\b"             # 22 de Diciembre (auditoría). "EN QUINTO LLAMADO SE REMAtará" de un juez partidor iba pegado a C-340-2022 de Illapel (13 de Diciembre) y le cambiaba la modalidad
     r"|(?:PRIMER|SEGUNDO|TERCER)\s+LLAMADO\b"                              # TERCER LLAMADO - AVISO DE REmate (sin rol, visto el 2026-10-14)
     r")")
 CIERRE = re.compile(r"(?:(?:El|La)\s+)?Secretar[ií]\w*(?:\s*\(\w+\))?(?:\s*/\s*a)?\.?|Actuario[^.]{0,60}\.|Ministro de Fe\.?", re.I)

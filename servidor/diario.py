@@ -15,7 +15,8 @@ Pasos.
 
 Estados de la marca. listo, incompleta (Haiku o páginas pendientes en el último intento), sin_remates (el diario se leyó
 y no trae la sección) y fallida (en el último intento no se pudo leer la edición). Solo se escribe una marca al terminar
-bien o en el último intento. Si hay marca no se vuelve a intentar, salvo que sea fallida (F2-05, 30 de Octubre).
+bien o en el último intento. Si hay marca no se vuelve a intentar, salvo que sea fallida (F2-05, 30 de Octubre) o sin_remates
+(22 de Diciembre).
 7. En el último intento, después de la edición de hoy, revisa los 7 días anteriores y lee hasta 2 sin marca o con marca
    fallida (F2-05). Así un día que la nube no leyó no se pierde para siempre.
 
@@ -36,6 +37,9 @@ sys.path.insert(0, str(RAIZ))
 ULTIMO_DESDE = (8, 30)     # desde esta hora de Chile el intento es el último (el último va a las 8:35)
 CARPETA_IA = RAIZ / "ia_respuestas"
 CAPTURAS = RAIZ / "capturas"
+# 22 de Diciembre (auditoría). También sin_remates. El 17 de Diciembre el diario estaba a medias, quedó sin_remates y hubo que borrar la
+# marca a mano para que la nube lo releyera.
+REINTENTAR = ("fallida", "sin_remates")
 RECUPERAR_DIAS = 7     # días hacia atrás que revisa el último intento (F2-05, 30 de Octubre). Puesto por Claude.
 RECUPERAR_MAX = 2      # máximo de días atrasados por corrida, porque el flujo tiene 30 minutos. Puesto por Claude.
 
@@ -65,6 +69,8 @@ def zip_carpeta(carpeta: Path, destino: Path, base: Path) -> None:
 
 def revisar_captura(fecha: str) -> dict:
     """Mira capturas/FECHA/navegacion.json. Devuelve {problema, sin_remates, paginas, alarmas}."""
+    from motor.procesar_edicion import desde_captura, A_MEDIAS
+    from motor.sincronizacion import PAGINA_NO_EXISTE
     nav_p = CAPTURAS / fecha / "navegacion.json"
     if not nav_p.exists():
         return {"problema": "El lector no dejó navegacion.json.", "sin_remates": False, "paginas": 0, "alarmas": []}
@@ -83,6 +89,15 @@ def revisar_captura(fecha: str) -> dict:
                 "sin_remates": True, "paginas": 0, "alarmas": alarmas}
     if fallas:
         return {"problema": f"No se pudieron leer {len(fallas)} páginas del diario.", "sin_remates": False,
+                "paginas": paginas, "alarmas": alarmas}
+    # 22 de Diciembre (auditoría). El diario puede estar publicado a medias (17 de Diciembre, 9 páginas de 12 a las 6:31).
+    a_medias = [a for a in alarmas if PAGINA_NO_EXISTE in a]
+    try:
+        a_medias += [a for a in (desde_captura(fecha, CAPTURAS / fecha)[0]["alarmas"] or "").splitlines() if a.startswith(A_MEDIAS)]
+    except (OSError, KeyError, ValueError, TypeError):
+        pass          # si la captura no se puede armar, la carga que viene después falla y queda para el próximo intento
+    if a_medias:
+        return {"problema": f"La edición puede estar publicada a medias. {a_medias[0]}", "sin_remates": False,
                 "paginas": paginas, "alarmas": alarmas}
     return {"problema": None, "sin_remates": False, "paginas": paginas, "alarmas": alarmas}
 
@@ -125,8 +140,8 @@ def correr(E, fecha: str, modo: str, final: bool, ahora: datetime, leer=leer_dia
     log(f"Edición {fecha}. Modo {modo}. Hora de Chile {ahora:%H:%M}. Último intento {'sí' if final else 'no'}.")
     if modo == "real":
         est = estado_marca(E, marca)
-        if est == "fallida":       # F2-05 (30 de Octubre). Antes una marca fallida bloqueaba para siempre
-            log("La marca de esta edición quedó fallida. Se vuelve a intentar.")
+        if est in REINTENTAR:      # F2-05 (30 de Octubre). Antes una marca fallida bloqueaba para siempre
+            log(f"La marca de esta edición quedó {est}. Se vuelve a intentar.")
         elif est:
             log("Ya hay marca de esta edición. No se hace nada.")
             return 0
@@ -204,10 +219,11 @@ def correr(E, fecha: str, modo: str, final: bool, ahora: datetime, leer=leer_dia
 
 
 def pendientes(E, hoy: str, dias: int = RECUPERAR_DIAS) -> list:
-    """Días anteriores a hoy, del más nuevo al más viejo, sin marca o con marca fallida (modo real)."""
+    """Días anteriores a hoy, del más nuevo al más viejo, sin marca o con marca fallida (modo real). Al final van los sin_remates."""
     h = date.fromisoformat(hoy)
     fechas = [(h - timedelta(days=k)).isoformat() for k in range(1, dias + 1)]
-    return [f for f in fechas if estado_marca(E, f"marcas/{f}.json") in (None, "fallida")]
+    est = {f: estado_marca(E, f"marcas/{f}.json") for f in fechas}
+    return [f for f in fechas if est[f] in (None, "fallida")] + [f for f in fechas if est[f] == "sin_remates"]
 
 
 def recuperar(E, hoy: str, ahora: datetime, leer=leer_diario, cargar=cargar_con_haiku, maximo: int = RECUPERAR_MAX) -> list:

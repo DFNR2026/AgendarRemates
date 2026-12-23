@@ -60,11 +60,28 @@ def main():
     marcas = ",".join("?" * len(fechas))
     claves = set(con.execute(f"SELECT e.fecha, a.orden FROM avisos a JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha IN ({marcas})", fechas)) | \
              set(nueva.execute("SELECT e.fecha, a.orden FROM avisos a JOIN ediciones e ON e.id = a.edicion_id"))
-    cambiar, saltados = [], []
-    for fecha, orden in sorted(claves):
-        v, n = _aviso(con, cols, fecha, orden), _aviso(nueva, cols, fecha, orden)
+    # 23 de Diciembre (auditoría). Los avisos se emparejan por su texto dentro de la edición y no por su número de orden. Si el
+    # cortador separa un aviso más, todos los siguientes corren un número y antes se saltaban con "el texto no calza".
+    # Un texto repetido en la edición, o que cambió, se empareja por el número de orden como antes.
+    def _por_texto(c, f):
+        d = {}
+        for o, t in c.execute("SELECT a.orden, a.texto FROM avisos a JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha = ?", (f,)):
+            d.setdefault(t, []).append(o)
+        return {t: o[0] for t, o in d.items() if len(o) == 1}
+    pareja, tomados = {}, set()
+    for f in fechas:
+        a, b = _por_texto(con, f), _por_texto(nueva, f)
+        for t in a.keys() & b.keys():
+            pareja[(f, a[t])] = b[t]; tomados.add((f, b[t]))
+    en_base = {k for k in claves if con.execute("SELECT 1 FROM avisos a JOIN ediciones e ON e.id = a.edicion_id WHERE e.fecha = ? AND a.orden = ?", k).fetchone()}
+    claves = {(f, o, pareja.get((f, o), None if (f, o) in tomados else o)) for f, o in en_base}
+    usados = {(f, n) for f, _, n in claves}
+    solo_nuevos = [k for k in set(nueva.execute("SELECT e.fecha, a.orden FROM avisos a JOIN ediciones e ON e.id = a.edicion_id")) if k not in usados]
+    cambiar, saltados = [], [(f, o, "solo existe en la carga nueva") for f, o in sorted(solo_nuevos)]
+    for fecha, orden, orden_n in sorted(claves, key=lambda k: k[:2]):
+        v, n = _aviso(con, cols, fecha, orden), (_aviso(nueva, cols, fecha, orden_n) if orden_n else None)
         if v is None or n is None:
-            saltados.append((fecha, orden, "el aviso existe en un solo lado")); continue
+            saltados.append((fecha, orden, "ese aviso no existe igual en la carga nueva")); continue
         quita = lambda rem: [{k: r[k] for k in copiar} for r in rem]
         if (quita(v[2]), v[3], v[4]) == (quita(n[2]), n[3], n[4]) and [r["bien"] for r in v[2]] == [r["bien"] for r in n[2]]:
             continue

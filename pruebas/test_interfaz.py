@@ -138,7 +138,7 @@ revisar("aviso de fechas cambiadas con el link al aviso de cada lado (pedido de 
 revisar("nuevo llamado con el link al aviso de cada lado", all((x.get("pub_a") or {}).get("href") and (x.get("pub_b") or {}).get("href") for x in e["llamados"]) and e["llamados"] != [])
 ll = e["llamados"]
 revisar("aviso de nuevo llamado aparte, con fecha, mínimo y monto del vale vista", len(ll) == 1 and ll[0]["filas"][0]["b"] == "Viernes 23 de Octubre de 2026"
-        and ll[0]["filas"][3] == {"campo": "Monto del vale vista", "a": "$8.418.561", "b": "$8.654.282"}, json.dumps(ll, ensure_ascii=False)[:300])
+        and ll[0]["filas"][3] == {"campo": "Monto del vale vista", "a": "$8.418.561", "b": "$8.654.283"}, json.dumps(ll, ensure_ascii=False)[:900])
 revisar("la causa agendada lleva la marca de fecha cambiada y la de nuevo llamado", [(a["cambio_fecha"], a["nuevo_llamado"]) for a in e["agenda"]] == [(True, False), (False, True)])
 D.visto(con, "cambios", [lote1["bien_id"]]); D.visto(con, "llamado")
 RP.registrar_cambios(con, "2026-10-11", "y")
@@ -188,6 +188,17 @@ m4 = D.agregar_manual(con, {"trib": "2° Juzgado Civil de Santiago", "fecha": "2
 ag4 = {a.get("manual_id"): a for a in D.estado(con, HOY)["agenda"] if a["tipo"] == "manual"}
 revisar("UF. una causa a mano con monto en UF lo entrega para pasarlo a pesos", ag4[m4]["uf"] == 56.162976 and ag4[m1]["uf"] is None, str((ag4[m4]["uf"], ag4[m1]["uf"])))
 D.quitar(con, None, m4)
+# 22 de Diciembre (auditoría). Una causa a mano quitada conserva "Volver a agendar" aunque después se agregue otra.
+_q1 = D.agregar_manual(con, {"trib": "2° Juzgado Civil de Santiago", "rol": "77", "anio": "2025", "fecha": "2026-11-25"})["manual_id"]; D.quitar(con, None, _q1)
+_q2 = D.agregar_manual(con, {"trib": "4° Juzgado Civil de Santiago", "rol": "88", "anio": "2025", "fecha": "2026-11-26"})["manual_id"]
+_hq = [h for h in D.historial(con)["historial"] if h["tipo"] == "manual" and h["manual_id"] == _q1]
+revisar("historial. el número de una causa a mano no se repite y la quitada se puede volver a agendar", _q2 != _q1 and any(h["puede_volver"] for h in _hq), str((_q1, _q2)))
+D.quitar(con, None, _q2)
+_din = D.dinero({"garantia_porcentaje": 10, "garantia_base": "minimo", "minimo_monto": 51301262, "minimo_moneda": "CLP"})
+revisar("dinero. el 10% en pesos va hacia arriba y la ficha y la papeleta dicen lo mismo (C-11543-2023)", (_din["monto"], _din["monto_clp"]) == ("$5.130.127", 5130127), str(_din))
+_ff = __import__("motor.forma_vale_vista", fromlist=["x"]).como_llenar
+revisar("papeleta. dice qué falta para llenarla", _ff("1° Juzgado de Letras de Melipilla", "")["faltan"] == ["el RUT"] and _ff(None, "")["faltan"] == ["el tribunal", "el RUT"]
+        and _ff("11° Juzgado Civil de Santiago", "")["faltan"] == [])
 # Una base anterior al 5 de Noviembre recibe la columna vacía al abrirse, sin cambiar sus datos.
 import shutil, sqlite3 as _sq
 _vieja = Path(tmp.name) / "vieja_sin_direccion.db"
@@ -213,6 +224,7 @@ revisar("a mano. la X la borra", not any(a.get("manual_id") == m1 for a in D.est
 _err = D.buscar(con, "2026-10-06", rol="20712", edicion="2026-10-06")
 revisar("F2-04. fecha anterior a la edición. la propiedad sale en el buscador con la alerta roja", _err["total"] == 4
         and all(x["fecha_remate"] == "2025-10-20" and any(al["tipo"] == "error_escritura" for al in x["alertas"]) for x in _err["resultados"]), str(_err["total"]))
+revisar("F2-04. la tarjeta muestra el año errado", all(" de 2025" in x["remate_corto"] for x in _err["resultados"]), str([x["remate_corto"] for x in _err["resultados"]]))
 revisar("F2-04. un aviso con fecha errada de hace más de 60 días ya no sale", D.buscar(con, "2026-12-10", rol="20712", edicion="2026-10-06")["total"] == 0)
 revisar("F2-04. con hoy el 21 de Octubre un remate del 20 que de verdad pasó no sale", all(
         x["fecha_remate"] >= "2026-10-21" or x["fecha_remate"] < x["edicion"] for x in D.buscar(con, "2026-10-21", limite=1000)["resultados"] if x["fecha_remate"]))
@@ -362,7 +374,7 @@ _rsii = Path(tmp.name) / "uf_sii.json"
 pedidas.clear()
 _t1 = U.tabla_sii(_rsii, "2026-11-11", fuente({"www.sii.cl": SII}), _ah)
 _t2 = U.tabla_sii(_rsii, "2026-11-11", fuente({"www.sii.cl": SII}), _ah)
-revisar("UF SII. entrega de hoy en adelante y la busca una sola vez al día", min(_t1) == "2026-11-11" and max(_t1) == "2026-12-09" and _t1 == _t2 and pedidas == ["https://www.sii.cl/valores_y_fechas/uf/uf2026.htm"], str((min(_t1), max(_t1), pedidas)))
+revisar("UF SII. entrega también los días pasados del año y la busca una sola vez al día", min(_t1) == "2026-11-01" and max(_t1) == "2026-12-09" and _t1 == _t2 and pedidas == ["https://www.sii.cl/valores_y_fechas/uf/uf2026.htm"], str((min(_t1), max(_t1), pedidas)))
 pedidas.clear()
 U.tabla_sii(_rsii, "2026-11-11", fuente({"www.sii.cl": SII}), _ah + _dt.timedelta(hours=3))
 revisar("UF SII. ya leída hoy, no la vuelve a pedir horas después", pedidas == [], str(pedidas))
@@ -572,7 +584,51 @@ except Exception:
 _pag = _R / "BASE_DANADA.html"
 _txt = _pag.read_text(encoding="utf-8") if _pag.exists() else ""
 revisar("respaldo. con la base dañada la agenda no queda muda, deja la página con los respaldos y meses en palabras",
-        not _cayo and "base está dañada" in _txt and "4 de Septiembre de 2026" in _txt and "2026-09" not in _txt)
+        not _cayo and "no pudo abrir su base" in _txt and "4 de Septiembre de 2026" in _txt and "2026-09" not in _txt)
+# 22 de Diciembre (auditoría). Respaldo y arranque.
+from db.respaldo import ErrorRespaldo
+import subprocess as _sp, unittest.mock as _mk
+_d = Path(tempfile.mkdtemp()); _h1 = _d / "corte.db"; crear(_h1).close()
+# Corte de luz a media escritura. El proceso muere con cambios sin confirmar y queda el diario de SQLite.
+_sp.run([sys.executable, "-c", "import sqlite3,os,sys;c=sqlite3.connect(sys.argv[1]);c.execute('PRAGMA cache_size=1');c.execute('BEGIN IMMEDIATE');"
+         "c.execute('CREATE TABLE basura(x)');c.executemany('INSERT INTO basura VALUES (?)',[('y'*900,)]*3000);os._exit(1)", str(_h1)])
+_colgado = _h1.with_name(_h1.name + "-journal").exists()
+try: _r1 = respaldar(_h1, hoy="2026-12-01")
+except Exception as e: _r1 = e
+revisar("respaldo. tras un corte de luz la base sana se respalda y no se da por dañada", _colgado and isinstance(_r1, Path) and _r1.exists(), str((_colgado, _r1)))
+with _mk.patch.object(Path, "replace", side_effect=PermissionError(13, "en uso")):
+    try: respaldar(_h1, hoy="2026-12-02"); _e1 = None
+    except Exception as e: _e1 = e
+    revisar("respaldo. si solo falla la copia, el error no es de base dañada", isinstance(_e1, ErrorRespaldo), repr(_e1))
+    _sr = SV.servidor(_h1, 0); _sr.server_close()
+# Falla la copia misma (disco lleno). La base está sana, así que tampoco es base dañada. Con la base de verdad dañada, sí.
+import db.respaldo as _RS
+class _Con:
+    def __init__(s, c, sana): s.c, s.sana = c, sana
+    def backup(s, otra): raise _sq.OperationalError("database or disk is full")
+    def execute(s, q): return s.c.execute(q if s.sana else "SELECT 'dañada'")
+    def close(s): s.c.close()
+_conectar = _sq.connect
+for _sana, _tipo in ((True, True), (False, False)):
+    with _mk.patch.object(_RS.sqlite3, "connect", side_effect=lambda r, *a, _s=_sana, **k: _Con(_conectar(r), _s) if str(r).endswith("corte.db") else _conectar(r)):
+        try: respaldar(_h1, hoy="2026-12-02"); _e1 = None
+        except Exception as e: _e1 = e
+    revisar(f"respaldo. disco lleno con la base {'sana' if _sana else 'dañada'}", isinstance(_e1, ErrorRespaldo) == _tipo and _e1 is not None, repr(_e1))
+revisar("respaldo. sin copia del día la agenda abre igual y lo sabe para avisarlo", bool(_sr.RequestHandlerClass.sin_respaldo))
+for _k in range(3, 20): respaldar(_h1, hoy=f"2026-12-{_k:02d}")
+with _mk.patch.object(Path, "unlink", side_effect=PermissionError(13, "en uso")):
+    try: respaldar(_h1, hoy="2026-12-20"); _e1 = None
+    except Exception as e: _e1 = e
+revisar("respaldo. un respaldo viejo bloqueado no impide abrir", _e1 is None, repr(_e1))
+_h1.unlink()
+SV.main(["--base", str(_h1), "--puerto", "0", "--sin-navegador", "--sin-apagado"])
+revisar("respaldo. si falta la base y hay respaldos no se crea una vacía y sale la página", not _h1.exists() and (carpeta_de(_h1) / "BASE_DANADA.html").exists())
+_s0 = SV.servidor(Path(tempfile.mkdtemp()) / "n.db", 0)
+revisar("servidor. escucha solo en este PC", _s0.server_address[0] == "127.0.0.1"); _s0.server_close()
+_orden = []
+with _mk.patch.object(SV, "respaldar", side_effect=lambda *a: _orden.append("respaldar")), _mk.patch.object(SV, "crear", side_effect=lambda r: (_orden.append("crear"), crear(r))[1]):
+    SV.servidor(Path(tempfile.mkdtemp()) / "o.db", 0).server_close()
+revisar("servidor. respalda antes de tocar la base", _orden == ["respaldar", "crear"], str(_orden))
 # Pregunta 6 al abogado, respondida el 4 de Noviembre. Llegar media hora antes de que abra la entrega, porque es por orden de llegada.
 from interfaz.datos import nota_llegada
 revisar("llegada. 3° Civil sin hora leída dice las 10:30", nota_llegada("3° Juzgado Civil de Santiago").startswith("Llega a las 10:30"))

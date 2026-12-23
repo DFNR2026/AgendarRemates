@@ -290,6 +290,25 @@ def _siguiente_si_trunca(texto: str, k: int, contra: str) -> str:
     return texto[k + len(contra):fin2 + 1 if fin2 >= 0 else len(texto)]
 
 
+# 22 de Diciembre (auditoría). El "segundo plazo" que no lo es. En 13 de 64 causas con la alerta "Error del aviso. El aviso da dos plazos" había
+# uno solo, y la ficha quedaba sin fecha y diciendo que el error podía servir para objetar el remate.
+_EXCEPCION_SABADO = re.compile(r"(?:\by\W+)?\bsi\s+dicho\s+d[íi]a\s+(?:fuer[ae]|es|cayer[ae]|recayer[ae])\s+(?:en\s+)?(?:d[íi]a\s+)?s[áa]bado", re.I)
+_OTRO_TRAMITE = re.compile(r"dicha\s+informaci[óo]n|\bsaldo\b|precio|fecha\s+de\s+la\s+demanda|quinto\s+d[íi]a", re.I)
+
+
+def _es_la_misma_regla(contra: str, frase: str | None, r: dict) -> bool:
+    """True si la frase de contradicción es la regla ya citada (repetida por el diario o copiada dos veces), con o sin la excepción
+    "si dicho día fuera sábado, hasta las 12:00 hrs. del viernes" del 29° Civil. Se exige que no nombre ninguna hora distinta a las de la
+    lectura, así el 3° ("hasta las 12" y "de 11 a 14") y el 13° Civil siguen siendo dos plazos (decisión de Diego)."""
+    letras = lambda t: re.sub(r"[\W_]+", "", t or "", flags=re.U).lower()
+    horas = {_hhmm(h, m) for h, m in re.findall(r"(?<!\d)(\d{1,2})(?:\s?[:.]\s?(\d{2}))?\s*(?=hrs?\b|horas|a\s+\d|y\s+las\s+\d)", contra, re.I)}
+    if horas - {r.get("hora_desde"), r.get("hora_hasta")}:
+        return False
+    m = _EXCEPCION_SABADO.search(contra)
+    resto = letras(contra[:m.start()] if m else contra)
+    return bool(m and not resto) or bool(resto and resto in letras(frase))
+
+
 def verificar(r: dict, texto: str, fecha_edicion: str | None = None) -> dict:
     """Revisa una respuesta de la IA contra el texto del aviso.
     Devuelve {ok, motivos [..], frase_regla, frases_extra, contradiccion} con las frases tal como están en el aviso."""
@@ -314,7 +333,8 @@ def verificar(r: dict, texto: str, fecha_edicion: str | None = None) -> dict:
     if contra:
         k = texto.find(contra)
         alrededor = texto[max(0, k - 120):k] + contra + _siguiente_si_trunca(texto, k, contra)
-        if _NO_ES_ENTREGA.search(alrededor):
+        if _NO_ES_ENTREGA.search(alrededor) or _es_la_misma_regla(contra, frase, r) or (
+                _OTRO_TRAMITE.search(contra) and not re.search(r"vale\s+(?:a\s+la\s+)?vista|garant[íi]a|cauci[óo]n", contra, re.I)):
             # 14-10 avisos 4, 10, 11, 13, 14, 15, 16, 48 y 49. El "segundo plazo" era el correo, el escrito por la OJV o el
             # cupón de pago, que no son la entrega material del vale vista (decisión de Diego). No es contradicción.
             descartada, contra = contra, None
@@ -547,6 +567,7 @@ def _resolver_lecturas(lecturas: list, texto: str, fecha_remate: str | None, hor
     # hasta las 12:00 hrs. del viernes anterior", "día Viernes en caso de que el día fijado para la subasta sea un Lunes", "y si este fuere
     # feriado, el día martes"). Sin esto se rechazaban lecturas buenas del 29°, del 8° y de Punta Arenas.
     cita_dias = re.sub(r"de\s+lunes\s+a\s+viernes", " ", base["cita"] or "", flags=re.I)
+    cita_dias = re.sub(r"\b(hrs?|hs)\.\s+Del\b", r"\1 del", cita_dias)      # "hasta las 12:00 hrs. Del viernes" (C-811-2024, 22 de Diciembre)
     cita_dias = re.sub(r"(?:d[íi]a\s+\w+\s+)?(?:,?\s*y\s+)?(?:\bsi\b|en\s+caso\s+(?:de\s+)?que?)(?:[^.]|\.(?!\s+(?-i:[A-ZÁÉÍÓÚ])))*", " ", cita_dias, flags=re.I)
     nombrados = {_DIA_SEMANA[w.lower()] for w in re.findall(r"\b(lunes|martes|mi[ée]rcoles|jueves|viernes)\b", cita_dias, re.I)}
     if nombrados and not c.get("corrido_feriado") and dt.date.fromisoformat(c["vv_hasta"][:10]).weekday() not in nombrados:

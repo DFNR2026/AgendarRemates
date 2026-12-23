@@ -195,8 +195,13 @@ revisar("patrón. fuerte desde el 80% justo, y el 76% no", [k for k, _, _ in R.f
 revisar("patrón. un tribunal con menos de 10 causas no tiene patrón", R.fuertes("9° Juzgado Civil de Santiago", TAB) == [] and R.fuertes("otro", TAB) == [] and R.fuertes(None, TAB) == [])
 f = R.para_ficha(TR, "Postores deberán contar con clave única. Mínimo $ 10.", "zoom", TAB)
 revisar("patrón roto. avisa lo que falta con su n, y lo que el aviso trae no se avisa",
-        f["advertencias"][0] == "En el 3° Civil 23 de 25 causas medidas piden mandar un correo al tribunal antes del remate y el aviso de esta causa no lo trae."
+        f["advertencias"][0] == "En el 3° Civil 23 de 25 causas medidas piden mandar un correo al tribunal antes del remate y el programa no lo encontró en el aviso de esta causa. Léelo antes de darlo por ausente."
         and "traen el link" in f["advertencias"][1] and f["advertencias"][-1] == R.ROTO and len(f["advertencias"]) == 3 and not any("Clave" in a for a in f["advertencias"][:-1]), f["advertencias"])
+# 22 de Diciembre (auditoría). Formas impresas en el diario que el programa no reconocía y negaba.
+revisar("correo con guion antes de la arroba (C-6757-2025 y C-811-2024)", [(r["correo"], r["plazo"]) for r in R.leer("Interesados deberán enviar al correo electrónico "
+        "jcsantiago4_remates-@pjud.cl comprobante, hasta las 14:00 horas del día hábil anterior.") if r["clave"] == "correo"] == [("jcsantiago4_remates@pjud.cl", "hasta las 14:00 horas del día hábil anterior")])
+revisar("link de Zoom con espacios y 'el ID de la reunión es'", [r["zoom"]["id"] for t in ("Remate por videoconferencia, https://pjud-cl.zoom.us/j / 95423161850.",
+        "Remate por videoconferencia. El ID de la reunión es 965 7958 4828.") for r in R.leer(t) if r.get("zoom")] == ["95423161850", "96579584828"])
 revisar("patrón roto. no agrega el requisito a la lista, no se asume", [r["clave"] for r in f["requisitos"]] == ["clave"])
 f = R.para_ficha(TR, "Postores deberán contar con clave única.", "presencial", TAB)
 revisar("patrón roto. en un remate presencial no se pide el link", not any("link" in a for a in f["advertencias"]) and len(f["advertencias"]) == 2, f["advertencias"])
