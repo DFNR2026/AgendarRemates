@@ -25,10 +25,10 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ## Pendientes
 
 Esperan un dato o una decisión de Diego.
-1. "Mínimo X UF más $ Y" sin la palabra costas. Hoy alerta y no se suma al vale vista. ¿Se suma?
-2. 14° Civil. A nombre de quién va el vale vista que el aviso pide "a propia orden". La ficha lo advierte.
+1. "Mínimo X UF más $ Y" sin la palabra costas. 17 de las 300 causas en UF, y ninguna lo aclara en sus otras publicaciones. Hoy alerta y no se suma. Se le explicó a Diego con los datos (145 dicen costas con monto, 138 no traen ningún monto aparte) y falta su decisión.
+2. 14° Civil. 26 de sus 27 causas piden el vale vista "tomado a propia orden, susceptible de ser endosado al momento de la subasta". Diego dice que va a nombre del tribunal y así lo muestra la ficha, con una nota. Falta que confirme si en este tribunal la papeleta cambia.
 3. Fecha en que vence la llave "cron-job Agendar" de GitHub que usa cron-job.org. Cuando venza, las corridas quedan solo con el horario de GitHub, que se atrasa.
-4. Segundo lugar para la carpeta respaldos, fuera del disco D. Desde el 23 de Diciembre también tiene la copia diaria de Ventas.
+4. Copia fuera del disco D de lo que solo vive en el PC (agendadas, quitadas, a mano, historial), unos 6 KB. Lo demás está en Supabase. Propuesta, un archivo pequeño en el OneDrive de Diego (5 GB como máximo). Las 19 copias "_antes_" ocupan 302 MB en respaldos.
 5. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta.
 6. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
 7. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
@@ -66,6 +66,7 @@ NO BORRAR de la raíz, aunque parezcan viejos y no estén en git. interfaz_prueb
 ## Decisiones tomadas por Diego
 
 Generales.
+- PARA QUÉ ES (Diego, 23 de Diciembre). El programa es una ayuda visual para manejar sus horarios. No vigila si el vale vista se sacó o se entregó. NO poner alertas de plazo vencido o por vencer. Se hizo una franja roja ese día y Diego la mandó a sacar. La ventana de entrega se sigue mostrando y la casilla Vale vista entregado sigue solo para que él la oculte.
 - Carpeta madre D:\Agendar_Remates. D:\Mercurio es solo fuente de consulta y no se modifica.
 - Corre en el PC de Diego. No se descarta otro PC a futuro, así que rutas relativas y configuración en un solo archivo.
 - No filtra (15 de Octubre). Filtrar es la tarea del Mercurio. Este proyecto organiza la entrega del vale vista y la ida al remate. Se descartan del todo, sin pasar por Haiku ni aparecer en la búsqueda, los remates de JUEZ PARTIDOR y de ÁRBITRO, los del tribunal arbitral y los de tribunales que no son civiles. db\carga.py, PARTICION, NO_CIVIL y motivo_descarte.
@@ -108,8 +109,7 @@ Republicaciones y agenda.
 - Decisión de Diego del 18 de Octubre. NUEVO LLAMADO. Si un remate no se hizo y la propiedad vuelve a publicarse, es un remate nuevo con sus propias bases. No se compara dato por dato con el llamado anterior, se anota una vez como nuevo_llamado en cambios, la interfaz lo muestra aparte de "FECHAS CAMBIADAS" (no es un error del secretario), vale vista entregado y remate asistido vuelven a cero, y el calendario nunca toma datos del llamado anterior. Si Diego quitó la causa con la X y vuelve a publicarse, la interfaz lo avisa (va con el código de la interfaz). Bitácora del 18, puntos 30 a 33.
 - Diego elige el día. El calendario muestra la fecha del remate y la ventana completa del vale vista (desde y hasta), y el programa nunca elige por él. Al marcar el vale vista como entregado la ventana deja de mostrarse.
 - Todo remate agendado sin fecha de vale vista se avisa en el HUD como dato faltante que Diego debe resolver.
-- PLAZO DEL VALE VISTA (23 de Diciembre). Franja roja arriba y en la tarjeta cuando la entrega vence hoy, el próximo día hábil o ya venció sin marcarla como entregada. Desaparece al marcar Vale vista entregado. No sale si se entrega en el mismo remate ni si el remate ya pasó. interfaz\datos.py, aviso_plazo.
-- Si el plazo cae el 24 o el 31 de Diciembre, la ficha pide confirmar el horario del tribunal, y el 31 avisa que los bancos no atienden en sucursal. No mueve fechas.
+- Si el último día de entrega es el 24 o el 31 de Diciembre, la ficha da el dato del horario (bancos cerrados el 31, tribunal sin confirmar). No mueve fechas ni dice qué hacer.
 - Agenda sin estado "descartado". Si Diego no irá a un remate, lo quita con la X. Las causas que se agregan a mano tienen campo Dirección.
 - Decisión de Diego del 11 de Noviembre. HISTORIAL DE CAUSAS AGENDADAS. Botón Historial junto a Causas agendadas, con cada causa agendada y quitada, la fecha y hora exacta y Volver a agendar. Tabla agenda_historial. Parte vacía desde el 11 de Noviembre en la noche, nada de lo anterior cuenta (decisión de Diego). Bitácora del 11, puntos 36 a 38.
 

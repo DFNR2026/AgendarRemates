@@ -294,7 +294,6 @@ function ufCalc(uf,txt){const n=leerUF(UI.uf)||(UF&&UF.valor);return n?`${txt} �
 function diaLargo(d,hoy){const t=new Date(d+'T12:00');const s=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][t.getDay()]+' '+t.getDate()+' de '+['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][t.getMonth()];return String(hoy||'').slice(0,4)===d.slice(0,4)?s:s+' de '+d.slice(0,4);}
 function diaCorto(d){const t=new Date(d+'T12:00');return ['Dom.','Lun.','Mar.','Mié.','Jue.','Vie.','Sáb.'][t.getDay()]+' '+t.getDate()+' '+['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'][t.getMonth()];}
 
-function vvPaso(it){return !!it.vv_hasta&&!it.vv_entregado&&it.vv_tipo!=='remate'&&it.vv_hasta.slice(0,10)<EST.hoy&&(it.fecha_remate||'9999')>=EST.hoy;}
 function etiquetas(it){let h='';if(it.asumido)h+=' <span class="tag asu">ASUMIDO</span>';if(it.otro_porcentaje)h+=` <span class="tag pct">${E(it.otro_porcentaje)}</span>`;return h;}
 function linksHTML(pubs,titulo){if(!pubs||!pubs.length)return '';
   return `<div class="links"><span class="gris" style="font-size:12px">${E(titulo)}</span>${pubs.map(p=>p.href?`<a class="lk${p.ant?' ant':''}" href="${E(p.href)}" target="_blank" rel="noopener">${p.ant?'Llamado anterior, ':''}${E(p.texto)}</a>`+(p.href_fin?`<a class="lk${p.ant?' ant':''}" href="${E(p.href_fin)}" target="_blank" rel="noopener">${E(p.texto)} (sigue)</a>`:''):'').join('')}</div>`;}
@@ -317,7 +316,6 @@ function renderIzq(){document.getElementById('izq').hidden=UI.modo==='venta';doc
         <tr><td class="k">DIRECCIÓN</td><td>${E(it.direccion)}</td></tr>
         <tr><td class="k">REMATE</td><td>${E(it.remate_corto)}<br><span class="gris">${E(it.mod_txt)}</span></td></tr>
       </tbody></table>
-      ${it.plazo?`<div class="al rojo">${E(it.plazo.texto)}</div>`:''}
       ${it.alertas.map(a=>`<div class="al ${a.clase}">${E(a.texto)}</div>`).join('')}
       ${(it.publicado||[]).map(p=>`<div class="aviso-pub"><span>${E(p.texto)} ¿La cambio por la del diario?</span><div class="fila"><button class="btn2" data-acc="reemplazar" data-man="${it.manual_id}" data-rid="${p.remate_id}">Sí, cambiarla</button><button class="btn2" data-acc="nopub" data-man="${it.manual_id}">No, dejarla a mano</button></div></div>`).join('')}
       <div class="fila"><label class="chk"><input type="checkbox" data-acc="entregado" data-k="${k}" ${it.vv_entregado?'checked':''}>Vale vista entregado</label>
@@ -359,8 +357,6 @@ function tablaCmp(c,tachar){return `<div style="display:flex;flex-direction:colu
 function renderCentro(){
   let h=cabeceraHTML();
   if(UI.modo==='venta'){document.getElementById('centro').innerHTML=h+ventaHTML();return;}   // tabla de venta en vez del calendario
-  const pl=EST.agenda.filter(x=>x.plazo);   // 23 de Diciembre. Plazos del vale vista vencidos o por vencer
-  if(pl.length)h+=`<section class="franja rojo" role="alert"><div style="font-size:22px;font-weight:800">${pl.every(x=>x.plazo.clase==='vencido')?'PLAZO DEL VALE VISTA VENCIDO':'PLAZO DEL VALE VISTA'}</div>${pl.map(x=>`<div class="fila"><div style="flex:1 1 400px;font-size:15px"><b>${E(x.rol)}</b> · ${E(x.tc)}. ${E(x.plazo.texto)}</div><button class="btn2" data-acc="ficha" data-k="${clave(x)}">Ver ficha</button></div>`).join('')}<div style="font-size:13px">Si ya lo entregaste, marca la casilla Vale vista entregado y este aviso desaparece.</div></section>`;
   if(EST.franja_negra.length){const [t,...r]=EST.franja_negra;h+=`<section class="franja negra" role="alert"><div style="font-size:22px;font-weight:800">SIN SINCRONIZAR</div>${[t.replace('SIN SINCRONIZAR. ',''),...r].map(x=>`<div style="font-size:14px">${E(x)}</div>`).join('')}<div style="font-size:13px;color:var(--fn-nota)">El calendario puede no estar al día. Aprieta Actualizar ahora, en el engranaje de arriba a la derecha. Si siguen faltando, la nube todavía no ha leído esas ediciones. Este aviso no se puede cerrar mientras falten.</div></section>`;}
   if(EST.franja_ambar.length)h+=`<section class="franja ambar" role="status"><div style="font-size:15px;font-weight:800">EDICIONES CARGADAS PERO INCOMPLETAS</div>${EST.franja_ambar.map(x=>`<div style="font-size:13px">${E(x)}</div>`).join('')}</section>`;
   if(EST.cambios.length)h+=`<section class="franja rojo" role="alert"><div class="fila"><div style="flex:1 1 400px;font-size:22px;font-weight:800">${E(EST.titulo_cambios)}</div><button class="btn" style="background:var(--papel);color:var(--rojo)" data-acc="detC">${UI.detC?'Ocultar detalles':'Revisar detalles'}</button></div>${UI.detC?`<div class="detalle">${EST.cambios.map(c=>tablaCmp(c,true)).join('')}<button class="btn" style="align-self:flex-start" data-acc="vistoC">Marcar como visto</button></div>`:''}</section>`;
@@ -438,7 +434,7 @@ function fichaHTML(it,vista){const k=clave(it),al=it.alertas||[],grave=al.some(a
       <div class="tipos" role="group" aria-label="Tipo de entrega">${tipos}</div>
       <table class="planilla grande" aria-label="Entrega del vale vista"><tbody>
       <tr><td class="k">TIPO</td><td>${it.vv_tipo?TIT_VV[it.vv_tipo]:'Sin fecha'}</td></tr>
-      <tr><td class="k">FECHA</td><td style="font-weight:700">${E(it.vv_txt)}${vvPaso(it)?'<div class="al rojo" style="margin-top:6px">Plazo vencido</div>':''}</td></tr>
+      <tr><td class="k">FECHA</td><td style="font-weight:700">${E(it.vv_txt)}</td></tr>
       ${it.vv_llegada?`<tr><td class="k">LLEGADA</td><td style="font-size:14px">${E(it.vv_llegada)}</td></tr>`:''}</tbody></table>
       ${vista?'':`<label class="chk" style="font-size:15px;margin-top:auto"><input type="checkbox" data-acc="entregado" data-k="${k}" ${it.vv_entregado?'checked':''}>Vale vista entregado</label>`}</section>
   </div>
@@ -452,7 +448,7 @@ function irAFicha(){const f=document.getElementById('ficha');if(f)f.scrollIntoVi
 // --- Panel derecho (buscador, causa a mano y ficha) -----------------------------------------------------------------
 function tarjetaRes(it){const sd=!it.modalidad||it.modalidad==='sin_dato';return `<article class="tarjeta"${sd?' style="border:2px solid var(--famb-borde)" title="El aviso no dice la modalidad"':''}>${sd?'<div class="peq" style="color:var(--amb-tx);font-weight:700">El aviso no dice la modalidad</div>':''}<div class="rol" style="color:var(--cafe)">${E(it.rol)}${it.inmueble?` · ${E(it.inmueble)}`:""}</div><div class="car">${E(it.caratula)}</div><div class="peq gris">${E(it.tribunal)}</div>
   <div class="peq"><span class="gris">Dirección</span> ${E(it.direccion)}</div>
-  <div class="peq"><span class="gris">Remate</span> ${E(it.remate_corto)} · ${E(it.mod_txt)}</div><div class="peq"><span class="gris">Vale vista</span> ${E(it.vv_txt)}${vvPaso(it)?' <b style="color:var(--rojo)">Plazo vencido</b>':''}</div>
+  <div class="peq"><span class="gris">Remate</span> ${E(it.remate_corto)} · ${E(it.mod_txt)}</div><div class="peq"><span class="gris">Vale vista</span> ${E(it.vv_txt)}</div>
   <div class="peq"><span class="gris">Monto VV</span> ${E(it.monto)}${etiquetas(it)}${pesosHTML(it)}</div><div class="gris" style="font-size:11px">${E(it.pub_txt)}</div>${linksHTML(it.pubs,'Ver aviso')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${it.en_calendario?`<div class="peq" style="font-weight:700;color:var(--ok);padding:8px 0">Ya está en tu calendario</div><button class="btn2" style="min-height:44px" data-acc="ficha" data-k="b${it.bien_id}">Revisar ficha</button>`
     :`<button class="btn" data-acc="agendar" data-rid="${it.remate_id}">Agregar al calendario</button><button class="btn2" style="min-height:44px" data-acc="fichaRes" data-rid="${it.remate_id}">Revisar ficha</button>`}</div></article>`;}

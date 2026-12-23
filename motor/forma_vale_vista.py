@@ -85,7 +85,7 @@ def como_llenar(tribunal: str | None, texto: str | None) -> dict:
         elif not tipo:
             tipo, de_regla = "endosable", True
     if orden == "postor":      # 23 de Diciembre (auditoría). El 14° Civil pide el vale vista "tomado a propia orden"
-        alertas.append("El aviso lo pide a la orden del propio postor, y arriba sale el nombre del tribunal. Antes de sacarlo, pregunta en el tribunal o en el banco a nombre de quién va.")
+        alertas.append("Este aviso pide el vale vista a la orden del propio postor, para endosarlo en la subasta. Arriba sale el nombre del tribunal, que es la regla general. Lee la frase del aviso.")
     nada = "El aviso no lo dice" if texto is not None else "Sin dato, la causa se agregó a mano"
     tipo_txt = TIPO_TXT.get(tipo, nada)
     if de_regla:

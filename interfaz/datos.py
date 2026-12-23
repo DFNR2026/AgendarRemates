@@ -147,39 +147,13 @@ def texto_vv(desde, hasta, origen=None, regla=None):
     return txt + (" (el desde es estimado)" if origen == "estimado_dia_siguiente_edicion" else "")
 
 
-def aviso_plazo(it, hoy, ahora="00:00"):
-    """23 de Diciembre (auditoría, aprobado por Diego). Aviso grande de una causa agendada cuya entrega del vale vista vence hoy, el
-    próximo día hábil o ya venció sin marcarla como entregada. None si no hay nada que avisar. Lo que se entrega en el mismo remate no
-    se avisa aquí, y tampoco un remate que ya pasó."""
-    hasta = it.get("vv_hasta")
-    if not hasta or it.get("vv_entregado") or it.get("vv_tipo") == "remate" or (it.get("fecha_remate") or "9999") < hoy:
-        return None
-    dia, hora = hasta[:10], _hora(hasta)
-    a_las = f" a las {hora}" if hora else ""
-    if dia < hoy or (dia == hoy and hora and hora <= ahora):
-        return {"clase": "vencido", "texto": f"La entrega del vale vista VENCIÓ el {corta(dia)}{a_las} y no está marcada como entregada."}
-    if dia == hoy:
-        return {"clase": "hoy", "texto": f"La entrega del vale vista vence HOY{a_las}."}
-    from motor.vale_vista import habil
-    d = dt.date.fromisoformat(hoy) + dt.timedelta(days=1)
-    manana = d.isoformat()
-    while not habil(d) and d.isoformat() < dia:
-        d += dt.timedelta(days=1)
-    if d.isoformat() == dia:
-        return {"clase": "manana", "texto": f"La entrega del vale vista vence {'MAÑANA' if dia == manana else 'el próximo día hábil'}, {corta(dia)}{a_las}."}
-    return None
-
-
 def nota_vispera(hasta, regla=None):
-    """23 de Diciembre (auditoría). Los bancos no atienden en sucursal el 31 de Diciembre, así que el vale vista se saca antes. El
-    horario de los tribunales el 24 y el 31 no se encontró publicado, por eso solo se pide confirmarlo. No mueve ninguna fecha."""
+    """23 de Diciembre (auditoría). Dato de horario para la ficha cuando el último día de entrega es el 24 o el 31 de Diciembre. No
+    dice qué hacer ni mueve fechas. Cuándo sacar y entregar el vale vista lo decide Diego, el programa no lo vigila."""
     if not hasta or regla == "en_el_remate" or hasta[5:10] not in ("12-24", "12-31"):
         return None
-    t = "El plazo cae en víspera de feriado. Confirma antes a qué hora atiende el tribunal ese día."
-    if hasta[5:10] == "12-31":
-        from motor.vale_vista import habil_antes
-        t = f"Los bancos no atienden en sucursal el 31 de Diciembre. Saca el vale vista a más tardar el {corta(habil_antes(dt.date.fromisoformat(hasta[:10])).isoformat())}. " + t
-    return t
+    return ("El 31 de Diciembre los bancos no atienden en sucursal, y el horario del tribunal ese día no está confirmado." if hasta[5:10] == "12-31"
+            else "El 24 de Diciembre es víspera de feriado y el horario del tribunal ese día no está confirmado.")
 
 
 def tipo_vv(desde, hasta, regla=None):
@@ -338,9 +312,6 @@ def agenda(con, hoy):
         out.append(it)
     for m in manuales(con):
         out.append(m)
-    ahora = dt.datetime.now().strftime("%H:%M") if hoy == dt.date.today().isoformat() else "00:00"
-    for it in out:
-        it["plazo"] = aviso_plazo(it, hoy, ahora)
     return sorted(out, key=lambda x: (x["fecha_remate"] or "9999", x.get("hora") or ""))
 
 

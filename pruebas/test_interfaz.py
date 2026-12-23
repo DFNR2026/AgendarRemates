@@ -228,19 +228,12 @@ revisar("F2-04. la tarjeta muestra el año errado", all(" de 2025" in x["remate_
 revisar("F2-04. un aviso con fecha errada de hace más de 60 días ya no sale", D.buscar(con, "2026-12-10", rol="20712", edicion="2026-10-06")["total"] == 0)
 revisar("F2-04. con hoy el 21 de Octubre un remate del 20 que de verdad pasó no sale", all(
         x["fecha_remate"] >= "2026-10-21" or x["fecha_remate"] < x["edicion"] for x in D.buscar(con, "2026-10-21", limite=1000)["resultados"] if x["fecha_remate"]))
-# 23 de Diciembre (auditoría, aprobado por Diego). Aviso grande del plazo del vale vista.
+# 23 de Diciembre (Diego). El programa no vigila si el vale vista se sacó o se entregó. Es una ayuda visual para manejar horarios.
 _pag = (RAIZ / "interfaz" / "agenda.html").read_text(encoding="utf-8")
-_it = {"vv_hasta": "2026-12-21 11:00", "vv_entregado": False, "vv_tipo": "dia", "fecha_remate": "2026-12-23"}
-_pz = lambda hoy, ahora="00:00", **k: (D.aviso_plazo({**_it, **k}, hoy, ahora) or {}).get("clase")
-revisar("plazo. el viernes avisa que vence el próximo día hábil", _pz("2026-12-18") == "manana")
-revisar("plazo. el jueves antes no avisa", _pz("2026-12-17") is None)
-revisar("plazo. el mismo día antes y después de la hora", (_pz("2026-12-21", "10:59"), _pz("2026-12-21", "11:00")) == ("hoy", "vencido"))
-revisar("plazo. vencido con el remate por delante, y callado si el remate ya pasó", (_pz("2026-12-23"), _pz("2026-12-24")) == ("vencido", None))
-revisar("plazo. entregado, en el remate o sin fecha no avisa", (_pz("2026-12-23", vv_entregado=True), _pz("2026-12-23", vv_tipo="remate"), _pz("2026-12-23", vv_hasta=None)) == (None, None, None))
-revisar("plazo. los tipos que usa la agenda para la entrega en el remate", D.tipo_vv("2026-12-23 12:00", "2026-12-23 12:00", "en_el_remate") == "remate")
-revisar("plazo. cada causa agendada lo trae y la página lo pinta", all("plazo" in x for x in D.estado(con, HOY)["agenda"]) and "PLAZO DEL VALE VISTA VENCIDO" in _pag and "it.plazo.texto" in _pag)
-revisar("víspera. el 31 manda a sacar el vale vista el 30 y el 24 pide confirmar el horario", "Mié. 30 Dic." in D.nota_vispera("2026-12-31 12:00") and "Confirma" in D.nota_vispera("2026-12-24 12:00")
-        and D.nota_vispera("2026-12-23 12:00") is None and D.nota_vispera("2026-12-31 12:00", "en_el_remate") is None)
+revisar("sin alertas de plazo del vale vista", not hasattr(D, "aviso_plazo") and "Plazo vencido" not in _pag and "PLAZO DEL VALE VISTA" not in _pag and "vvPaso" not in _pag
+        and all("plazo" not in x for x in D.estado(con, "2026-12-01")["agenda"]))
+revisar("víspera. dato de horario del 24 y del 31, sin decir qué hacer", "bancos no atienden" in D.nota_vispera("2026-12-31 12:00") and "24 de Diciembre" in D.nota_vispera("2026-12-24 12:00")
+        and "Saca" not in D.nota_vispera("2026-12-31 12:00") and D.nota_vispera("2026-12-23 12:00") is None and D.nota_vispera("2026-12-31 12:00", "en_el_remate") is None)
 _b21 = D.buscar(con, HOY, tribunal="21° Juzgado Civil de Santiago")
 revisar("buscador. dice cuántos avisos sin tribunal calzan con los otros filtros", _b21["sin_tribunal"] == sum(1 for x in D.buscar(con, HOY)["resultados"] if x["tribunal"] == "Sin tribunal") > 0, str(_b21["sin_tribunal"]))
 revisar("buscador. los remates sin fecha dejan de salir a los 60 días", (con.execute("UPDATE remates SET fecha_remate = NULL WHERE id = (SELECT MIN(remate_id) FROM v_buscador)"), any(not x["fecha_remate"] for x in D.buscar(con, HOY, limite=9999)["resultados"]))[1] and not any(not x["fecha_remate"] for x in D.buscar(con, "2027-06-01", limite=9999)["resultados"]))
