@@ -215,6 +215,14 @@ revisar("F2-05. el flujo no toma una marca fallida como hecha y deja seguir al �
 # 15. 22 de Diciembre (auditoría). Edición publicada a medias. El lector avisa y ahora cuenta como problema.
 _AL = ["B11 dice que siguen avisos en C9, pero esa página no existe en la edición"]
 S = Supa()
+def _se_cae(f): raise KeyError("B4")
+def _con_error(S, final):
+    try: D.correr(S, F, "real", final, AHORA, lector(DEL_DIA, 8), _se_cae)
+    except KeyError: return True
+_S27 = Supa()
+revisar("28-12. si el programa se cae y no es el último, no deja marca", _con_error(_S27, False) and _S27.marca(f"marcas/{F}.json") is None)
+revisar("28-12. en el último deja la captura y la marca fallida con el error", _con_error(_S27, True) and (_S27.marca(f"marcas/{F}.json") or {}).get("estado") == "fallida"
+        and "KeyError" in _S27.marca(f"marcas/{F}.json")["motivo"] and any("capturas/" in k for k in _S27.a), str(list(_S27.a)))
 revisar("a medias y no es el último. sale con 2 y sin marca", D.correr(S, F, "real", False, AHORA, lector(DEL_DIA, 8, _AL), nada) == 2 and S.marca(f"marcas/{F}.json") is None)
 D.correr(S, F, "real", True, AHORA, lector(DEL_DIA, 8, _AL), carga())
 revisar("a medias en el último intento. marca incompleta con el motivo", (S.marca(f"marcas/{F}.json") or {}).get("estado") == "incompleta"

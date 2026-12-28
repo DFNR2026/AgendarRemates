@@ -195,7 +195,15 @@ def correr(E, fecha: str, modo: str, final: bool, ahora: datetime, leer=leer_dia
         log("Se reintenta en el próximo intento.")
         return 2
 
-    res = cargar(fecha)
+    try:
+        res = cargar(fecha)
+    except Exception as e:
+        # 28 de Diciembre. El 27 la carga se cayó 7 veces y no quedó nada en Supabase para saber por qué. En el último intento se guarda la
+        # captura y una marca fallida con el error. La marca fallida se vuelve a intentar los días siguientes.
+        if final:
+            subir_captura()
+            poner_marca("fallida", f"Error del programa al cargar. {type(e).__name__} {e}")
+        raise
     vv, dr = res.get("vale_vista") or {}, res.get("direccion") or {}
     pend = (vv.get("sin_ia") or 0) + (dr.get("sin_ia") or 0)
     nuevas = contar_ia() - ia_antes

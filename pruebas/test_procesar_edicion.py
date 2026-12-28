@@ -234,5 +234,15 @@ with tempfile.TemporaryDirectory() as tmp:
             and not any(":" in x for x in _l13), str(_l13))
     Z.close()
 
+# 28 de Diciembre. El 27 un bloque traía la página B4, que el lector no guardó, y la edición completa se cayó con KeyError.
+import json as _js27, shutil as _sh27, tempfile as _tf27
+from pathlib import Path as _P27
+from motor.procesar_edicion import desde_captura as _dc27, CAPTURAS as _C27
+_t27 = _P27(_tf27.mkdtemp()) / "x"; _sh27.copytree(_C27 / "2026-10-14", _t27)
+_n27 = _js27.loads((_t27 / "navegacion.json").read_text(encoding="utf-8")); _bien = _dc27("2026-10-14")
+_n27["rollos"] = [["B4", "B6"]] + _n27["rollos"]; (_t27 / "navegacion.json").write_text(_js27.dumps(_n27), encoding="utf-8")
+_mal = _dc27("2026-10-14", _t27)
+revisar("una página del orden que no se guardó no bota la edición, y queda la alarma", [a.texto for a in _mal[2]] == [a.texto for a in _bien[2]] and "B4, B6" in _mal[0]["alarmas"] and _mal[0]["estado"] == "con_alarmas")
+_sh27.rmtree(_t27.parent)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")
 sys.exit(1 if FALLAS else 0)

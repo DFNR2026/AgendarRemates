@@ -467,6 +467,13 @@ def desde_captura(fecha: str, carpeta: Path | None = None):
     por_nombre = {p["pagina"]: p for p in nav["paginas_con_remates"]}
     paginas, cortados, roles, propias, finales = [], [], set(), [], []
     for rollo_nombres in nav["rollos"]:
+        # 28 de Diciembre. Una página citada por una flecha pero que el lector no guardó ya no bota la edición completa. Se avisa y se sigue.
+        faltan = [n for n in rollo_nombres if n not in por_nombre]
+        if faltan:
+            propias.append(f"La página {', '.join(faltan)} aparece en el orden de lectura pero no trae la cornisa de remates y no se guardó. Se leyó el resto.")
+            rollo_nombres = [n for n in rollo_nombres if n in por_nombre]
+        if not rollo_nombres:
+            continue
         for n in rollo_nombres:
             paginas.append({"nombre": n, "cuerpo": n[0], "numero": int(n[1:]), "id_pagina": por_nombre[n]["id"],
                             "orden_rollo": len(paginas) + 1, "texto": (d / por_nombre[n]["archivo"]).read_text(encoding="utf-8")})
@@ -482,7 +489,9 @@ def desde_captura(fecha: str, carpeta: Path | None = None):
         cortados.append(cortar(rollo, marcas))
         roles |= {(r[1], r[2]) for r in roles_en(rollo)}
     # Basta que un cuerpo muestre el final. En 74 ediciones solo el 13 de Octubre (B10) da una falsa alarma.
-    if not any(ok for _, ok in finales):
+    if not cortados:
+        cortados.append([])
+    if finales and not any(ok for _, ok in finales):
         propias.append(f"{A_MEDIAS} La página {finales[-1][0]} es la última con remates y no muestra dónde termina la sección. "
                        "Puede faltar una página. Revisa la edición en el diario.")
     avisos, alertas, resumen = unir_rollos(cortados)

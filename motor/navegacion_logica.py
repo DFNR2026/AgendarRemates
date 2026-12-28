@@ -85,6 +85,11 @@ def ordenar(paginas: list[Pagina]) -> Resultado:
             if origen not in por_clave:
                 alarmas.append(f"{p.nombre} dice que vienen avisos de {origen[0]}{origen[1]}, pero esa página no existe en la edición")
                 continue
+            # 28 de Diciembre. "Viene de página B4" también lo usan las noticias que siguen en otra página. Si ninguna de las dos trae la
+            # cornisa 1616 no son remates. El 27 de Diciembre B4 y B6 entraron como un bloque de remates y la lectura se cayó.
+            if origen not in con_cornisa and p.clave not in con_cornisa:
+                notas.append(f"{p.nombre} dice que viene de {por_clave[origen].nombre}, pero ninguna trae la cornisa 1616. No se cuentan como remates.")
+                continue
             if siguiente.get(origen) != p.clave:
                 alarmas.append(f"{p.nombre} dice que vienen avisos de {por_clave[origen].nombre}, pero esa página no lo anuncia")
                 siguiente.setdefault(origen, p.clave)

@@ -112,5 +112,12 @@ revisar("alarma por hueco dentro del cuerpo", any("Hueco" in a for a in r.alarma
 r = ordenar([Pagina("B", 1, "x", "", cornisas=0)])
 revisar("alarma si ninguna página trae remates", any("Ninguna" in a for a in r.alarmas))
 
+# 28 de Diciembre. El caso del 27. B6 dice que viene de B4 y ninguna trae la cornisa (una noticia que sigue en otra página).
+r = ordenar([Pagina("B", 4, "x"), analizar_pagina(Pagina("B", 6, "x", "economía VIENE DE PÁGINA B 4 texto")), *ed("F6 F7 F8")])
+revisar("27-12. una noticia que sigue en otra página no es un bloque de remates", [[p.nombre for p in x] for x in r.rollos] == [["F6", "F7", "F8"]] and not r.alarmas and any("No se cuentan" in x for x in r.notas), str((r.rollos, r.alarmas)))
+_b6 = analizar_pagina(Pagina("B", 6, "x", "1616 Remates de propiedades VIENEN DE PÁGINA B 4 texto"))
+r = ordenar([Pagina("B", 4, "x"), _b6])
+revisar("si la página que recibe sí trae la cornisa, se avisa y se lee igual que antes", [[p.nombre for p in x] for x in r.rollos] == [["B4", "B6"]] and any("no lo anuncia" in a for a in r.alarmas), str(r.alarmas))
+
 print("\nRESULTADO.", "TODO OK" if not fallas else f"{len(fallas)} FALLAS. " + "; ".join(fallas))
 sys.exit(1 if fallas else 0)

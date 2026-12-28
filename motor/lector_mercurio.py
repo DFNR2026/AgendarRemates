@@ -206,8 +206,9 @@ async def leer_edicion(fecha: date, visible: bool = False, union: str = "salto",
     carpeta = config.CAPTURAS / fecha.isoformat()
     carpeta.mkdir(parents=True, exist_ok=True)
     resumen_paginas = []
+    en_rollos = {p.nombre for r in resultado.rollos for p in r}      # 28 de Diciembre. Toda página que va en un bloque se guarda
     for p in paginas:
-        if p.cornisas or p.salidas or p.entradas:
+        if p.cornisas or p.salidas or p.entradas or p.nombre in en_rollos:
             nombre = f"{p.cuerpo}{p.numero:02d}_{p.id_pagina}.txt"
             (carpeta / nombre).write_text(p.texto, encoding="utf-8", newline="")
             (carpeta / nombre.replace(".txt", ".geo.json")).write_text(json.dumps(getattr(p, "geo", None), ensure_ascii=False), encoding="utf-8")

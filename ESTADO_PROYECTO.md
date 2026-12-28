@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO AGENDAR_REMATES (documento vivo)
 
-Actualizado el 23 de Diciembre de 2026, al cerrar la auditoría integral (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
+Actualizado el 28 de Diciembre de 2026, con el arreglo de la edición del 27 que no se leyó (BITACORA_2026-12-28.md). La auditoría integral se cerró el 23 (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
 
 ## Qué es
 
@@ -14,6 +14,7 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ✅ Motor de lectura, base de datos, agenda, lector diario en la nube, requisitos para participar, imprimir vale vista, historial y Ventas
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
 ✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
+🔄 Edición del domingo 27 de Diciembre. La nube se cayó al cargarla. Arreglo hecho el 28, falta el push y ver que la corrida de las 8:35 la recupere
 ⬜ Lo de la lista Pendientes
 
 ## Al abrir un chat nuevo
@@ -31,6 +32,7 @@ Esperan un dato o una decisión de Diego.
 4. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
 5. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo.
 6. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube, y cuando una propiedad queda repartida en dos fichas o dos quedan en una (H2-02, H2-07 y H2-08 de la bitácora del 23).
+7. El repositorio de GitHub es PÚBLICO (visto el 28 de Diciembre). Tiene Escritos_PJUD con nombres de personas. Pasarlo a privado gasta minutos de GitHub Actions del plan (2.000 al mes en el gratuito, según su documentación). Antes hay que medir cuánto usa la nube, junto con el Mercurio.
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
