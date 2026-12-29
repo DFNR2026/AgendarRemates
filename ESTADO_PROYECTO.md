@@ -15,17 +15,22 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
 ✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
 🔄 Edición del domingo 27 de Diciembre. La nube se cayó al cargarla. Arreglo hecho y subido el 28, falta ver que la corrida de las 8:35 del 29 la recupere
-⬜ Lo de la lista Pendientes
+✅ Aviso de "posible misma propiedad" en la ficha y todas las decisiones pendientes respondidas (28 de Diciembre)
+⬜ Lo de la lista Pendientes, nada urgente
 
 ## Al abrir un chat nuevo
 
-1. Pedir a Diego el permiso para borrar archivos en D:\Agendar_Remates (git y SQLite borran sus archivos de bloqueo, y el permiso vence seguido). Mirar git status y git log.
+1. Si se va a escribir algo, pedir a Diego el permiso para borrar archivos en D:\Agendar_Remates (git y SQLite borran sus archivos de bloqueo, y el permiso vence seguido). Mirar git status y git log.
 2. Correr todas las pruebas antes de tocar el código, en una copia fuera de la carpeta (ver Cómo se corre). Deben terminar todas en TODO OK.
 3. Leer la última bitácora y la lista Pendientes.
 
 ## Pendientes
 
 Ninguna decisión pendiente de Diego al 28 de Diciembre.
+
+Por comprobar. Que el domingo 27 de Diciembre se haya recuperado en la corrida de las 8:35 del 29. Está bien si la agenda muestra esa edición (tabla ediciones de agendar_remates.db, después de que Diego la abra) o si en Supabase existe marcas/2026-12-27.json con estado listo. El arreglo está en el commit 6f85baf y en la bitácora del 28. Si volvió a fallar, la marca fallida trae el error y la captura quedó guardada para revisarla. Se reintenta sola hasta 7 días atrás, es decir hasta el 3 de Enero. Cuando esté comprobado, borrar este párrafo y la línea 🔄 de Dónde estamos.
+
+Sugerido a Diego el 23 de Diciembre, opcional y sin respuesta. Renovar la contraseña del Mercurio (va en config.py y en los secretos de GitHub) y borrar la llave remates-push de GitHub si ya no se usa.
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
@@ -120,7 +125,7 @@ Pantalla.
 - El aviso de feriados provisorios sale desde el 20 de Diciembre del año anterior hasta que se cargue la lista. Los 17 feriados de 2027 se cargaron el 21 de Diciembre desde la prensa (El Desconcierto y Meganoticias), porque feriados.cl no respondió.
 
 Requisitos para participar.
-- Decisión de Diego del 13 de Noviembre. REQUISITOS PARA PARTICIPAR. Algunos tribunales piden más que el vale vista (correo previo, trámite por la Oficina Judicial Virtual, Clave Única, copia de la cédula, datos de contacto, formulario). El programa los lee con patrones fijos, sin IA (motor\requisitos.py), del aviso de cada causa, y los muestra SOLO en la ficha, en la caja "Requisitos para participar", con el plazo en palabras del aviso, a quién escribir y la frase. Cada causa muestra lo que dice su propio aviso. Si el tribunal tiene un patrón fuerte y el aviso no lo trae, la caja advierte que se rompió el patrón, y el paso siguiente es buscar en las bases aprobadas o propuestas y, si no está, preguntar al tribunal. Nunca se asume el requisito. El equipo y el link de Zoom SÍ se muestran. El Registro de Deudores de Alimentos es irrelevante y no se lee. EXCEPCIÓN puesta por Claude el 23 de Diciembre, dentro de los pendientes que Diego aprobó. Si el aviso obliga al postor a llevar el certificado de ese registro para ser admitido (17° Civil, 8 causas), sí se muestra. Lo de después de adjudicar (firma del acta, pago del saldo, devolución) queda para el futuro, anotado en REQUISITOS_PARTICIPAR.md. Los n se cuentan por causa. El correo que se muestra es el del aviso de esa causa. La palabra correo sola no es un requisito (en el 2° y el 26° es para el pago del saldo y en el 8° para consultas). Patrón fuerte es 80% de las causas y al menos 10 causas, propuesto por Claude y SIN confirmar por Diego. La tabla medida está en db\requisitos_patron.json y no se actualiza sola (pruebas\medir_requisitos.py sobre una copia). Bitácora del 13.
+- Decisión de Diego del 13 de Noviembre. REQUISITOS PARA PARTICIPAR. Algunos tribunales piden más que el vale vista (correo previo, trámite por la Oficina Judicial Virtual, Clave Única, copia de la cédula, datos de contacto, formulario). El programa los lee con patrones fijos, sin IA (motor\requisitos.py), del aviso de cada causa, y los muestra SOLO en la ficha, en la caja "Requisitos para participar", con el plazo en palabras del aviso, a quién escribir y la frase. Cada causa muestra lo que dice su propio aviso. Si el tribunal tiene un patrón fuerte y el aviso no lo trae, la caja advierte que se rompió el patrón, y el paso siguiente es buscar en las bases aprobadas o propuestas y, si no está, preguntar al tribunal. Nunca se asume el requisito. El equipo y el link de Zoom SÍ se muestran. El Registro de Deudores de Alimentos es irrelevante y no se lee. EXCEPCIÓN puesta por Claude el 23 de Diciembre, dentro de los pendientes que Diego aprobó. Si el aviso obliga al postor a llevar el certificado de ese registro para ser admitido (17° Civil, 8 causas), sí se muestra. Lo de después de adjudicar (firma del acta, pago del saldo, devolución) queda para el futuro, anotado en REQUISITOS_PARTICIPAR.md. Los n se cuentan por causa. El correo que se muestra es el del aviso de esa causa. La palabra correo sola no es un requisito (en el 2° y el 26° es para el pago del saldo y en el 8° para consultas). Patrón fuerte es 80% de las causas y al menos 10 causas, propuesto por Claude y confirmado por Diego el 28 de Diciembre. La tabla medida está en db\requisitos_patron.json y no se actualiza sola (pruebas\medir_requisitos.py sobre una copia). Bitácora del 13.
 - Decisión de Diego del 18 de Diciembre. PROCEDIMIENTO DEL TRIBUNAL revisado a mano. El 23° Civil tiene su procedimiento (protocolo de remate telemático más lo visto en C-11543-2023) en db\procedimientos_tribunal.json, y sale arriba de la caja Requisitos para participar de cada causa de ese tribunal, con la fecha de revisión y una alerta roja que pide conversarlo con Claude adjuntando las bases de esa causa para corroborar que nada cambió. Se agregan otros tribunales igual, cuando Diego los revise con Claude. Bitácora del 18.
 
 Ventas (11 de Diciembre).
@@ -132,9 +137,9 @@ Ventas (11 de Diciembre).
 - La página recalcula con calcV(), que debe dar lo mismo que calcular() de interfaz\venta.py. Si se cambia una, se cambia la otra (pruebas\test_venta.py las compara).
 - Los portales de pago por comuna salen de db\portales_pago.json. Ese archivo y PORTALES_PAGO.md los escribe db\generar_portales.py y no se corrigen a mano.
 
-- Decisión de Diego del 28 de Diciembre. Aviso "posible misma propiedad" en la ficha (interfaz\misma_propiedad.py). Se calcula al mostrarla y no une ni separa nada en la base. También avisa cuando una ficha junta dos inscripciones distintas.
-
-- Decisión de Diego del 28 de Diciembre. Se quedan como están el umbral del patrón fuerte de los requisitos (80% de las causas y 10 causas al menos) y la regla de no reemplazar una edición ya cargada con avisos aunque la nube la lea mejor después (H2-02).
+Decisiones del 28 de Diciembre.
+- Aviso "posible misma propiedad" en la ficha (interfaz\misma_propiedad.py). Se calcula al mostrarla y no une ni separa nada en la base. También avisa cuando una ficha junta dos inscripciones distintas. Va en ámbar y sale en las dos fichas (eso lo puso Claude y Diego no lo objetó).
+- Se quedan como están el umbral de los requisitos (80% de las causas y 10 causas al menos) y la regla de no reemplazar una edición ya cargada con avisos aunque la nube la lea mejor después (H2-02).
 
 ## Documentos y dónde está cada cosa
 
@@ -190,7 +195,7 @@ La base real no se carga ni se cambia sin la aprobación de Diego. Ninguna prueb
 - Separar lo verificado de lo supuesto y dar un porcentaje de confianza cuando sea menor a 90%. Ningún arreglo sin causa raíz con evidencia.
 - Una variable por prueba, con su medición antes y después. Para medir un cambio de lectura se saca una foto de todos los avisos de una copia de la base y de todas las capturas, antes y después, y se comparan.
 - El repositorio de GitHub es PÚBLICO por decisión de Diego. No es un hallazgo ni se le vuelve a preguntar. Las claves y config.py siguen fuera de git.
-- El código lo escribe Claude en el PC de Diego y también hace los commits, firmados DFNR2026 con git -c user.name y user.email. El push lo hace Diego en PowerShell. Claude Code solo cuando haga falta (pruebas con el .venv de Windows o antes de algo importante), con el texto en un solo bloque y un reporte .md al final. El shell de Claude no llega a GitHub ni a la API de Anthropic.
+- El código lo escribe Claude en el PC de Diego y también hace los commits, firmados DFNR2026 con git -c user.name y user.email. El push lo hace Diego en PowerShell. Claude Code solo cuando haga falta (pruebas con el .venv de Windows o antes de algo importante), con el texto en un solo bloque y un reporte .md al final. El shell de Claude no llega a GitHub, a Supabase ni a la API de Anthropic. Las marcas de Supabase se miran con el conector de Supabase (proyecto Agendar_Calendario) y las corridas de GitHub con el Chrome de Diego.
 - Los prompts de apertura de un chat nuevo se entregan en el chat, en un recuadro para copiar y pegar. Nunca en archivos .md. Pedido de Diego del 15 de Octubre.
 - REGLA de Diego del 10 de Noviembre. Cada vez que Diego pida un prompt de apertura, el chat que lo genera deja ESTE ARCHIVO completamente actualizado ANTES de entregar el prompt (cabecera, decisiones nuevas, Dónde estamos, Próximo paso y Forma de trabajo), y lo verifica en la carpeta de Diego. Nunca se deja esa tarea al chat nuevo, porque no tiene el contexto de lo trabajado y este archivo es lo primero que lee. Lo que se haya hecho y no esté aquí, para el chat nuevo no existe.
 - Este archivo no guarda registro. Lo hecho va a la bitácora del día, y aquí se cambia la regla o se borra el pendiente.
