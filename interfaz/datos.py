@@ -13,6 +13,7 @@ from db.crear_base import aviso_feriados
 from motor import forma_vale_vista as FV
 from motor import requisitos as RQ
 from motor.republicaciones import CAMPOS
+from interfaz.misma_propiedad import alertas_misma_propiedad
 from motor.sincronizacion import estado_sincronizacion
 
 try:
@@ -263,6 +264,10 @@ def armar(con, remate_id, extra=None):
     vispera = nota_vispera(f["vv_hasta"], f["vv_regla"])
     if vispera:
         al.append({"tipo": "condicion_especial", "texto": vispera, "clase": "ambar"})
+    # 28 de Diciembre (Diego). La misma propiedad en dos fichas, o dos en una. Reemplaza a la alerta que solo comparaba el texto idéntico.
+    misma = alertas_misma_propiedad(con, f["bien_id"], f["aviso_id"], f["rol"], f["anio"])
+    if misma:
+        al = [a for a in al if a["tipo"] != "posible_republicacion"] + [{"tipo": "posible_republicacion", "texto": t, "clase": "ambar"} for t in misma]
     pubs = publicaciones(con, f["bien_id"])
     vigentes = [p for p in pubs if not p["ant"]]
     din = dinero(f)

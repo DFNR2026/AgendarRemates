@@ -14,7 +14,7 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ✅ Motor de lectura, base de datos, agenda, lector diario en la nube, requisitos para participar, imprimir vale vista, historial y Ventas
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
 ✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
-🔄 Edición del domingo 27 de Diciembre. La nube se cayó al cargarla. Arreglo hecho el 28, falta el push y ver que la corrida de las 8:35 la recupere
+🔄 Edición del domingo 27 de Diciembre. La nube se cayó al cargarla. Arreglo hecho y subido el 28, falta ver que la corrida de las 8:35 del 29 la recupere
 ⬜ Lo de la lista Pendientes
 
 ## Al abrir un chat nuevo
@@ -26,13 +26,10 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ## Pendientes
 
 Esperan un dato o una decisión de Diego.
-1. Copia fuera del disco D de lo que solo vive en el PC (agendadas, quitadas, a mano, historial), unos 6 KB. Lo demás está en Supabase. Propuesta, un archivo pequeño en el OneDrive de Diego (5 GB como máximo). Las 19 copias "_antes_" ocupan 302 MB en respaldos.
-2. Regla del 24° Civil, el vale vista lo toma quien va a pujar y no un tercero (bases aprobadas de C-20934-2023). Ofrecida el 26 de Noviembre y sin respuesta.
+1. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo. Diego preguntó qué es el 28 de Diciembre y se le explicó.
+2. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre. Misma conversación.
 3. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
-4. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre.
-5. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo.
-6. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube, y cuando una propiedad queda repartida en dos fichas o dos quedan en una (H2-02, H2-07 y H2-08 de la bitácora del 23).
-7. El repositorio de GitHub es PÚBLICO (visto el 28 de Diciembre). Tiene Escritos_PJUD con nombres de personas. Pasarlo a privado gasta minutos de GitHub Actions del plan (2.000 al mes en el gratuito, según su documentación). Antes hay que medir cuánto usa la nube, junto con el Mercurio.
+4. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube (H2-02 de la bitácora del 23).
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
@@ -47,7 +44,7 @@ Sin importancia por ahora (Diego, 23 de Diciembre). El 14° Civil pide el vale v
 
 Futuro sin fecha. Lo de después de adjudicar por tribunal (firma del acta, pago del saldo, devolución, anotado en REQUISITOS_PARTICIPAR.md). Google Calendar o celular. Cómo agrupar varias entregas en una sola visita al tribunal.
 
-Descartado por Diego, no volver a proponer. Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
+Descartado por Diego, no volver a proponer. Poner el repositorio de GitHub en privado, los avisos del Mercurio y las causas de remates son públicos (28 de Diciembre, ya lo había dicho antes). Copia de la agenda en OneDrive y regla del 24° Civil (28 de Diciembre). Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
 
 Hallazgos de la auditoría del 30 de Octubre (historico\reportes\REPORTE_AUDITORIA_2026-10-30.md). Todo cerrado, menos los menores que nunca tuvieron una respuesta escrita, F1-05, F1-08, F2-09, F2-10, F2-11, F2-12, F3-02, F3-09, F3-11 y F3-12. F2-07 y F3-10 quedaron cubiertos en parte por los arreglos del 23 de Diciembre.
 
@@ -139,6 +136,8 @@ Ventas (11 de Diciembre).
 - La página recalcula con calcV(), que debe dar lo mismo que calcular() de interfaz\venta.py. Si se cambia una, se cambia la otra (pruebas\test_venta.py las compara).
 - Los portales de pago por comuna salen de db\portales_pago.json. Ese archivo y PORTALES_PAGO.md los escribe db\generar_portales.py y no se corrigen a mano.
 
+- Decisión de Diego del 28 de Diciembre. Aviso "posible misma propiedad" en la ficha (interfaz\misma_propiedad.py). Se calcula al mostrarla y no une ni separa nada en la base. También avisa cuando una ficha junta dos inscripciones distintas.
+
 ## Documentos y dónde está cada cosa
 
 - db\LEEME_BASE_DATOS.md. Tablas, vistas y herramientas de mantención.
@@ -192,6 +191,7 @@ La base real no se carga ni se cambia sin la aprobación de Diego. Ninguna prueb
 - Paso a paso, con el mapa "Dónde estamos" al cerrar hitos. Al cerrar un trabajo, lista de lo que se puso sin que Diego lo confirmara.
 - Separar lo verificado de lo supuesto y dar un porcentaje de confianza cuando sea menor a 90%. Ningún arreglo sin causa raíz con evidencia.
 - Una variable por prueba, con su medición antes y después. Para medir un cambio de lectura se saca una foto de todos los avisos de una copia de la base y de todas las capturas, antes y después, y se comparan.
+- El repositorio de GitHub es PÚBLICO por decisión de Diego. No es un hallazgo ni se le vuelve a preguntar. Las claves y config.py siguen fuera de git.
 - El código lo escribe Claude en el PC de Diego y también hace los commits, firmados DFNR2026 con git -c user.name y user.email. El push lo hace Diego en PowerShell. Claude Code solo cuando haga falta (pruebas con el .venv de Windows o antes de algo importante), con el texto en un solo bloque y un reporte .md al final. El shell de Claude no llega a GitHub ni a la API de Anthropic.
 - Los prompts de apertura de un chat nuevo se entregan en el chat, en un recuadro para copiar y pegar. Nunca en archivos .md. Pedido de Diego del 15 de Octubre.
 - REGLA de Diego del 10 de Noviembre. Cada vez que Diego pida un prompt de apertura, el chat que lo genera deja ESTE ARCHIVO completamente actualizado ANTES de entregar el prompt (cabecera, decisiones nuevas, Dónde estamos, Próximo paso y Forma de trabajo), y lo verifica en la carpeta de Diego. Nunca se deja esa tarea al chat nuevo, porque no tiene el contexto de lo trabajado y este archivo es lo primero que lee. Lo que se haya hecho y no esté aquí, para el chat nuevo no existe.

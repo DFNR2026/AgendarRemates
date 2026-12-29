@@ -35,6 +35,42 @@ for f in ["2026-09-01", "2026-10-06", "2026-10-09", "2026-10-10", "2026-10-11", 
     cargar_edicion(con, f, "x", RAIZ / "banco_pruebas" / f)
 uno = lambda sql, *p: con.execute(sql, p).fetchone()[0]
 
+# 28 de Diciembre (Diego). Aviso "posible misma propiedad". Base propia de esta prueba, con los casos reales resumidos.
+from interfaz import misma_propiedad as _MP
+_cm = crear(Path(tmp.name) / "misma.db")
+def _pub(bien, ed, rol, trib, fecha, minimo, direccion=None, ins=None, aviso=None):
+    """Una publicación. aviso agrega el remate a un aviso que ya existe."""
+    q = lambda x, *p: _cm.execute(x, p)
+    q("INSERT OR IGNORE INTO ediciones(fecha, leida_en, estado) VALUES (?, 'x', 'ok')", ed)
+    e = q("SELECT id FROM ediciones WHERE fecha = ?", ed).fetchone()[0]
+    q("INSERT OR IGNORE INTO bienes(clave, creado_en) VALUES (?, 'x')", bien)
+    b = q("SELECT id FROM bienes WHERE clave = ?", bien).fetchone()[0]
+    if aviso is None:
+        n = q("SELECT COUNT(*) FROM avisos").fetchone()[0] + 1
+        aviso = q("INSERT INTO avisos(edicion_id, orden, texto, tipo_id, rol, anio, tribunal) VALUES (?,?,'x','ROL',?,'2025',?)", e, n, rol, trib).lastrowid
+        if ins: q("INSERT INTO citas(aviso_id, campo, valor, metodo, verificada) VALUES (?, 'inscripcion', ?, 'codigo', 1)", aviso, ins)
+    k = q("SELECT COUNT(*) FROM remates WHERE aviso_id = ?", aviso).fetchone()[0] + 1
+    q("INSERT INTO remates(aviso_id, sub_orden, bien_id, direccion, fecha_remate, hora_remate, minimo_monto, minimo_moneda) VALUES (?,?,?,?,?,'12:00',?,'CLP')", aviso, k, b, direccion, fecha, minimo)
+    return b, aviso
+_mis = lambda x, rol: _MP.alertas_misma_propiedad(_cm, x[0], x[1], rol, "2025")
+_a = _pub("a1", "2026-11-09", "1", "3° Juzgado Civil de Santiago", "2026-12-10", 100); _b = _pub("a2", "2026-11-10", "1", "2° Juzgado Civil de Santiago", "2026-12-10", 100)
+revisar("misma propiedad. otro tribunal impreso, igual mínimo, fecha y hora. avisa en las dos fichas", len(_mis(_a, "1")) == len(_mis(_b, "1")) == 1
+        and "10 de Noviembre de 2026" in _mis(_a, "1")[0] and "2° Juzgado" in _mis(_a, "1")[0], str(_mis(_a, "1")))
+_cm.execute("INSERT INTO agenda(bien_id, remate_base_id, agregado_en) SELECT bien_id, id, 'x' FROM remates WHERE bien_id = ?", (_b[0],))
+revisar("misma propiedad. dice cuál está en el calendario", "Esa es la que tienes en el calendario" in _mis(_a, "1")[0] and "calendario" not in _mis(_b, "1")[0])
+_a = _pub("b1", "2026-11-09", "2", "T", "2026-11-26", 50, "Santa Rosa 5741, departamento 507"); _b = _pub("b2", "2026-11-09", "2", "T", "2026-11-26", 50, "Santa Rosa 5741, departamento 607")
+_pub("b1", "2026-11-10", "2", "T", "2026-11-26", 50, "Santa Rosa 5741, departamento 507"); _pub("b2", "2026-11-10", "2", "T", "2026-11-26", 50, "Santa Rosa 5741, departamento 607")
+revisar("misma propiedad. departamentos distintos con igual mínimo no avisan (C-11447-2025)", _mis(_a, "2") == _mis(_b, "2") == [])
+_a = _pub("c1", "2026-11-09", "3", "T", "2026-11-26", 70, "lote 17"); _b = _pub("c2", "2026-11-09", "3", "T", "2026-11-26", 80, "lote 18", aviso=_a[1])
+_c3 = _pub("c3", "2026-12-21", "3", "T", "2027-01-19", 60, "Lote 17")
+revisar("misma propiedad. el lote que sale solo avisa con su lote y no con los otros (C-253-2025)", len(_mis(_a, "3")) == 1 and _mis(_b, "3") == [] and len(_mis(_c3, "3")) == 1)
+_a = _pub("d1", "2026-11-11", "4", "T", "2026-11-24", 13, "Buzo Sobenes 4650, departamento 610", "fojas 82686 n 116606 2010")
+_b = _pub("d1", "2026-12-11", "4", "T", "2026-12-29", 27, "Buzo Sobenes 4650, departamento 1713", "fojas 2694 n 4001 2012")
+revisar("dos propiedades en una ficha avisan (C-2860-2025)", len(_mis(_b, "4")) == 1 and "departamento 610" in _mis(_b, "4")[0] and _mis(_b, "4")[0].startswith(_MP.INICIO_OTRA), str(_mis(_b, "4")))
+_a = _pub("e1", "2026-11-11", "5", "T", "2026-11-24", 13, None, "fojas 1 n 2 2010"); _b = _pub("e1", "2026-12-11", "5", "T", "2026-12-29", 27, None, "fojas 1 n 2 2020")
+revisar("el año de la inscripción mal escrito no avisa (C-6648-2025), y sin rol tampoco", _mis(_b, "5") == [] and _MP.alertas_misma_propiedad(_cm, _b[0], _b[1], None, None) == [])
+_cm.close()
+
 # 1. Formatos. Meses siempre en palabras y montos a la chilena.
 revisar("formatos. fecha larga y corta con el día", (D.larga("2026-11-16"), D.corta("2026-11-16")) == ("Lunes 16 de Noviembre de 2026", "Lun. 16 Nov."))
 revisar("formatos. vale vista de un día con horario", D.texto_vv("2026-11-13 09:00", "2026-11-13 12:00") == "Vie. 13 Nov. de 09:00 a 12:00")
