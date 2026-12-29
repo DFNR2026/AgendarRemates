@@ -26,10 +26,8 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ## Pendientes
 
 Esperan un dato o una decisión de Diego.
-1. Banco de rojos. No se revisa desde Octubre. Mantenerlo o cerrarlo. Diego preguntó qué es el 28 de Diciembre y se le explicó.
-2. Si sigue la corrida semanal de Claude Code con el .venv. La última documentada es del 1 de Noviembre. Misma conversación.
-3. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
-4. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube (H2-02 de la bitácora del 23).
+1. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
+2. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube (H2-02 de la bitácora del 23).
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
@@ -44,7 +42,7 @@ Sin importancia por ahora (Diego, 23 de Diciembre). El 14° Civil pide el vale v
 
 Futuro sin fecha. Lo de después de adjudicar por tribunal (firma del acta, pago del saldo, devolución, anotado en REQUISITOS_PARTICIPAR.md). Google Calendar o celular. Cómo agrupar varias entregas en una sola visita al tribunal.
 
-Descartado por Diego, no volver a proponer. Poner el repositorio de GitHub en privado, los avisos del Mercurio y las causas de remates son públicos (28 de Diciembre, ya lo había dicho antes). Copia de la agenda en OneDrive y regla del 24° Civil (28 de Diciembre). Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
+Descartado por Diego, no volver a proponer. Revisar el banco de rojos (28 de Diciembre, la carpeta se conserva). Corrida semanal con Claude Code (28 de Diciembre, solo antes de algo delicado). Poner el repositorio de GitHub en privado, los avisos del Mercurio y las causas de remates son públicos (28 de Diciembre, ya lo había dicho antes). Copia de la agenda en OneDrive y regla del 24° Civil (28 de Diciembre). Otras direcciones en Ventas. Editar una causa a mano. Campo Mínimo en las causas a mano. Recargar ediciones viejas con el cortador nuevo. F3-04, F3-05 y F1-04 de la auditoría de Octubre. Arreglar lo detectado en remates a los que no irá. Revisar PORTALES_PAGO.md con alguien que conozca las comunas.
 
 Hallazgos de la auditoría del 30 de Octubre (historico\reportes\REPORTE_AUDITORIA_2026-10-30.md). Todo cerrado, menos los menores que nunca tuvieron una respuesta escrita, F1-05, F1-08, F2-09, F2-10, F2-11, F2-12, F3-02, F3-09, F3-11 y F3-12. F2-07 y F3-10 quedaron cubiertos en parte por los arreglos del 23 de Diciembre.
 
