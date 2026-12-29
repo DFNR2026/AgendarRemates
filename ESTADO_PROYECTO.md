@@ -25,9 +25,7 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 
 ## Pendientes
 
-Esperan un dato o una decisión de Diego.
-1. Umbral del patrón fuerte de los requisitos, 80% de las causas y 10 causas al menos. Lo puso Claude.
-2. Qué hacer cuando una edición ya cargada con avisos se lee mejor después en la nube (H2-02 de la bitácora del 23).
+Ninguna decisión pendiente de Diego al 28 de Diciembre.
 
 Por hacer, sin apuro.
 - Ver actuar el arreglo de diario.yml y la alarma nueva con una edición que llegue a medias (bitácoras del 22, punto 3, y del 23).
@@ -135,6 +133,8 @@ Ventas (11 de Diciembre).
 - Los portales de pago por comuna salen de db\portales_pago.json. Ese archivo y PORTALES_PAGO.md los escribe db\generar_portales.py y no se corrigen a mano.
 
 - Decisión de Diego del 28 de Diciembre. Aviso "posible misma propiedad" en la ficha (interfaz\misma_propiedad.py). Se calcula al mostrarla y no une ni separa nada en la base. También avisa cuando una ficha junta dos inscripciones distintas.
+
+- Decisión de Diego del 28 de Diciembre. Se quedan como están el umbral del patrón fuerte de los requisitos (80% de las causas y 10 causas al menos) y la regla de no reemplazar una edición ya cargada con avisos aunque la nube la lea mejor después (H2-02).
 
 ## Documentos y dónde está cada cosa
 
