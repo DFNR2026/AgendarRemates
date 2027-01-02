@@ -129,7 +129,10 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 .tv tbody tr:nth-child(n) td.dest{background:var(--sel)}   /* pesa más que el color de las filas impares */
 .cv.dest{border:2px solid var(--cafe);font-weight:700;font-size:14px;color:var(--tinta)}
 .falta{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--rojo);font-family:var(--letra);white-space:nowrap}
-.lb{font-family:var(--letra);font-size:11px;font-weight:700;color:var(--amb-tx)}
+.lb{font-family:var(--letra);font-size:11px;font-weight:700;color:var(--amb-tx)}.lb.mand{white-space:normal}
+/* Sets semanales (1 de Enero de 2027). En cursiva y con borde punteado lo que no escribió Diego. */
+.cv.auto{font-style:italic;border-style:dashed;color:var(--tinta2)}.veces{margin-top:6px;font-size:12px;font-weight:700;color:var(--amb-tx);line-height:1.3}.pie-v{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:7px}
+.tv tbody tr.corte-v td{background:var(--fondo);color:var(--tinta2);font-size:12.5px;font-weight:800;text-align:left;padding:8px 16px;letter-spacing:.03em}
 /* Dirección y rol que tasó Inciti, y el motivo cuando no hay tasación. Pueden ocupar dos líneas. */
 .nota-v.sii{white-space:normal;max-width:230px;margin-left:auto;color:var(--tinta2)}
 .motivo{display:inline-block;white-space:normal;max-width:200px;text-align:right;font-family:var(--letra);font-size:12px}
@@ -198,6 +201,8 @@ blockquote{margin:0;padding:8px 12px;background:var(--fondo);border-radius:calc(
 a.extra-v{color:var(--cafe)}
 .venta .lb{display:block;font-family:var(--letra);font-size:12px}
 .venta .tv td{line-height:1.35}
+/* 1 de Enero de 2027. La letra de los montos se ajusta al ancho de la pantalla para que entren completos. */
+.venta .tv td.num{font-size:clamp(10px,.68vw,13.5px)}.venta .tv .cv,.venta .tv .cv.dest{font-size:clamp(9.5px,.66vw,13.5px);padding:5px 3px;letter-spacing:-.01em}
 .tv th.g .g-link{display:block;font-weight:400;font-size:12px;margin-top:3px}
 .tv .copiar-v{margin-left:8px;padding:1px 7px;font-size:15px;line-height:1.3;border:1px solid var(--borde,#3a3f47);border-radius:6px;background:transparent;color:inherit;cursor:pointer;vertical-align:middle;opacity:.75}
 .tv .copiar-v:hover{opacity:1}
@@ -513,13 +518,14 @@ const ENGRANAJE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" str
 const COLS_V=[['minimo','Mínimo remate'],['deuda_agua','Deuda agua',1],['deuda_gas','Deuda gas',1],['deuda_luz','Deuda luz',1],['deuda_contribuciones','Deuda contribuciones',1],['deuda_derechos_aseo','Derechos de aseo',1],['puja_maxima','Puja máxima',1],['costo_tramitacion','Tramitaciones y abogados',1],['costo_remodelacion','Remodelación',1],['costos_maximos','Costos máximos'],['inciti','Tasación Inciti'],['tasacion_propiteq','Tasación Propiteq',1],['promedio_tasaciones','Promedio tasaciones'],['precio_venta','Precio venta determinado',1],['delta','Delta esperable'],['retorno_pct','% de retorno'],['margen_objetivo','Margen objetivo y puja sugerida',1]];
 const DEST_V=['puja_maxima'];
 /* 6. Columnas con más ancho, porque llevan varias líneas (Diego, 11 de Diciembre). Las demás se reparten lo que queda. */
-const ANCHO_V={minimo:'8%',inciti:'9%',margen_objetivo:'6.5%'};
+const ANCHO_V={minimo:'8%',inciti:'7%',costo_remodelacion:'4.9%',margen_objetivo:'6.5%',puja_maxima:'5.6%',costos_maximos:'5.6%',tasacion_propiteq:'5.6%',promedio_tasaciones:'5.6%',precio_venta:'5.6%',delta:'5.6%',retorno_pct:'4%'};   // 1 de Enero de 2027. Más aire a las columnas de montos de ocho y nueve cifras, que salían cortados
 /* 7. Montos que vienen puestos y vuelven solos si se borran (igual que en interfaz/venta.py). */
 const POR_DEFECTO_V={costo_tramitacion:500000,costo_remodelacion:1000000};
 /* 1. Títulos con enlace (Diego, 11 de Diciembre). Abren en otra pestaña. */
 const LINK_V={deuda_contribuciones:'https://tgr.gob.cl/tramites-tgr/certificado-de-deuda-de-contribuciones/'};   // columnas destacadas (Diego, 11 de Diciembre)
 const GRUPOS_V=[['Remate',1,'#5CC8DB'],['Deudas de la propiedad',5,'#F07A6A'],['Costos',4,'#F2CF7E'],['Tasaciones',3,'#B49CF0'],['Venta y resultado',4,'#86D19E']];
-const VENTA={filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null,verHist:false,hist:null,seq:0,pend:0};
+/* Sets semanales (Diego, 1 de Enero de 2027). sem vacío es Mis propiedades. Si no, el lunes de la semana elegida. */
+const VENTA={sem:'',sems:null,semAviso:null,mias:null,filas:null,err_tas:null,error:null,f:{trib:'',rol:'',anio:'',dir:''},res:null,abierto:null,t:null,verHist:false,hist:null,seq:0,pend:0};
 function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
 /* 2. Ventas al instante (Diego, 13 de Diciembre). La tabla se pide apenas abre la agenda y al entrar a Ventas se muestra al tiro lo
    último que se trajo, mientras se pide de nuevo por detrás. Medido en el Chrome de Diego, el primer pedido a Supabase tarda 1,2 a
@@ -527,9 +533,17 @@ function fmtSig(n){return n<0?'−'+fmtCLP(-n):fmtCLP(n);}
    lo escrito. fondo=true reusa un pedido que ya va en camino (agregar, quitar y restaurar piden uno nuevo). */
 let VENTA_P=null;
 function cargarVenta(fondo){if(fondo&&VENTA_P)return VENTA_P;const n=++VENTA.seq;
-  const p=(async()=>{try{const r=await api('/api/venta');if(n===VENTA.seq&&!VENTA.pend){VENTA.filas=r.filas;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}}
+  const p=(async()=>{try{const r=await api(VENTA.sem?'/api/venta/semana?s='+VENTA.sem:'/api/venta');if(n===VENTA.seq&&!VENTA.pend){VENTA.filas=ordenarV(r.filas);if(!VENTA.sem)VENTA.mias=r.filas.length;VENTA.err_tas=r.error_tasaciones;VENTA.error=null;}}
     catch(e){if(n===VENTA.seq)VENTA.error='No se pudo leer la tabla de venta en Supabase. '+e.message;}finally{if(VENTA_P===p)VENTA_P=null;}})();
   VENTA_P=p;return p;}
+/* 1. Menú de semanas. Se pide una vez por apertura, por detrás. 2. Orden del set (Diego, 1 de Enero de 2027). Primero las que dan el margen,
+   de mayor a menor % de retorno. Después las que no, porque su puja queda bajo el mínimo. Al final las que no tienen tasación. */
+async function cargarSemanas(){try{const r=await api('/api/venta/semanas');VENTA.sems=r.semanas;VENTA.semAviso=r.aviso;}catch(e){VENTA.sems=VENTA.sems||[];VENTA.semAviso='No se pudieron leer las semanas. '+e.message;}
+  const a=document.activeElement;if(UI.modo==='venta'&&!(a&&a.matches('input,select,textarea')))renderCentro();}
+function grupoV(f){if(f.promedio_tasaciones==null&&f.precio_venta==null)return 2;const m=minimoPesosV(f);return f.puja_usada!=null&&(m==null||f.puja_usada>=m)?0:1;}
+function ordenarV(F){if(!VENTA.sem)return F;const h=f=>(f.puja_usada??f.puja_sugerida??-1e12)-(minimoPesosV(f)||0);
+  return [...F].sort((a,b)=>grupoV(a)-grupoV(b)||(grupoV(a)===0?(b.retorno_pct??-1e9)-(a.retorno_pct??-1e9):h(b)-h(a)));}
+function valV(f,k){if(f[k]!=null)return f[k];const a=f.auto&&f.auto[k];return a&&a.valor!=null?a.valor:null;}
 function cabeceraHTML(){const v=UI.modo==='venta';
   return `<header class="cab"><div class="modos" role="group" aria-label="Elegir sección"><button class="modo-b" data-acc="modoCal" aria-pressed="${!v}" title="Remates, entregas de vale vista y causas agendadas">${CALEND(34)}<span>Calendario</span></button><button class="modo-b casita" data-acc="venta" aria-pressed="${v}" title="Costos, tasaciones y precio de venta de las propiedades">${CASITA(34)}<span>Ventas</span></button></div>
   <div class="eng-env"><button class="eng" data-acc="conf" aria-label="Configuración" aria-expanded="${UI.conf?'true':'false'}">${ENGRANAJE}</button>${UI.conf?`<div class="pop" role="dialog" aria-label="Configuración"><div class="pop-t">Configuración</div>
@@ -548,6 +562,10 @@ function minimoV(f){if(f.minimo_monto==null)return '<span class="gris">Sin dato<
 /* 22 de Diciembre (auditoría). El mínimo en pesos, para avisar cuando una puja queda por debajo. Nadie se adjudica bajo el mínimo. */
 function minimoPesosV(f){if(f.minimo_monto==null)return null;if(f.minimo_moneda!=='UF')return f.minimo_monto;
   const r=String(f.fecha_remate||'').slice(0,10),v=(UF&&!UF.manual&&UF.tabla&&r&&UF.tabla[r])||(UF&&UF.valor);return v?Math.ceil(f.minimo_monto*v)+(f.minimo_costas_clp||0):null;}
+/* Deuda del mandamiento (Diego, 1 de Enero de 2027). Solo avisa, nunca descarta, porque el banco no siempre puja. */
+function mandamientoV(f){const c=valV(f,'mandamiento_clp'),a=f.auto&&f.auto.mandamiento_clp;if(c==null)return a&&a.nota?`<div class="nota-v sii">Mandamiento. ${E(a.nota)}</div>`:'';
+  const p=f.puja_usada;return `<div class="nota-v" title="${E((a&&a.nota)||'')}">Mandamiento ${fmtCLP(c)}</div>${p!=null&&c>p?'<div class="lb mand" title="Si el banco puja hasta su deuda, pasa tu puja. No siempre lo hace.">Supera tu puja. Ojo si el banco puja</div>':''}`;}
+function vecesV(f){return f.veces>1?`<div class="veces" title="Según los avisos del diario desde Septiembre de 2026">Se está intentando rematar por ${f.veces}ª vez</div>`:'';}
 function bajoMinimoV(f,p){const m=minimoPesosV(f);return p!=null&&p>0&&m!=null&&p<m?'<span class="falta">¡Menor que el mínimo!</span>':'';}
 /* 2. Aviso rojo bajo una celda calculada cuando falta un dato para calcularla (Diego, 11 de Diciembre). */
 function falta(x){return `<span class="falta">¡Falta ${x}!</span>`;}
@@ -578,11 +596,14 @@ function extraV(f,k){
     return `<a class="extra-v" href="https://www.google.com/search?q=${encodeURIComponent('derechos de aseo municipalidad '+f.comuna)}" target="_blank" rel="noopener" title="Buscar en Google los derechos de aseo de la Municipalidad de ${E(f.comuna)}">Aseo ${E(f.comuna)} ↗</a>${mal?`<span class="extra-v falta">${E(mal)}</span>`:''}`;}
   return '';}
 function celdaV(f,k,ed,tit){
-  if(ed){const pd=POR_DEFECTO_V[k];const inp=`<input class="cv${pd?' fijo':''}${DEST_V.includes(k)?' dest':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${f[k]==null?'':fmtCLP(f[k])}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${pd?` title="Viene con ${fmtCLP(pd)}. Si lo borras vuelve a ${fmtCLP(pd)}."`:''}>`;
+  if(ed){const pd=POR_DEFECTO_V[k];const a=f.auto&&f.auto[k],def=k==='precio_venta'&&f.venta_auto?f.venta_usada:k==='margen_objetivo'&&f.margen_auto?f.margen_usado:null,
+      v=f[k]!=null?f[k]:def!=null?def:valV(f,k),esAuto=f[k]==null&&v!=null,
+      porque=def!=null?(k==='precio_venta'?'Promedio de tasaciones menos $15.000.000.':'Margen por defecto.'):a?`Lo puso la automatización. ${a.fuente||''}${a.en?', '+diaCorto(String(a.en).slice(0,10)):''}.${a.nota?' '+a.nota:''}`:'';
+    const inp=`<input class="cv${pd?' fijo':''}${DEST_V.includes(k)?' dest':''}${esAuto?' auto':''}" data-venta="${k}" data-bien="${E(f.bien_clave)}" value="${v==null?'':fmtCLP(v)}" placeholder="escribe" inputmode="numeric" aria-label="${E(tit)}, ${E(f.direccion||'')}"${pd?` title="Viene con ${fmtCLP(pd)}. Si lo borras vuelve a ${fmtCLP(pd)}."`:esAuto?` title="${E(porque)} Si escribes, manda lo tuyo."`:''}>${k==='precio_venta'&&def!=null&&f[k]==null?'<div class="nota-v">promedio menos $15.000.000</div>':''}${f[k]==null&&a&&a.valor==null&&a.nota?`<div class="nota-v sii">${E(a.nota)}</div>`:''}`;
     if(k!=='margen_objetivo')return `<td class="num${DEST_V.includes(k)?' dest':''}">${extraV(f,k)}${inp}${k==='puja_maxima'?bajoMinimoV(f,f.puja_maxima):''}</td>`;
-    const fv=f.precio_venta==null,fm=f.margen_objetivo==null;
+    const fv=f.venta_usada==null,fm=f.margen_usado==null;
     return `<td class="num">${inp}<div class="sug">Puja sugerida <b>${f.puja_sugerida==null?'—':fmtSig(f.puja_sugerida)}</b></div>${bajoMinimoV(f,f.puja_sugerida)}${f.puja_sugerida==null&&(fv!==fm)?falta(fv?'precio de venta':'margen'):''}${f.puja_sugerida!=null&&f.puja_sugerida<=0?'<span class="falta">¡Con ese margen no alcanza para pujar!</span>':''}</td>`;}
-  if(k==='minimo')return `<td class="num">${minimoV(f)}</td>`;
+  if(k==='minimo')return `<td class="num">${minimoV(f)}${mandamientoV(f)}</td>`;
   if(k==='inciti'){const t=f.inciti;
     const sii=t&&t.dir_sii?`<div class="nota-v sii" title="Propiedad que tasó Inciti, según el SII. Compárala con la dirección de la fila.">Tasó ${E(t.dir_sii)}${t.comuna?', '+E(t.comuna):''}</div>${t.rol_sii?`<div class="nota-v sii">Rol SII ${E(t.rol_sii)}</div>`:''}`:'';
     if(t&&t.clp){const pdf=/^https:\/\//.test(t.pdf||'')?`<a href="${E(t.pdf)}" target="_blank" rel="noopener">PDF del informe</a>`:'';
@@ -591,28 +612,35 @@ function celdaV(f,k,ed,tit){
     const motivo=t&&t.texto?t.texto:(VENTA.err_tas?'Sin dato, no se pudo leer el archivo del Mercurio':'El Mercurio no ha tasado esta causa');
     return `<td class="num"><span class="gris motivo">${E(motivo)}</span>${sii}</td>`;}
   if(k==='promedio_tasaciones')return `<td class="num">${f[k]==null?'—'+falta('una tasación'):fmtCLP(f[k])+(f.n_tasaciones===1?'<div class="nota-v">con 1 tasación</div>':'')}</td>`;
-  if(k==='retorno_pct'){const p=f[k];if(p==null)return `<td class="num">—${falta(f.precio_venta==null?'precio de venta':f.puja_fuente==null?'puja máxima':'costos')}</td>`;const c=p>=25?'alto':p>=10?'medio':'bajo';
+  if(k==='retorno_pct'){const p=f[k];if(VENTA.sem&&grupoV(f)===1)return `<td class="num"><span class="falta" title="La puja que permite tu margen queda bajo el mínimo del remate">No da el margen</span></td>`;if(p==null)return `<td class="num">—${falta(f.venta_usada==null?'precio de venta':f.puja_fuente==null?'puja máxima':'costos')}</td>`;const c=p>=25?'alto':p>=10?'medio':'bajo';
     return `<td class="num"><span class="pctv ${c}">${String(p).replace('.',',')}%</span></td>`;}
-  const v=f[k],sinV=f.precio_venta==null,sinP=f.puja_fuente==null;
+  const v=f[k],sinV=f.venta_usada==null,sinP=f.puja_fuente==null;
   const av=k==='delta'&&v==null?falta(sinV?'precio de venta':'puja máxima'):k==='costos_maximos'&&sinP?falta('puja máxima'):k==='costos_maximos'&&f.puja_fuente==='sugerida'?'<div class="nota-v">con la puja sugerida, la máxima está vacía</div>':'';
   return `<td class="num fuerte${k==='delta'&&v<0?' neg':''}">${v==null?'—':fmtSig(v)}${av}</td>`;}
 function ventaHTML(){const V=VENTA;
   let h=`<section class="venta" aria-label="Gestión de venta">`;
   if(V.error)h+=`<div class="al rojo" style="font-size:14px">${E(V.error)}</div>`;
+  h+=semanasHTML();
   if(!V.filas)return h+(V.error?'':'<p class="peq gris">Cargando la tabla de venta...</p>')+'</section>';
   if(V.err_tas)h+=`<div class="al ambar" style="font-size:14px">${E(V.err_tas)}</div>`;
   const F=V.filas,conDelta=F.filter(f=>f.delta!=null);
-  h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con delta calculado)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
-  if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
-  h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();
+  if(V.sem){const g=[0,0,0];F.forEach(f=>g[grupoV(f)]++);
+    h+=`<div class="resumen"><div class="kpi"><small>Remates de la semana</small><b>${F.length}</b></div><div class="kpi"><small>Dan tu margen</small><b>${g[0]}</b></div><div class="kpi"><small>No dan el margen</small><b>${g[1]}</b></div><div class="kpi"><small>Sin tasación</small><b>${g[2]}</b></div></div>`;}
+  else h+=`<div class="resumen"><div class="kpi"><small>Propiedades</small><b>${F.length}</b></div><div class="kpi"><small>Costos máximos sumados</small><b>${fmtCLP(F.reduce((s,f)=>s+(f.costos_maximos||0),0))}</b></div><div class="kpi"><small>Delta esperable sumado${conDelta.length<F.length?` (${conDelta.length} de ${F.length} con delta calculado)`:''}</small><b>${conDelta.length?fmtSig(conDelta.reduce((s,f)=>s+f.delta,0)):'—'}</b></div></div>`;
+  if(!V.sem){if(VENTA.abierto===null)VENTA.abierto=!F.length;   // sin filas, el buscador parte abierto
+    h+=ventaBarraHTML()+ventaHistHTML()+ventaBusHTML();}
   if(!F.length)return h+'<p class="peq gris" style="font-size:15px">Todavía no hay propiedades en la tabla. Búscalas con Agregar propiedad.</p></section>';
   const cab1=GRUPOS_V.map(([t,n,c])=>`<th class="g" colspan="${n}" style="--banda:${c}">${t}${t==='Deudas de la propiedad'?`<a class="g-link" href="${SERVIPAG}" target="_blank" rel="noopener" title="Paga agua, luz, gas y otras cuentas en un solo lugar">Pagar en Servipag ↗</a>`:''}</th>`).join(''),cab2=COLS_V.map(([k,t,ed])=>`<th class="${ed?'':'calc'}${DEST_V.includes(k)?' dest':''}">${LINK_V[k]?`<a href="${LINK_V[k]}" target="_blank" rel="noopener" title="Certificado de deuda de contribuciones en la TGR">${t} ↗</a>`:t}</th>`).join('');
-  const filas=F.map(f=>`<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
+  const filas=F.map((f,i)=>`${V.sem&&(!i||grupoV(F[i-1])!==grupoV(f))?`<tr class="corte-v"><td colspan="18">${['Dan tu margen, de mayor a menor % de retorno','No dan el margen. Tu puja queda bajo el mínimo','Sin tasación de Inciti ni de Propiteq'][grupoV(f)]}</td></tr>`:''}<tr><td class="dir" data-bien="${E(f.bien_clave)}" data-dir="${E(f.direccion||'')}" title="Clic derecho para más opciones"><div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div>${vecesV(f)}${pieSemV(f)}</td>${COLS_V.map(([k,t,ed])=>celdaV(f,k,ed,t)).join('')}</tr>`).join('');
   return h+`<div class="marco-v" id="marcoV"><table class="tv"><colgroup><col style="width:10%">${COLS_V.map(([k])=>`<col${ANCHO_V[k]?` style="width:${ANCHO_V[k]}"`:''}>`).join('')}</colgroup><thead><tr><th class="g dirg" rowspan="2">Dirección</th>${cab1}</tr><tr>${cab2}</tr></thead><tbody>${filas}</tbody></table></div></section>`;}
 /* Buscador propio de Ventas (Diego, 11 de Diciembre). Busca en TODOS los remates, pasados y futuros, de todas las ediciones, sin
    filtros escondidos, porque sirve para lo comprado y para proyectar remates que todavía no ocurren. Basta un campo. */
 /* 3. Historial de la tabla de venta (Diego, 11 de Diciembre). Lo que se elimina con el clic derecho no se borra, queda aquí
    con la fecha y hora y se puede devolver a la tabla con todos sus montos. */
+function semanasHTML(){const S=VENTA.sems;
+  return `<div class="fila" style="gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-start"><label class="lab" style="flex:0 1 780px">Qué quieres ver<select class="campo" data-vsem="1" style="font-size:15px;font-weight:700"><option value="">Mis propiedades${VENTA.mias==null?'':` (${VENTA.mias})`}</option>${(S||[]).map(s=>`<option value="${E(s.semana)}" ${VENTA.sem===s.semana?'selected':''}>${E(s.nombre)}, ${s.n} ${s.n===1?'propiedad':'propiedades'}</option>`).join('')}</select></label>${!S?'<span class="peq gris">Buscando las semanas...</span>':VENTA.semAviso?`<span class="peq gris">${E(VENTA.semAviso)}</span>`:''}</div>`;}
+function pieSemV(f){if(!VENTA.sem)return '';const r=String(f.fecha_remate||'').slice(0,10);
+  return `<div class="pie-v">${r?`<span class="peq gris">Remate ${E(diaCorto(r))}</span>`:''}${f.activa?'<span class="peq" style="font-weight:700;color:var(--ok)">En Mis propiedades</span>':`<button class="btn2" data-acc="ventaElegir" data-bien="${E(f.bien_clave)}">+ Mis propiedades</button>`}</div>`;}
 function ventaBarraHTML(){return `<div style="display:flex;gap:8px;flex-wrap:wrap">${VENTA.abierto?'':'<button class="btn2" style="min-height:44px" data-acc="ventaBus">+ Agregar propiedad</button>'}<button class="btn2" style="min-height:44px" data-acc="ventaHist">${VENTA.verHist?'Cerrar historial':'Historial'}</button></div>`;}
 function horaLocal(iso){if(!iso)return 'Sin fecha';const d=new Date(iso);if(isNaN(d))return 'Sin fecha';const p=n=>String(n).padStart(2,'0'),f=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;return `${diaCorto(f)} ${d.getFullYear()} a las ${p(d.getHours())}:${p(d.getMinutes())}`;}
 function ventaHistHTML(){if(!VENTA.verHist)return '';const H=VENTA.hist;
@@ -625,7 +653,7 @@ function ventaHistHTML(){if(!VENTA.verHist)return '';const H=VENTA.hist;
 async function cargarHistV(){try{VENTA.hist=(await api('/api/venta/historial')).filas||[];}catch(e){aviso(e.message);VENTA.hist=[];}}
 /* 3. Menú del clic derecho en la dirección. */
 function cerrarMenuV(){const m=document.getElementById('menuV');if(m)m.remove();}
-function menuV(x,y,bien,dir){cerrarMenuV();const m=document.createElement('div');m.className='menu-v';m.id='menuV';m.setAttribute('role','menu');
+function menuV(x,y,bien,dir){cerrarMenuV();if(VENTA.sem)return;   /* en un set semanal no se elimina nada */const m=document.createElement('div');m.className='menu-v';m.id='menuV';m.setAttribute('role','menu');
   m.innerHTML=`<div class="peq gris" style="padding:6px 12px 4px">${E(dir)}</div><button role="menuitem" class="peligro" data-acc="ventaQuitar" data-bien="${E(bien)}">Eliminar gestión de venta de esta propiedad</button>`;
   document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';m.querySelector('button').focus();}
 document.addEventListener('contextmenu',e=>{const td=e.target.closest('td.dir[data-bien]');if(!td||UI.modo!=='venta')return;e.preventDefault();menuV(e.clientX,e.clientY,td.dataset.bien,td.dataset.dir||'');});
@@ -661,13 +689,17 @@ async function ventaBuscar(){const f=VENTA.f,q=new URLSearchParams({trib:f.trib,
 /* 8. La misma cuenta de calcular() de interfaz/venta.py, para mostrar el resultado al instante (Diego, 11 de Diciembre). La prueba 21
    comprueba con muchos casos que las dos den lo mismo. Si cambias una, cambia la otra. */
 const COSTOS_V=['deuda_agua','deuda_gas','deuda_luz','deuda_contribuciones','deuda_derechos_aseo','costo_tramitacion','costo_remodelacion'];
-function calcV(f){const costos=COSTOS_V.reduce((s,k)=>s+(f[k]||0),0),v=f.precio_venta,m=f.margen_objetivo,p=f.puja_maxima;
+const VENTA_BAJO_PROMEDIO=15000000,MARGEN_POR_DEFECTO=20000000;   // igual que en interfaz/venta.py (Diego, 1 de Enero de 2027)
+function calcV(f){const val=k=>f[k]!=null?f[k]:(f.auto&&f.auto[k]&&f.auto[k].valor!=null?f.auto[k].valor:null);
+  const costos=COSTOS_V.reduce((s,k)=>s+(val(k)||0),0),p=f.puja_maxima??null,inc=f.inciti&&f.inciti.clp,tas=[inc,val('tasacion_propiteq')].filter(x=>x);
+  const prom=tas.length?Math.round(tas.reduce((a,b)=>a+b,0)/tas.length):null,va=f.precio_venta==null&&prom!=null&&prom>VENTA_BAJO_PROMEDIO,ma=f.margen_objetivo==null;
+  const v=va?prom-VENTA_BAJO_PROMEDIO:f.precio_venta??null,m=ma?MARGEN_POR_DEFECTO:f.margen_objetivo;
   const sug=(v!=null&&m!=null)?v-m-costos:null;let usada=null,fuente=null;
   if(p!=null){usada=p;fuente='maxima';}else if(sug!=null&&sug>0){usada=sug;fuente='sugerida';}
-  const cmax=costos+(usada||0),inc=f.inciti&&f.inciti.clp,tas=[inc,f.tasacion_propiteq].filter(x=>x);
+  const cmax=costos+(usada||0);
   const delta=(v!=null&&usada!=null)?v-cmax:null;
-  return {costos_sin_puja:costos,costos_maximos:cmax,promedio_tasaciones:tas.length?Math.round(tas.reduce((a,b)=>a+b,0)/tas.length):null,n_tasaciones:tas.length,
-    delta,retorno_pct:delta!=null&&cmax>0?Math.round(delta/cmax*1000)/10:null,puja_sugerida:sug,puja_usada:usada,puja_fuente:fuente};}
+  return {costos_sin_puja:costos,costos_maximos:cmax,promedio_tasaciones:prom,n_tasaciones:tas.length,
+    delta,retorno_pct:delta!=null&&cmax>0?Math.round(delta/cmax*1000)/10:null,puja_sugerida:sug,puja_usada:usada,puja_fuente:fuente,venta_usada:v,venta_auto:va,margen_usado:m,margen_auto:ma};}
 /* Lo escrito en una cajita, como número entero o null. Igual que entero() de interfaz/venta.py para lo que se puede escribir. */
 function numV(t){const s=String(t||'').replace(/[$\s.]/g,'').split(',')[0];return s===''?null:(/^\d+$/.test(s)?+s:NaN);}
 /* Formato mientras se escribe, $ y puntos, sin mover el cursor de su lugar contando desde la derecha. */
@@ -706,6 +738,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   else if(a==='venta'){const ya=UI.modo==='venta';UI.modo='venta';UI.conf=false;if(UI.modo==='venta')UI.panel=null;if(!ya)render();if(UI.modo==='venta'){if(VENTA.filas){cargarVenta(true).then(()=>{const a=document.activeElement;if(UI.modo!=='venta'||(a&&a.matches('input,select,textarea')&&!a.dataset.venta))return;pintarV(null,null);});}else{await cargarVenta(true);renderCentro();}}}
   else if(a==='ventaBus'){VENTA.abierto=!VENTA.abierto;renderCentro();}
   else if(a==='ventaAgregar'){try{await api('/api/venta/agregar',{remate_id:+b.dataset.rid});aviso('Se agregó a la tabla de venta.',true);await cargarVenta();await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
+  else if(a==='ventaElegir'){try{await api('/api/venta/elegir',{bien_clave:b.dataset.bien});aviso('Quedó en Mis propiedades.',true);VENTA.mias=VENTA.mias==null?null:VENTA.mias+1;await cargarVenta();pintarV(null,null);}catch(er){aviso(er.message);}}
   else if(a==='ventaQuitar'){cerrarMenuV();try{await api('/api/venta/quitar',{bien_clave:b.dataset.bien});aviso('Se eliminó de la tabla y quedó en el Historial con sus montos.',true);await cargarVenta();if(VENTA.verHist)await cargarHistV();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
   else if(a==='ventaHist'){VENTA.verHist=!VENTA.verHist;if(VENTA.verHist){VENTA.hist=null;renderCentro();await cargarHistV();}renderCentro();}
   else if(a==='ventaRestaurar'){try{await api('/api/venta/restaurar',{bien_clave:b.dataset.bien});aviso('Volvió a la tabla con todos sus montos.',true);await cargarVenta();await cargarHistV();if(VENTA.res&&!VENTA.res.vacio)await ventaBuscar();renderCentro();}catch(er){aviso(er.message);}}
@@ -739,6 +772,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
 document.addEventListener('click',e=>{if(UI.conf&&!e.target.closest('.eng-env')){UI.conf=false;renderCentro();}});   // el engranaje se cierra con un clic fuera (11 de Diciembre)
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.dataset&&t.dataset.acc==='dia'){e.preventDefault();t.click();}});   // el día del calendario también con el teclado
 document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.vsem){VENTA.sem=t.value;VENTA.filas=null;VENTA.verHist=false;t.blur();renderCentro();await cargarVenta();renderCentro();return;}   // cambia de semana
   if(t.dataset.venta){await ventaEditar(t);return;}   // celda de la tabla de venta (11 de Diciembre)
   if(t.dataset.acc==='entregado'){const it=item(t.dataset.k);if(it){const r=await hacer('/api/marcar',{campo:'vv_entregado',valor:t.checked,...(it.tipo==='manual'?{manual_id:it.manual_id}:{bien_id:it.bien_id})});if(!r)render();}}   // si no se guardó, la casilla vuelve a como está en la base (22 de Diciembre)
   else if(t.dataset.filtro==='edicion'||t.dataset.filtro==='pasados'||t.dataset.filtro==='trib'){UI.f[t.dataset.filtro]=t.type==='checkbox'?t.checked:t.value;await buscar();}
@@ -781,7 +815,7 @@ async function actualizarNube(callado){if(NUBE.estado==='trabajando'||NUBE.calla
     else if(NUBE.estado==='oculto'&&(NUBE.r.cargadas||[]).length)aviso('Se cargaron las ediciones del '+NUBE.r.cargadas.map(dmTxt).join(', ')+'.',true);}
   renderVelo();}
 cargar().then(()=>actualizarNube(!!EST&&actHoy()===EST.hoy));
-cargarVenta(true);   // 2. la tabla de venta queda lista antes de entrar a Ventas (13 de Diciembre)
+cargarVenta(true).then(cargarSemanas);   // 2. la tabla de venta queda lista antes de entrar a Ventas (13 de Diciembre)
 /* Señal al servidor cada 30 segundos. Si Chrome se cierra, el servidor se apaga solo a los 3 minutos (29 de Octubre). */
 /* F3-07 (30 de Octubre). Antes un latido fallido no avisaba nada. Si fallan dos seguidos, el servidor ya se apagó y la página
    se tapa con "La agenda se cerró". Al volver a la pestaña (por ejemplo después de suspender el PC) se revisa al tiro. */

@@ -122,6 +122,18 @@ class Manejador(BaseHTTPRequestHandler):
                         except Exception as e:
                             anotar_error("copia diaria de Ventas", e)
                     return
+                if u.path == "/api/venta/semanas":    # 1 de Enero de 2027. Sets semanales. Primero trae lo nuevo del Mercurio
+                    conf, imp = V.leer_config(), {"nuevas": 0, "error": None}
+                    if not self.ventas_solo_lectura:
+                        try:
+                            imp = V.importar_semanas(conf, con, hoy)
+                            V.guardar_uf(conf, (U.obtener(self.uf_ruta, hoy_chile(), self.uf_abrir) or {}).get("valor"))
+                        except Exception as e:
+                            anotar_error("sets semanales de Ventas", e)
+                            imp = {"nuevas": 0, "error": f"No se pudo revisar si hay remates nuevos. {type(e).__name__}."}
+                    return self._json({"ok": True, "semanas": V.semanas(conf), "nuevas": imp["nuevas"], "aviso": imp["error"]})
+                if u.path == "/api/venta/semana":
+                    return self._json({"ok": True, **V.listar_semana(V.leer_config(), con, q.get("s", ""))})
                 if u.path == "/api/venta/historial":  # propiedades quitadas de la tabla de venta, nada se borra (Diego, 11 de Diciembre)
                     return self._json({"ok": True, **V.historial(V.leer_config(), con)})
                 if u.path == "/api/venta/buscar":     # buscador propio de Ventas, remates pasados y futuros, sin filtros escondidos
@@ -187,6 +199,7 @@ class Manejador(BaseHTTPRequestHandler):
                     "/api/restaurar_manual": lambda: D.restaurar_manual(con, int(p["historial_id"])),
                     "/api/venta/agregar": lambda: V.agregar(V.leer_config(), con, int(p["remate_id"])),
                     "/api/venta/editar": lambda: V.editar(V.leer_config(), str(p["bien_clave"]), str(p["campo"]), p.get("valor")),
+                    "/api/venta/elegir": lambda: V.elegir(V.leer_config(), str(p["bien_clave"])),
                     "/api/venta/quitar": lambda: V.quitar(V.leer_config(), str(p["bien_clave"])),
                     "/api/venta/restaurar": lambda: V.restaurar(V.leer_config(), str(p["bien_clave"])),
                 }

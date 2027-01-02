@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO AGENDAR_REMATES (documento vivo)
 
-Actualizado el 1 de Enero de 2027, con el arreglo de la edición del 1 de Enero que no se leyó (BITACORA_2027-01-01.md). La auditoría integral se cerró el 23 (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
+Actualizado el 1 de Enero de 2027 en la noche, con los sets semanales de Ventas y el arreglo de la edición del 1 de Enero (BITACORA_2027-01-01.md). La auditoría integral se cerró el 23 (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
 
 ## Qué es
 
@@ -14,8 +14,9 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ✅ Motor de lectura, base de datos, agenda, lector diario en la nube, requisitos para participar, imprimir vale vista, historial y Ventas
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
 ✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
-🔄 Edición del viernes 1 de Enero. Una ventana del diario tapó el botón para entrar. Arreglo hecho, falta el push de Diego y ver la lectura real
+🔄 Edición del viernes 1 de Enero. Una ventana del diario tapó el botón para entrar. Arreglo hecho y subido (77a201b), falta ver la lectura real
 ✅ Aviso de "posible misma propiedad" en la ficha y todas las decisiones pendientes respondidas (28 de Diciembre)
+🔄 Sets semanales de Ventas (AUTOMATIZACION_VENTAS.md). Hechos el menú, el orden, los valores automáticos y las semanas de Diciembre. Faltan los permisos de abajo y las dos tandas del domingo
 ⬜ Lo de la lista Pendientes, nada urgente
 
 ## Al abrir un chat nuevo
@@ -26,9 +27,9 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 
 ## Pendientes
 
-Ninguna decisión pendiente de Diego al 28 de Diciembre.
+Para que los sets de Ventas avancen solos (1 de Enero de 2027). 1) Push de Diego en D:\Agendar_Remates y en D:\Mercurio. 2) Permiso de Diego para que la clave de lectura de la agenda pueda leer estado/principal.csv en el Supabase del Mercurio (hoy solo lee estado/tasaciones.csv). Mientras falte, Ventas muestra "Todavía no se puede leer la tabla filtrada del Mercurio". 3) Secreto MERCURIO_SUPABASE_KEY en GitHub de Agendar_Remates, el mismo valor que está en config.py. Sin él los sets se arman recién al abrir la agenda. Después, probar la tanda 1 con una semana de Diciembre, y luego la 2.
 
-Por comprobar. Que la nube vuelva a leer. Necesita el push de Diego. Está bien si en Supabase la marca del 2 de Enero queda en listo y, después de la corrida de las 8:35 del 2, marcas/2027-01-01.json queda en listo con sin_remates_confirmado (ese día el diario no trajo remates). Si se lee el mismo 1 de Enero, la marca queda en sin_remates y la agenda muestra la franja ámbar hasta la corrida de las 8:35 del 2. Causa y arreglo en la bitácora del 1 de Enero. Cuando esté comprobado, borrar este párrafo y la línea 🔄 de Dónde estamos.
+Por comprobar. Que la nube vuelva a leer. Diego ya hizo el push. Está bien si en Supabase la marca del 2 de Enero queda en listo y, después de la corrida de las 8:35 del 2, marcas/2027-01-01.json queda en listo con sin_remates_confirmado (ese día el diario no trajo remates). Si se lee el mismo 1 de Enero, la marca queda en sin_remates y la agenda muestra la franja ámbar hasta la corrida de las 8:35 del 2. Causa y arreglo en la bitácora del 1 de Enero. Cuando esté comprobado, borrar este párrafo y la línea 🔄 de Dónde estamos.
 
 Sugerido a Diego el 23 de Diciembre, opcional y sin respuesta. Renovar la contraseña del Mercurio (va en config.py y en los secretos de GitHub) y borrar la llave remates-push de GitHub si ya no se usa.
 
@@ -63,6 +64,14 @@ La agenda no crea una base vacía si falta el archivo y hay respaldos. Abre una 
 NO BORRAR de la raíz, aunque parezcan viejos y no estén en git. interfaz_prueba.db, interfaz_prueba_antes_18oct.db, agendar_remates_vacia_antes_carga_21oct.db y la carpeta capturas. Las pruebas los usan y en un clon limpio de GitHub fallan tres.
 
 ## Decisiones tomadas por Diego
+
+Sets semanales de Ventas (1 de Enero de 2027).
+- Cada semana, de lunes a domingo, es un set con las causas filtradas del Mercurio. Menú del más nuevo al más antiguo, con Mis propiedades primero. Lo que Diego elige va en Mis propiedades, desde el buscador o desde la semana.
+- Precio de venta por defecto, promedio de tasaciones menos $15.000.000. Margen por defecto, $20.000.000. Lo que Diego escribe siempre manda.
+- El orden es por % de retorno y solo entre las que dan el margen. Las que no lo dan quedan descartadas de golpe, sin %. Las sin tasación, al final. Con una sola tasación se usa esa.
+- Un aviso repetido no vuelve a salir. Un nuevo llamado sí, en la semana nueva, con el aviso de cuántas veces se ha intentado rematar.
+- El mandamiento se busca solo en las que dan el margen. Si supera la puja se avisa pero no se descarta, porque el banco no siempre puja.
+- Propiteq siempre por rol. Sus términos de uso no son tema, es uso personal. Contribuciones, PJUD y deudas se sacan en el Chrome de Diego.
 
 Generales.
 - PARA QUÉ ES (Diego, 23 de Diciembre). El programa es una ayuda visual para manejar sus horarios. No vigila si el vale vista se sacó o se entregó. NO poner alertas de plazo vencido o por vencer. Se hizo una franja roja ese día y Diego la mandó a sacar. La ventana de entrega se sigue mostrando y la casilla Vale vista entregado sigue solo para que él la oculte.
@@ -143,6 +152,7 @@ Decisiones del 28 de Diciembre.
 
 ## Documentos y dónde está cada cosa
 
+- AUTOMATIZACION_VENTAS.md. Cómo se arman los sets semanales y las instrucciones de las dos tandas del domingo.
 - db\LEEME_BASE_DATOS.md. Tablas, vistas y herramientas de mantención.
 - REQUISITOS_PARTICIPAR.md. De dónde salió cada patrón y lo de después de adjudicar.
 - PREGUNTAS_ABOGADO.md. Doce preguntas, con la regla que usa hoy el programa en cada una.

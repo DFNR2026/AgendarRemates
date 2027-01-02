@@ -40,6 +40,10 @@ TABLA = "venta_propiedades"
 TASACIONES = "mercurio/estado/tasaciones.csv"         # bucket/archivo en el proyecto mercurio-robot
 TRAMITACION_POR_DEFECTO = 500_000                      # pedido de Diego, editable por fila
 REMODELACION_POR_DEFECTO = 1_000_000                   # pedido de Diego del 11 de Diciembre, editable por fila
+VENTA_BAJO_PROMEDIO = 15_000_000                       # precio de venta por defecto, promedio de tasaciones menos esto (Diego, 1 de Enero de 2027)
+MARGEN_POR_DEFECTO = 20_000_000                        # margen objetivo por defecto (Diego, 1 de Enero de 2027)
+PRINCIPAL = "mercurio/estado/principal.csv"            # tabla principal de cada día, la guarda el Mercurio (1 de Enero de 2027)
+DIAS_SEMANAS = 45                                      # cuántos días hacia atrás se revisan al armar los sets. Puesto por Claude.
 POR_DEFECTO = {"costo_tramitacion": TRAMITACION_POR_DEFECTO, "costo_remodelacion": REMODELACION_POR_DEFECTO}
 ESPERA_SEG = 15                                        # tiempo máximo por pedido a Supabase. Puesto por Claude.
 CACHE_TASACIONES_SEG = 600                             # se vuelve a bajar a lo más cada 10 minutos. Puesto por Claude.
@@ -115,6 +119,13 @@ def redondear(x):
     return math.floor(x + 0.5)
 
 
+def valor(fila: dict, campo: str):
+    """Lo que escribió Diego. Si la celda está vacía, lo que puso la automatización (columna auto). Nunca al revés."""
+    if fila.get(campo) is not None:
+        return fila[campo]
+    return ((fila.get("auto") or {}).get(campo) or {}).get("valor")
+
+
 def calcular(fila: dict, inciti_clp=None) -> dict:
     """Columnas calculadas de una fila. Una celda vacía cuenta como 0 en las sumas.
     Costos sin la puja = deudas + tramitaciones + remodelación.
@@ -123,9 +134,17 @@ def calcular(fila: dict, inciti_clp=None) -> dict:
     porque sin puja los costos máximos quedaban chicos y el % de retorno salía absurdo (11.457%).
     Costos máximos = costos sin la puja + puja usada. Delta = precio de venta - costos máximos, solo si hay puja usada.
     % de retorno = delta / costos máximos x 100. Promedio de tasaciones = promedio de las que existan.
+    Precio de venta vacío = promedio de tasaciones menos 15.000.000. Margen vacío = 20.000.000 (Diego, 1 de Enero de 2027).
     La página repite esta cuenta en calcV() para mostrarla al instante. pruebas/test_venta.py comprueba que las dos den lo mismo."""
-    costos = sum(fila.get(k) or 0 for k in COSTOS)
+    costos = sum(valor(fila, k) or 0 for k in COSTOS)
+    tas = [x for x in (inciti_clp, valor(fila, "tasacion_propiteq")) if x]
+    prom = redondear(sum(tas) / len(tas)) if tas else None
     venta, margen, puja = fila.get("precio_venta"), fila.get("margen_objetivo"), fila.get("puja_maxima")
+    venta_auto, margen_auto = venta is None and prom is not None and prom > VENTA_BAJO_PROMEDIO, margen is None
+    if venta_auto:
+        venta = prom - VENTA_BAJO_PROMEDIO
+    if margen_auto:
+        margen = MARGEN_POR_DEFECTO
     sugerida = venta - margen - costos if venta is not None and margen is not None else None
     if puja is not None:
         usada, fuente = puja, "maxima"
@@ -134,12 +153,11 @@ def calcular(fila: dict, inciti_clp=None) -> dict:
     else:
         usada, fuente = None, None
     cmax = costos + (usada or 0)
-    tas = [x for x in (inciti_clp, fila.get("tasacion_propiteq")) if x]
-    prom = redondear(sum(tas) / len(tas)) if tas else None
     delta = venta - cmax if venta is not None and usada is not None else None
     pct = redondear(delta / cmax * 1000) / 10 if delta is not None and cmax > 0 else None
     return {"costos_sin_puja": costos, "costos_maximos": cmax, "promedio_tasaciones": prom, "n_tasaciones": len(tas),
-            "delta": delta, "retorno_pct": pct, "puja_sugerida": sugerida, "puja_usada": usada, "puja_fuente": fuente}
+            "delta": delta, "retorno_pct": pct, "puja_sugerida": sugerida, "puja_usada": usada, "puja_fuente": fuente,
+            "venta_usada": venta, "venta_auto": venta_auto, "margen_usado": margen, "margen_auto": margen_auto}
 
 
 # ─────────────────────────── Tasaciones de Inciti (solo lectura) ───────────────────────────
@@ -351,9 +369,17 @@ def _propiedades(con, bien_clave: str) -> int:
     return con.execute("SELECT COUNT(*) FROM bienes WHERE causa_id IN (SELECT causa_id FROM bienes WHERE clave = ?)", (bien_clave,)).fetchone()[0]
 
 
-def listar(conf, con, pedir_fn=None) -> dict:
+def veces_rematada(con, bien_clave: str) -> int:
+    """Cuántas veces se ha intentado rematar, según el diario (ediciones desde el 1 de Septiembre de 2026). 1 más cada nuevo llamado."""
+    return 1 + con.execute("SELECT COUNT(*) FROM cambios k JOIN bienes b ON b.id = k.bien_id WHERE b.clave = ? AND k.campo = 'nuevo_llamado'",
+                           (bien_clave,)).fetchone()[0]
+
+
+def listar(conf, con, pedir_fn=None, filas=None) -> dict:
+    """Las propiedades de Diego (Mis propiedades). Con filas, las de un set semanal."""
     pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
-    filas = filas_supabase(conf, pedir_fn)
+    if filas is None:
+        filas = filas_supabase(conf, pedir_fn)
     tas, error_tas = tasaciones(conf, pedir_fn)
     salida = []
     for f in filas:
@@ -364,15 +390,19 @@ def listar(conf, con, pedir_fn=None) -> dict:
                  "minimo_monto": local["minimo_monto"], "minimo_moneda": local["minimo_moneda"],
                  "causa_clave": local["causa_clave"] or f.get("causa_clave")}
         t = tas.get(f.get("causa_clave") or "") or {}
+        if not t.get("clp") and f.get("inciti_clp"):        # la tasación que quedó guardada al armar el set semanal
+            t = {**t, "clp": f["inciti_clp"]}
+        aviso_rol = rol_avaluo_aviso(textos_de_bien(con, f["bien_clave"])) if con is not None else None
         rol_txt = rol_texto(local["tipo_id"], local["rol"], local["anio"]) if local else (
             f"{f.get('rol')}-{f.get('anio')}" if f.get("rol") else "Sin rol")
-        salida.append({**{k: f.get(k) for k in FOTO + EDITABLES}, "id": f.get("id"), "rol_txt": rol_txt,
+        salida.append({**{k: f.get(k) for k in FOTO + EDITABLES}, "id": f.get("id"), "auto": f.get("auto") or {}, "activa": bool(f.get("activa")),
+                       "veces": veces_rematada(con, f["bien_clave"]) if con is not None else 1, "rol_txt": rol_txt,
                        "fecha_remate": local["fecha_remate"] if local else None,
                        "minimo_costas_clp": local["minimo_costas_clp"] if local else None,   # en UF se suman enteras (ley de bancos)
                        # 11 de Diciembre (Diego). Comuna para buscar los derechos de aseo y rol de avalúo para las contribuciones.
                        "comuna": (local["comuna"] if local else None) or t.get("comuna"),
                        "portales": portales((local["comuna"] if local else None) or t.get("comuna")),
-                       "rol_avaluo": rol_avaluo(t.get("rol_sii"), rol_avaluo_aviso(textos_de_bien(con, f["bien_clave"])) if con is not None else None),
+                       "rol_avaluo": rol_avaluo(t.get("rol_sii"), aviso_rol) or rol_avaluo(f.get("rol_avaluo"), None),
                        "propiedades_causa": _propiedades(con, f["bien_clave"]), "inciti": t or None, **calcular(f, t.get("clp"))})
     return {"filas": salida, "error_tasaciones": error_tas}
 
@@ -383,7 +413,7 @@ def agregar(conf, con, remate_id: int, pedir_fn=None) -> dict:
     f = foto_de_remate(con, remate_id)
     foto = {"bien_clave": f["bien_clave"], "causa_clave": f["causa_clave"], "direccion": _direccion(f),
             "tribunal": f["tribunal"], "rol": f["rol"], "anio": f["anio"], "minimo_monto": f["minimo_monto"],
-            "minimo_moneda": f["minimo_moneda"], "activa": True}
+            "minimo_moneda": f["minimo_moneda"], "activa": True, "origen": "diego"}
     codigo, texto = pedir_fn(_rest(conf, "?on_conflict=bien_clave"), conf["clave"], "POST", [foto],
                              {"Prefer": "resolution=merge-duplicates,return=minimal"})
     _revisar(codigo, texto, "agregar la propiedad")
@@ -419,7 +449,7 @@ def historial(conf, con, pedir_fn=None) -> dict:
     """Propiedades quitadas de la tabla de venta (Diego, 11 de Diciembre). Nada se borra. Quitar deja la fila con activa en falso
     y la hora en actualizado_en, que aquí se muestra como el momento en que se quitó. Lo más nuevo arriba."""
     pedir_fn = pedir_fn or pedir           # se busca al usar, así las pruebas pueden poner un Supabase de mentira
-    codigo, texto = pedir_fn(_rest(conf, "?select=*&activa=eq.false&order=actualizado_en.desc"), conf["clave"])
+    codigo, texto = pedir_fn(_rest(conf, "?select=*&activa=eq.false&origen=eq.diego&order=actualizado_en.desc"), conf["clave"])
     _revisar(codigo, texto, "la lectura del historial de venta")
     salida = []
     for f in json.loads(texto or "[]"):
@@ -443,6 +473,139 @@ def restaurar(conf, bien_clave: str, pedir_fn=None) -> dict:
     _revisar(codigo, texto, "volver a la tabla")
     if not json.loads(texto or "[]"):
         raise ErrorVenta("Esa propiedad no está en el historial.")
+    return {}
+
+
+# ─────────────────────────── Sets semanales (Diego, 1 de Enero de 2027) ───────────────────────────
+# Cada semana, de lunes a domingo según la fecha del diario, junta las causas que pasaron los filtros del Mercurio. Un aviso repetido queda
+# solo en la primera semana. Si el remate fracasó y se publica de nuevo, vuelve a aparecer en la semana nueva.
+
+MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+
+
+def lunes(fecha: str) -> str:
+    d = dt.date.fromisoformat(fecha)
+    return (d - dt.timedelta(days=d.weekday())).isoformat()
+
+
+def nombre_semana(semana: str) -> str:
+    """'2027-01-04' da 'Año 2027 - Enero - Semana 1 (lunes 4 al domingo 10 de Enero)'. El mes es el de su lunes."""
+    a = dt.date.fromisoformat(semana)
+    b = a + dt.timedelta(days=6)
+    de = "" if a.month == b.month else f" de {MESES[a.month - 1]}"
+    return f"Año {a.year} - {MESES[a.month - 1]} - Semana {(a.day - 1) // 7 + 1} (lunes {a.day}{de} al domingo {b.day} de {MESES[b.month - 1]})"
+
+
+def _api(conf, ruta):
+    return _rest(conf).rsplit("/", 1)[0] + "/" + ruta
+
+
+def semanas(conf, pedir_fn=None) -> list[dict]:
+    """Los sets que existen, del más nuevo al más antiguo."""
+    codigo, texto = (pedir_fn or pedir)(_api(conf, "v_venta_semanas?select=semana,n&order=semana.desc"), conf["clave"])
+    _revisar(codigo, texto, "la lectura de las semanas")
+    return [{"semana": s["semana"], "n": s["n"], "nombre": nombre_semana(s["semana"])} for s in json.loads(texto or "[]")]
+
+
+def listar_semana(conf, con, semana: str, pedir_fn=None) -> dict:
+    """Las propiedades de un set. El orden lo pone la página, que es la que sabe el valor de la UF."""
+    pedir_fn = pedir_fn or pedir
+    semana = dt.date.fromisoformat(semana).isoformat()           # si no es una fecha, error y no llega a Supabase
+    codigo, texto = pedir_fn(_api(conf, f"venta_semanas?select=llamado,{TABLA}(*)&semana=eq.{semana}&order=id.asc"), conf["clave"])
+    _revisar(codigo, texto, "la lectura de la semana")
+    filas = [{**x[TABLA]} for x in json.loads(texto or "[]") if x.get(TABLA)]
+    return listar(conf, con, pedir_fn, filas)
+
+
+def _bienes_de(con, causa_clave, edicion):
+    """Propiedades de la causa publicadas en esa edición, con los datos de ese aviso."""
+    cur = con.execute(_FOTO_SQL + "WHERE c.clave = ? AND e.fecha = ? ORDER BY r.id", (causa_clave, edicion))
+    vistos = {}
+    for fila in cur.fetchall():
+        f = _dict(cur, fila)
+        vistos.setdefault(f["bien_clave"], f)
+    return list(vistos.values())
+
+
+def _es_otro_llamado(con, bien_clave, desde, hasta, remate_antes=None, remate_ahora=None) -> bool:
+    """El remate anterior ya había pasado cuando salió este aviso, y este trae una fecha que viene. Con las fechas basta, así la nube, que
+    solo tiene la edición del día, decide lo mismo que el PC. Si falta alguna fecha, manda lo que detectó la base."""
+    if remate_antes and remate_ahora:
+        return str(remate_antes)[:10] < hasta <= str(remate_ahora)[:10]
+    return con.execute("SELECT 1 FROM cambios k JOIN bienes b ON b.id = k.bien_id JOIN remates r ON r.id = k.remate_nuevo JOIN avisos a ON a.id = r.aviso_id "
+                       "JOIN ediciones e ON e.id = a.edicion_id WHERE b.clave = ? AND k.campo = 'nuevo_llamado' AND e.fecha > ? AND e.fecha <= ?",
+                       (bien_clave, desde, hasta)).fetchone() is not None
+
+
+def importar_semanas(conf, con, hoy: str, pedir_fn=None) -> dict:
+    """Lleva a los sets las causas filtradas que el Mercurio guardó y que todavía no están. Devuelve {nuevas, error}. Una edición que la agenda
+    no ha bajado se deja para la próxima vez. No pisa nada de lo que escribió Diego."""
+    pedir_fn = pedir_fn or pedir
+    if not conf.get("merc_url") or not conf.get("merc_clave"):
+        return {"nuevas": 0, "error": "Falta MERCURIO_SUPABASE_URL o MERCURIO_SUPABASE_KEY en config.py."}
+    codigo, texto = pedir_fn(f"{conf['merc_url'].rstrip('/')}/storage/v1/object/authenticated/{PRINCIPAL}", conf["merc_clave"])
+    if codigo != 200:
+        return {"nuevas": 0, "error": f"Todavía no se puede leer la tabla filtrada del Mercurio ({codigo})."}
+    desde = (dt.date.fromisoformat(hoy) - dt.timedelta(days=DIAS_SEMANAS)).isoformat()
+    filas = sorted((f for f in csv.DictReader(io.StringIO(texto)) if (f.get("edicion") or "") >= desde), key=lambda f: f["edicion"])
+    candidatos = [(f, b) for f in filas for b in _bienes_de(con, llave_mercurio(f.get("causa") or "") or "", f["edicion"])]
+    if not candidatos:
+        return {"nuevas": 0, "error": None}
+    claves = sorted({b["bien_clave"] for _, b in candidatos})
+    ya = {}
+    for i in range(0, len(claves), 40):
+        lista = ",".join('"' + c.replace('"', "") + '"' for c in claves[i:i + 40])
+        codigo, texto = pedir_fn(_api(conf, "venta_semanas?select=bien_clave,edicion,llamado,fecha_remate&bien_clave=in.(" + urllib.parse.quote(lista, safe="") + ")"), conf["clave"])
+        _revisar(codigo, texto, "la lectura de las semanas")
+        for x in json.loads(texto or "[]"):
+            ya.setdefault(x["bien_clave"], []).append((x["edicion"], x["llamado"], x.get("fecha_remate")))
+    props, sets = {}, []
+    for f, b in candidatos:
+        k, ed = b["bien_clave"], f["edicion"]
+        previas = sorted(ya.get(k, []), key=lambda x: x[:2])
+        if previas and (ed <= previas[-1][0] or not _es_otro_llamado(con, k, previas[-1][0], ed, previas[-1][2], b["fecha_remate"])):
+            continue
+        n = max((x[1] for x in previas), default=0) + 1
+        ya.setdefault(k, []).append((ed, n, b["fecha_remate"]))
+        sets.append({"bien_clave": k, "semana": lunes(ed), "edicion": ed, "fecha_remate": b["fecha_remate"], "llamado": n})
+        clp = (f.get("valor_clp") or "").strip()
+        rol = rol_avaluo((f.get("rol_avaluo") or "").strip() or None, rol_avaluo_aviso(textos_de_bien(con, k)))
+        props[k] = {"bien_clave": k, "causa_clave": b["causa_clave"], "direccion": _direccion(b), "tribunal": b["tribunal"], "rol": b["rol"], "anio": b["anio"],
+                    "minimo_monto": b["minimo_monto"], "minimo_moneda": b["minimo_moneda"], "minimo_costas_clp": int(b["minimo_costas_clp"]) if b["minimo_costas_clp"] else None,
+                    "comuna": b["comuna"] or (f.get("comuna") or "").strip() or None, "rol_avaluo": rol["rol"] if rol else None,
+                    "inciti_clp": int(float(clp)) if clp else None}
+    if not sets:
+        return {"nuevas": 0, "error": None}
+    # Primero nacen las que no existen, fuera de Mis propiedades. Después se ponen al día los datos del aviso, sin tocar lo de Diego.
+    codigo, texto = pedir_fn(_rest(conf, "?on_conflict=bien_clave"), conf["clave"], "POST", [{**p, "activa": False, "origen": "robot"} for p in props.values()],
+                             {"Prefer": "resolution=ignore-duplicates,return=minimal"})
+    _revisar(codigo, texto, "agregar las propiedades de la semana")
+    lotes = {}                 # lo que esta vez vino vacío no borra lo que ya se sabía. Supabase exige las mismas columnas en cada lote
+    for p in props.values():
+        p = {k: v for k, v in p.items() if v is not None}
+        lotes.setdefault(tuple(sorted(p)), []).append(p)
+    for lote in lotes.values():
+        codigo, texto = pedir_fn(_rest(conf, "?on_conflict=bien_clave"), conf["clave"], "POST", lote, {"Prefer": "resolution=merge-duplicates,return=minimal"})
+        _revisar(codigo, texto, "los datos de las propiedades de la semana")
+    codigo, texto = pedir_fn(_api(conf, "venta_semanas?on_conflict=bien_clave,semana"), conf["clave"], "POST", sets, {"Prefer": "resolution=ignore-duplicates,return=minimal"})
+    _revisar(codigo, texto, "armar la semana")
+    return {"nuevas": len(sets), "error": None}
+
+
+def guardar_uf(conf, uf, pedir_fn=None) -> None:
+    """La UF del día para las tandas automáticas, que comparan la puja con el mínimo fuera de la agenda."""
+    if uf and 30_000 < float(uf) < 80_000:
+        (pedir_fn or pedir)(_api(conf, "venta_parametros?on_conflict=clave"), conf["clave"], "POST", [{"clave": "uf", "valor": float(uf), "actualizado_en": _ahora()}],
+                            {"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def elegir(conf, bien_clave: str, pedir_fn=None) -> dict:
+    """Pasa una propiedad de un set semanal a Mis propiedades, con los datos que ya tiene."""
+    q = "?bien_clave=eq." + urllib.parse.quote(bien_clave, safe="")
+    codigo, texto = (pedir_fn or pedir)(_rest(conf, q), conf["clave"], "PATCH", {"activa": True, "origen": "diego", "actualizado_en": _ahora()}, {"Prefer": "return=representation"})
+    _revisar(codigo, texto, "agregar a Mis propiedades")
+    if not json.loads(texto or "[]"):
+        raise ErrorVenta("Esa propiedad no está en ninguna semana.")
     return {}
 
 

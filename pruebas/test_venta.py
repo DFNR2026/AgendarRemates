@@ -32,6 +32,7 @@ class SupabaseDeMentira:
     def __init__(self, csv_tasaciones="", falla_tasaciones=False):
         self.filas, self.csv, self.falla = {}, csv_tasaciones, falla_tasaciones
         self.pedidos, self.n = [], 0
+        self.principal, self.sem, self.param = None, [], {}        # sets semanales (1 de Enero de 2027)
 
     def __call__(self, url, clave, metodo="GET", cuerpo=None, cabeceras=None):
         self.pedidos.append((metodo, url, clave))
@@ -39,15 +40,36 @@ class SupabaseDeMentira:
         q = urllib.parse.parse_qs(u.query)
         if "/storage/v1/object/authenticated/mercurio/estado/tasaciones.csv" in u.path:
             return (500, "caído") if self.falla else (200, self.csv)
+        if "/authenticated/mercurio/estado/principal.csv" in u.path:
+            return (200, self.principal) if self.principal is not None else (400, "no está")
+        if u.path.endswith("/rest/v1/v_venta_semanas"):
+            n = {}
+            for s in self.sem: n[s["semana"]] = n.get(s["semana"], 0) + 1
+            return 200, json.dumps([{"semana": k, "n": v} for k, v in sorted(n.items(), reverse=True)])
+        if u.path.endswith("/rest/v1/venta_parametros"):
+            self.param[cuerpo[0]["clave"]] = cuerpo[0]["valor"]; return 201, ""
+        if u.path.endswith("/rest/v1/venta_semanas"):
+            if metodo == "POST":
+                for s in cuerpo:
+                    assert s["bien_clave"] in self.filas, "la propiedad tiene que existir antes"
+                    if not any(x["bien_clave"] == s["bien_clave"] and x["semana"] == s["semana"] for x in self.sem): self.sem.append(dict(s))
+                return 201, ""
+            if "semana" in q:
+                return 200, json.dumps([{"llamado": s["llamado"], "venta_propiedades": self.filas[s["bien_clave"]]} for s in self.sem if "eq." + s["semana"] == q["semana"][0]])
+            en = q["bien_clave"][0]
+            return 200, json.dumps([s for s in self.sem if '"' + s["bien_clave"] + '"' in en])
         if not u.path.endswith("/rest/v1/venta_propiedades"):
             return 404, "no existe"
         if metodo == "GET":
             act = (q.get("activa") or [None])[0]
-            filas = [f for f in self.filas.values() if act is None or bool(f["activa"]) == (act == "eq.true")]
+            filas = [f for f in self.filas.values() if (act is None or bool(f["activa"]) == (act == "eq.true"))
+                     and ("origen" not in q or "eq." + f.get("origen", "diego") == q["origen"][0])]
             return 200, json.dumps(sorted(filas, key=lambda f: f["id"]))
         if metodo == "POST":                         # upsert por bien_clave, solo pisa lo que se manda
             for nueva in cuerpo:
                 f = self.filas.get(nueva["bien_clave"])
+                if f is not None and "ignore-duplicates" in (cabeceras or {}).get("Prefer", ""):
+                    continue
                 if f is None:
                     self.n += 1
                     f = {"id": self.n, **{k: None for k in V.FOTO + V.EDITABLES}, "costo_tramitacion": 500_000, "costo_remodelacion": 1_000_000, "activa": True}
@@ -82,7 +104,7 @@ revisar("puja sugerida es venta menos margen menos costos sin la puja", c["puja_
 revisar("promedio solo con Inciti", V.calcular({}, 61_300_000)["promedio_tasaciones"] == 61_300_000)
 revisar("promedio solo con Propiteq", V.calcular({"tasacion_propiteq": 47_500_000})["promedio_tasaciones"] == 47_500_000)
 revisar("promedio sin tasaciones queda vacío", V.calcular({})["promedio_tasaciones"] is None and V.calcular({})["n_tasaciones"] == 0)
-revisar("% de retorno sin costos no divide por cero", V.calcular({"precio_venta": 50_000_000})["retorno_pct"] is None)
+revisar("% de retorno sin costos no divide por cero", V.calcular({"precio_venta": 50_000_000, "margen_objetivo": 50_000_000})["retorno_pct"] is None)
 revisar("sin precio de venta no hay delta ni puja sugerida",
         V.calcular({"margen_objetivo": 5})["delta"] is None and V.calcular({"margen_objetivo": 5})["puja_sugerida"] is None)
 
@@ -255,7 +277,7 @@ revisar("página. llevan cajita justo las columnas que escribe Diego", {c[0] for
 g = re.search(r"const GRUPOS_V=\[(.*?)\];", html)
 revisar("página. los grupos de colores suman las 17 columnas", bool(g) and sum(int(x) for x in re.findall(r"',(\d+),'#", g.group(1))) == 17)
 revisar("página. la dirección va primero, con el tribunal y el rol en líneas separadas",
-        """<div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div></td>""" in html
+        """<div class="d1">${E(f.direccion||'Sin dirección')}${botonCopiarV(f.direccion)}</div><div class="d2"><span>${E(f.tribunal||'Sin tribunal')}</span><span class="rolv">${E(f.rol_txt)}</span></div>${vecesV(f)}${pieSemV(f)}</td>""" in html
         and ".tv .d2{display:inline-flex;flex-direction:column;gap:2px}" in html)
 revisar("página. resumen arriba con propiedades, costos máximos y delta", "<small>Propiedades</small>" in html and "<small>Costos máximos sumados</small>" in html
         and "<small>Delta esperable sumado" in html)
@@ -383,8 +405,17 @@ c9b = V.calcular({"precio_venta": 60_000_000, "margen_objetivo": 10_000_000, "co
 revisar("con puja máxima escrita manda la máxima", c9b["puja_usada"] == 40_000_000 and c9b["puja_fuente"] == "maxima" and c9b["delta"] == 19_500_000)
 c9c = V.calcular({"precio_venta": 60_000_000, "margen_objetivo": 70_000_000, "costo_tramitacion": 500_000})
 revisar("si el margen no deja puja no inventa delta ni %", c9c["puja_usada"] is None and c9c["delta"] is None and c9c["retorno_pct"] is None)
+# 1 de Enero de 2027 (Diego). Margen vacío son 20 millones y precio vacío es el promedio de tasaciones menos 15 millones.
 c9d = V.calcular({"precio_venta": 60_000_000, "costo_tramitacion": 500_000})
-revisar("sin puja ni margen no hay delta ni % (nada de 10.807%)", c9d["delta"] is None and c9d["retorno_pct"] is None)
+revisar("por defecto. margen vacío son 20 millones", c9d["margen_auto"] and c9d["puja_sugerida"] == 39_500_000 and c9d["delta"] == 20_000_000, c9d)
+c9e = V.calcular({"tasacion_propiteq": 99_000_000, "costo_tramitacion": 500_000, "costo_remodelacion": 1_000_000}, 112_580_603)
+revisar("por defecto. precio de venta es el promedio menos 15 millones", c9e["venta_auto"] and c9e["venta_usada"] == 90_790_302 and c9e["puja_sugerida"] == 69_290_302, c9e)
+c9f = V.calcular({"tasacion_propiteq": 12_000_000})
+revisar("por defecto. una tasación menor que 15 millones no inventa un precio", c9f["venta_usada"] is None and c9f["delta"] is None)
+_au = {"auto": {"deuda_agua": {"valor": 100_000}, "tasacion_propiteq": {"valor": 80_000_000}}}
+revisar("automático. se usa si Diego no escribió nada", V.calcular(_au)["costos_sin_puja"] == 100_000 and V.calcular(_au)["promedio_tasaciones"] == 80_000_000)
+revisar("automático. lo que escribe Diego manda, también un cero", V.calcular({**_au, "deuda_agua": 0, "tasacion_propiteq": 90_000_000})["costos_sin_puja"] == 0
+        and V.calcular({**_au, "tasacion_propiteq": 90_000_000})["promedio_tasaciones"] == 90_000_000)
 
 # 8. La página calcula al instante con calcV(). Debe dar exactamente lo mismo que calcular() en miles de filas al azar.
 nodo = shutil.which("node")
@@ -399,7 +430,7 @@ else:
     for _ in range(3000):
         fila = {k: monto() for k in V.COSTOS}
         fila.update(puja_maxima=monto(0.5), precio_venta=monto(0.2, 400_000_000), margen_objetivo=monto(0.4, 100_000_000),
-                    tasacion_propiteq=monto(0.5, 300_000_000))
+                    tasacion_propiteq=monto(0.5, 300_000_000), auto={k: {"valor": monto(0.3, 90_000_000)} for k in V.DEUDAS + ["tasacion_propiteq"] if azar.random() < 0.4})
         casos.append({"fila": fila, "inciti": monto(0.4, 300_000_000)})
     prog = js + "\nconst C=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify({calc:C.casos.map(c=>calcV(Object.assign({},c.fila,{inciti:c.inciti==null?null:{clp:c.inciti}}))),num:C.textos.map(numV)}));"
     textos = ["$1.234.567", "1234567", "", " 500.000 ", "$0", "20.000.000"]
@@ -418,7 +449,7 @@ revisar("página. el formato $ y puntos se pone mientras se escribe", "if(t.data
 revisar("página. al editar se recalcula y se dibuja antes de esperar a Supabase",
         pv.index("Object.assign(f,calcV(f))") < pv.index("pintarV(x,sig)") < pv.index("await api('/api/venta/editar'"))
 revisar("página. remodelación y tramitaciones con su valor base", "const POR_DEFECTO_V={costo_tramitacion:500000,costo_remodelacion:1000000};" in html)
-revisar("página. más ancho para el mínimo y la Tasación Inciti", "const ANCHO_V={minimo:'8%',inciti:'9%'" in html)
+revisar("página. más ancho para el mínimo, la Tasación Inciti y los montos grandes", "const ANCHO_V={minimo:'8%',inciti:'7%'" in html and "precio_venta:'5.6%'" in html)
 revisar("página. la comuna va bajo el rol", "function comunaV(f){return f.comuna?`<span class=\"extra-v gris\">Comuna ${E(f.comuna)}</span>`:'';}" in html
         and "comunaV(f)" in html[html.index("function extraV("):html.index("function celdaV(")])
 revisar("página. aviso de que la página de aseo de San Bernardo no sirve", "'san bernardo':'Ojo, la página de aseo de San Bernardo no sirve" in html
@@ -456,7 +487,7 @@ revisar("página. buscador de N° de cliente junto a cada enlace de Enel", "cons
 revisar("página. Servipag bajo Deudas de la propiedad", "const SERVIPAG='https://portal.servipag.com/';" in html
         and "t==='Deudas de la propiedad'?`<a class=\"g-link\" href=\"${SERVIPAG}\"" in html)
 cv2 = html[html.index("function cargarVenta("):html.index("VENTA_P=p;return p;}")]
-revisar("página. la tabla de venta se pide al abrir la agenda", "\ncargarVenta(true);" in html)
+revisar("página. la tabla de venta se pide al abrir la agenda", "\ncargarVenta(true).then(cargarSemanas);" in html)
 revisar("página. al entrar a Ventas se muestra lo que ya se trajo y se recarga por detrás",
         "if(VENTA.filas){cargarVenta(true).then(" in html and "else{await cargarVenta(true);renderCentro();}" in html)
 revisar("página. solo vale la última recarga y no pisa un cambio que se está guardando", "n===VENTA.seq&&!VENTA.pend" in cv2 and "if(fondo&&VENTA_P)return VENTA_P;" in cv2
@@ -480,6 +511,73 @@ if nodo:
                          input=json.dumps(list(DIRS)), capture_output=True, text=True, timeout=30)
     r_d = json.loads(sal.stdout) if sal.returncode == 0 else None
     revisar("página. copia solo calle y número (sin calle, avenida, pasaje ni departamento)", r_d == list(DIRS.values()), r_d or sal.stderr[:200])
+
+# 16. Sets semanales (Diego, 1 de Enero de 2027).
+revisar("semana. el nombre lleva el año, el mes de su lunes y el número", V.nombre_semana("2027-01-04") == "Año 2027 - Enero - Semana 1 (lunes 4 al domingo 10 de Enero)"
+        and V.nombre_semana("2026-12-28") == "Año 2026 - Diciembre - Semana 4 (lunes 28 de Diciembre al domingo 3 de Enero)")
+revisar("semana. el domingo pertenece al lunes anterior", V.lunes("2027-01-10") == "2027-01-04" and V.lunes("2027-01-04") == "2027-01-04")
+con6 = crear(Path(tmp.name) / "venta6.db")
+for _f in ("2026-10-13", "2026-10-14"): cargar_edicion(con6, _f, "x", RAIZ / "banco_pruebas" / _f)
+_dos = [r for r in con6.execute("SELECT DISTINCT c.clave, c.tribunal, c.rol, c.anio FROM causas c JOIN bienes b ON b.causa_id=c.id JOIN remates r ON r.bien_id=b.id JOIN avisos a ON a.id=r.aviso_id "
+                                "JOIN ediciones e ON e.id=a.edicion_id WHERE e.fecha='2026-10-14' AND c.clave IN (SELECT c2.clave FROM causas c2 JOIN bienes b2 ON b2.causa_id=c2.id "
+                                "JOIN remates r2 ON r2.bien_id=b2.id JOIN avisos a2 ON a2.id=r2.aviso_id JOIN ediciones e2 ON e2.id=a2.edicion_id WHERE e2.fecha='2026-10-13') ORDER BY c.clave")]
+_rep, _uno = _dos[0], causa_clave
+_t = lambda k: con6.execute("SELECT rol||'-'||anio||'|'||tribunal FROM causas WHERE clave=?", (k,)).fetchone()[0]
+CAB = "edicion,causa,direccion,comuna,rol_avaluo,valor_clp,texto,n_propiedades\n"
+sb6 = SupabaseDeMentira(); sb6.principal = CAB + f"2026-10-13,{_t(_rep[0])},x,Maipú,1-2,90000000,,1\n2026-10-14,{_t(_rep[0])},x,Maipú,1-2,90000000,,1\n2026-10-15,{_t(_uno)},x,,,,,1\n"
+r6 = V.importar_semanas(CONF, con6, "2026-10-15", sb6)
+_k6 = [s["bien_clave"] for s in sb6.sem]
+revisar("semana. un aviso repetido entra una sola vez, y una edición que la agenda no tiene espera", r6["error"] is None and len(_k6) == len(set(_k6)) and all(s["edicion"] == "2026-10-13" for s in sb6.sem)
+        and all(k.startswith(_rep[0]) for k in _k6) and r6["nuevas"] == len(_k6) > 0, (r6, sb6.sem))
+revisar("semana. la propiedad nace fuera de Mis propiedades y del historial", V.listar(CONF, con6, sb6)["filas"] == [] and V.historial(CONF, con6, sb6)["filas"] == [])
+revisar("semana. importar de nuevo no agrega nada", V.importar_semanas(CONF, con6, "2026-10-15", sb6)["nuevas"] == 0)
+_s6 = V.semanas(CONF, sb6); _l6 = V.listar_semana(CONF, con6, _s6[0]["semana"], sb6)["filas"]
+revisar("semana. el menú y la tabla traen el set con sus cálculos", _s6[0]["semana"] == "2026-10-12" and len(_l6) == _s6[0]["n"] and "puja_sugerida" in _l6[0] and _l6[0]["veces"] == 1)
+revisar("semana. sin el archivo de tasaciones se usa la que quedó guardada en la fila", _l6[0]["promedio_tasaciones"] == 90_000_000 and _l6[0]["venta_usada"] == 75_000_000, _l6[0]["promedio_tasaciones"])
+V.editar(CONF, _k6[0], "deuda_agua", "5000", sb6); V.elegir(CONF, _k6[0], sb6)
+revisar("semana. pasar a Mis propiedades conserva lo escrito y sigue en su semana", V.listar(CONF, con6, sb6)["filas"][0]["deuda_agua"] == 5000 and len(V.listar_semana(CONF, con6, "2026-10-12", sb6)["filas"]) == len(_l6))
+# Nuevo llamado. Se simula que el 14 de Octubre la base detectó que el remate anterior ya había pasado.
+_b6 = con6.execute("SELECT b.id, MIN(r.id), MAX(r.id) FROM bienes b JOIN remates r ON r.bien_id=b.id WHERE b.clave=? GROUP BY b.id", (_k6[0],)).fetchone()
+con6.execute("INSERT INTO cambios(bien_id, remate_anterior, remate_nuevo, campo, detectado_en) VALUES (?,?,?,'nuevo_llamado','x')", _b6); con6.commit()
+sb6.sem[0].update(edicion="2026-10-06", semana="2026-10-05", fecha_remate=None)
+r7 = V.importar_semanas(CONF, con6, "2026-10-15", sb6)
+_m = [s for s in sb6.sem if s["bien_clave"] == _k6[0]]
+revisar("semana. un nuevo llamado vuelve a aparecer en su semana y cuenta las veces", r7["nuevas"] == 1 and [(s["semana"], s["llamado"]) for s in _m] == [("2026-10-05", 1), ("2026-10-12", 2)]
+        and V.veces_rematada(con6, _k6[0]) == 2, (r7, _m))
+revisar("semana. volver a importar no pisa lo que escribió Diego", sb6.filas[_k6[0]]["deuda_agua"] == 5000 and sb6.filas[_k6[0]]["activa"] is True)
+# La nube no tiene la historia. Con las fechas de remate decide lo mismo.
+revisar("semana. sin la historia de la base, el remate anterior vencido basta", V._es_otro_llamado(con6, "no existe", "2026-10-01", "2026-10-13", "2026-10-09", "2026-11-03"))
+revisar("semana. si el remate anterior aún no pasa, es el mismo aviso repetido", not V._es_otro_llamado(con6, _k6[0], "2026-10-06", "2026-10-13", "2026-10-20", "2026-10-20"))
+import os
+import servidor.diario as SD
+_log = []; SD_log, SD.log = SD.log, _log.append
+_antes = {k: os.environ.pop(k, None) for k in ("SUPABASE_URL", "SUPABASE_KEY", "MERCURIO_SUPABASE_URL", "MERCURIO_SUPABASE_KEY")}
+SD.armar_semana(con6, "2026-10-14")
+revisar("nube. sin el secreto se salta el set y la corrida sigue", "Sin MERCURIO_SUPABASE_KEY" in _log[-1], _log)
+os.environ.update(SUPABASE_URL="https://a", SUPABASE_KEY="k", MERCURIO_SUPABASE_URL="https://b", MERCURIO_SUPABASE_KEY="k")
+_pedir, V.pedir = V.pedir, lambda *a, **k: (_ for _ in ()).throw(RuntimeError("caída"))
+SD.armar_semana(con6, "2026-10-14"); revisar("nube. si Supabase falla la corrida sigue", "La corrida sigue" in _log[-1], _log)
+sb7 = SupabaseDeMentira(); sb7.principal = sb6.principal; V.pedir = sb7
+SD.armar_semana(con6, "2026-10-15"); revisar("nube. arma el set con la edición del día", len(sb7.sem) > 0 and "nuevas" in _log[-1], _log)
+V.pedir = _pedir; SD.log = SD_log
+for _k, _v in _antes.items():
+    os.environ.pop(_k, None)
+    if _v is not None: os.environ[_k] = _v
+sb6.principal = None
+revisar("semana. sin el archivo del Mercurio avisa y no se cae", "Todavía no se puede leer" in V.importar_semanas(CONF, con6, "2026-10-15", sb6)["error"])
+V.guardar_uf(CONF, 41_700.5, sb6); V.guardar_uf(CONF, 12, sb6)
+revisar("semana. la UF se guarda solo si es razonable", sb6.param == {"uf": 41_700.5})
+con6.close()
+if nodo:
+    _js = html[html.index("function grupoV("):html.index("function cabeceraHTML(")]
+    _p = "const VENTA={sem:'2027-01-04'};const minimoPesosV=f=>f.min;" + _js + "console.log(JSON.stringify(ordenarV(JSON.parse(require('fs').readFileSync(0,'utf8'))).map(f=>f.n)));"
+    _f = [{"n": "no da, cerca", "promedio_tasaciones": 1, "puja_usada": 50, "min": 55, "retorno_pct": 60}, {"n": "da 20", "promedio_tasaciones": 1, "puja_usada": 80, "min": 60, "retorno_pct": 20},
+          {"n": "sin tasación", "promedio_tasaciones": None, "precio_venta": None, "puja_usada": None, "min": 10}, {"n": "da 30", "promedio_tasaciones": 1, "puja_usada": 61, "min": 60, "retorno_pct": 30},
+          {"n": "no da, lejos", "promedio_tasaciones": 1, "puja_usada": 10, "min": 55, "retorno_pct": 90}]
+    _o = subprocess.run([nodo, "-e", _p], input=json.dumps(_f), capture_output=True, text=True, timeout=30)
+    revisar("página. orden del set. primero las que dan el margen por % de retorno, después las que no y al final sin tasación",
+            _o.returncode == 0 and json.loads(_o.stdout) == ["da 30", "da 20", "no da, cerca", "no da, lejos", "sin tasación"], _o.stdout + _o.stderr[:200])
+revisar("página. el mandamiento avisa y no descarta", "mandamiento" not in html[html.index("function grupoV("):html.index("function cabeceraHTML(")] and "Supera tu puja. Ojo si el banco puja" in html)
 
 revisar("la prueba nunca salió a internet", SALIDAS == [], SALIDAS)
 print("\nRESULTADO.", "TODO OK" if not FALLAS else f"{len(FALLAS)} fallas")

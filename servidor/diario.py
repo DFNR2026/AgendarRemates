@@ -117,6 +117,22 @@ def leer_diario(fecha: str) -> int:
     return subprocess.run([sys.executable, "-m", "motor.lector_mercurio", "--fecha", fecha], cwd=RAIZ).returncode
 
 
+def armar_semana(con, fecha: str) -> None:
+    """Suma al set semanal de Ventas las causas que hoy pasaron los filtros del Mercurio (1 de Enero de 2027, Diego). Sin el secreto
+    MERCURIO_SUPABASE_KEY no hace nada, y entonces el set se arma cuando Diego abre la agenda. Nunca detiene la corrida."""
+    try:
+        conf = {"url": os.environ.get("SUPABASE_URL", "").strip(), "clave": os.environ.get("SUPABASE_KEY", "").strip(),
+                "merc_url": os.environ.get("MERCURIO_SUPABASE_URL", "").strip(), "merc_clave": os.environ.get("MERCURIO_SUPABASE_KEY", "").strip()}
+        if not all(conf.values()):
+            log("Sin MERCURIO_SUPABASE_KEY. El set semanal de Ventas se arma al abrir la agenda.")
+            return
+        from interfaz import venta
+        r = venta.importar_semanas(conf, con, fecha)
+        log(f"Set semanal de Ventas. Propiedades nuevas {r['nuevas']}. {r['error'] or ''}")
+    except Exception as e:
+        log(f"No se pudo armar el set semanal ({type(e).__name__}). La corrida sigue.")
+
+
 def cargar_con_haiku(fecha: str) -> dict:
     """Carga la edición en una base de paso solo para que Haiku lea lo que falta. La base se bota."""
     from db.crear_base import crear
@@ -128,6 +144,8 @@ def cargar_con_haiku(fecha: str) -> dict:
     try:
         con = crear(tmp)
         res = cargar_edicion(con, fecha, datetime.now().isoformat(timespec="seconds"), cliente=cliente, usar_ia=True)
+        if os.environ.get("MODO", "real") == "real":
+            armar_semana(con, fecha)
         con.close()
         return res
     finally:
