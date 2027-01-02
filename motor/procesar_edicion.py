@@ -300,6 +300,8 @@ def retomar_vale_vista(con, fecha: str, cliente=None) -> dict:
 A_MEDIAS = "Posible edición a medias."          # 22 de Diciembre (auditoría). Comienzo de las alarmas de páginas que pueden faltar
 SIN_REMATES = ("Sin remates. El lector no encontró la sección 1616 Remates de propiedades en esta edición. "
                "Revisa en el diario que de verdad no traiga remates.")
+# 1 de Enero de 2027. Esa edición no trae clasificados. Este texto no enciende la franja ámbar.
+DIARIO_SIN_REMATES = "Ese día el diario no publicó remates de propiedades. Se confirmó leyendo la edición completa otra vez, en un día posterior."
 DIR_ALARMA = "Dirección. "      # comienzo de la línea de alarma de la edición (la busca retomar_direccion)
 
 
@@ -450,6 +452,16 @@ def unir_rollos(cortados: list) -> tuple:
     return avisos, alertas, resumen
 
 
+def sin_remates_confirmado(nav: dict, fecha: str) -> bool:
+    """1 de Enero de 2027. True solo si la edición de verdad no trae remates. El mismo día puede estar publicada a medias (17 de Diciembre),
+    así que exige una lectura hecha en un día posterior, todas las páginas leídas y ninguna huella de la sección."""
+    d = fecha.replace("-", "/")
+    del_dia = [int(str(v).split("n=")[-1]) for v in (nav.get("cuerpos") or {}).values() if str(v).startswith(d)]
+    return (not nav.get("rollos") and str(nav.get("leida_en") or "")[:10] > fecha and bool(del_dia)
+            and nav.get("paginas_leidas") == sum(del_dia) and nav.get("pistas_remates") == []
+            and not any("No se pudo leer" in a or "no existe en la edición" in a for a in nav.get("alarmas") or []))
+
+
 def desde_captura(fecha: str, carpeta: Path | None = None):
     """Arma edición, páginas, avisos y alertas de la unión desde capturas\\FECHA (navegacion.json del lector).
     Con varios rollos (B y G los viernes) se cortan por separado y se unen sin duplicar (unir_rollos)."""
@@ -459,9 +471,10 @@ def desde_captura(fecha: str, carpeta: Path | None = None):
         # 18 de Octubre (aprobado por Diego). Antes no se guardaba nada y ese día se veía igual que un día sin correr el
         # programa. Ahora queda anotada con alarma, porque en las 36 ediciones revisadas el 14 de Octubre todas traían
         # remates, y una edición sin la sección puede ser una lectura fallida que Diego debe revisar en el diario.
-        alarmas = list(nav.get("alarmas") or []) + [SIN_REMATES]
+        confirmado = sin_remates_confirmado(nav, fecha)
+        alarmas = [DIARIO_SIN_REMATES] if confirmado else list(nav.get("alarmas") or []) + [SIN_REMATES]
         cuerpos = " ".join(f"{c}{v.split('n=')[-1]}" for c, v in sorted((nav.get("cuerpos") or {}).items()))
-        edicion = {"fecha": fecha, "leida_en": nav["leida_en"], "estado": "con_alarmas", "cuerpos_revisados": cuerpos or None,
+        edicion = {"fecha": fecha, "leida_en": nav["leida_en"], "estado": "ok" if confirmado else "con_alarmas", "cuerpos_revisados": cuerpos or None,
                    "roles_en_texto": 0, "alarmas": "\n".join(alarmas), "_roles": set()}
         return edicion, [], [], {}
     por_nombre = {p["pagina"]: p for p in nav["paginas_con_remates"]}

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO AGENDAR_REMATES (documento vivo)
 
-Actualizado el 28 de Diciembre de 2026, con el arreglo de la edición del 27 que no se leyó (BITACORA_2026-12-28.md). La auditoría integral se cerró el 23 (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
+Actualizado el 1 de Enero de 2027, con el arreglo de la edición del 1 de Enero que no se leyó (BITACORA_2027-01-01.md). La auditoría integral se cerró el 23 (BITACORA_2026-12-23.md). La agenda está en uso diario desde el 21 de Octubre y la nube lee sola todos los días. Aquí va solo lo vigente y lo pendiente. Lo terminado está en las bitácoras. El registro largo que tenía este archivo hasta el 22 de Diciembre quedó completo y sin cambios en historico\ESTADO_PROYECTO_hasta_2026-12-22.md, y no hace falta leerlo para trabajar.
 
 ## Qué es
 
@@ -14,21 +14,21 @@ Programa visual para que Diego agende los remates judiciales de propiedades a lo
 ✅ Motor de lectura, base de datos, agenda, lector diario en la nube, requisitos para participar, imprimir vale vista, historial y Ventas
 ✅ Auditoría integral del 22 y 23 de Diciembre, arreglos de código hechos y probados
 ✅ Arreglos llevados a los avisos ya cargados en la base real el 23 de Diciembre, con la aprobación de Diego
-🔄 Edición del domingo 27 de Diciembre. La nube se cayó al cargarla. Arreglo hecho y subido el 28, falta ver que la corrida de las 8:35 del 29 la recupere
+🔄 Edición del viernes 1 de Enero. Una ventana del diario tapó el botón para entrar. Arreglo hecho, falta el push de Diego y ver la lectura real
 ✅ Aviso de "posible misma propiedad" en la ficha y todas las decisiones pendientes respondidas (28 de Diciembre)
 ⬜ Lo de la lista Pendientes, nada urgente
 
 ## Al abrir un chat nuevo
 
 1. Si se va a escribir algo, pedir a Diego el permiso para borrar archivos en D:\Agendar_Remates (git y SQLite borran sus archivos de bloqueo, y el permiso vence seguido). Mirar git status y git log.
-2. Correr todas las pruebas antes de tocar el código, en una copia fuera de la carpeta (ver Cómo se corre). Deben terminar todas en TODO OK.
+2. Correr todas las pruebas antes de tocar el código, en una copia fuera de la carpeta (ver Cómo se corre). Deben terminar todas en TODO OK. test_ventana_tapa y test_carga_lenta necesitan playwright con Chromium, que no está en el shell del PC de Claude.
 3. Leer la última bitácora y la lista Pendientes.
 
 ## Pendientes
 
 Ninguna decisión pendiente de Diego al 28 de Diciembre.
 
-Por comprobar. Que el domingo 27 de Diciembre se haya recuperado en la corrida de las 8:35 del 29. Está bien si la agenda muestra esa edición (tabla ediciones de agendar_remates.db, después de que Diego la abra) o si en Supabase existe marcas/2026-12-27.json con estado listo. El arreglo está en el commit 6f85baf y en la bitácora del 28. Si volvió a fallar, la marca fallida trae el error y la captura quedó guardada para revisarla. Se reintenta sola hasta 7 días atrás, es decir hasta el 3 de Enero. Cuando esté comprobado, borrar este párrafo y la línea 🔄 de Dónde estamos.
+Por comprobar. Que la nube vuelva a leer. Necesita el push de Diego. Está bien si en Supabase la marca del 2 de Enero queda en listo y, después de la corrida de las 8:35 del 2, marcas/2027-01-01.json queda en listo con sin_remates_confirmado (ese día el diario no trajo remates). Si se lee el mismo 1 de Enero, la marca queda en sin_remates y la agenda muestra la franja ámbar hasta la corrida de las 8:35 del 2. Causa y arreglo en la bitácora del 1 de Enero. Cuando esté comprobado, borrar este párrafo y la línea 🔄 de Dónde estamos.
 
 Sugerido a Diego el 23 de Diciembre, opcional y sin respuesta. Renovar la contraseña del Mercurio (va en config.py y en los secretos de GitHub) y borrar la llave remates-push de GitHub si ya no se usa.
 
@@ -52,7 +52,7 @@ Hallazgos de la auditoría del 30 de Octubre (historico\reportes\REPORTE_AUDITOR
 ## Si un día no llega la edición
 
 1. La nube corre entre las 6:25 y las 8:40. La despierta cron-job.org, con la llave "cron-job Agendar" de GitHub que no tiene fecha de vencimiento (visto por Diego el 23 de Diciembre), y de respaldo el horario de GitHub (.github\workflows\diario.yml). Mirar primero Actions en GitHub.
-2. Cada edición deja una marca en Supabase, bucket agendar, marcas/AAAA-MM-DD.json. Los estados "fallida" y "sin_remates" se reintentan solos, hasta 7 días atrás y 2 ediciones atrasadas por corrida (servidor\diario.py).
+2. Cada edición deja una marca en Supabase, bucket agendar, marcas/AAAA-MM-DD.json. Un día en que el diario no publicó remates queda en "listo" con sin_remates_confirmado, pero solo si se leyó completo en un día posterior. Los estados "fallida" y "sin_remates" se reintentan solos, hasta 7 días atrás y 2 ediciones atrasadas por corrida (servidor\diario.py).
 3. El PC baja al abrir la agenda lo que falte de los últimos 30 días (interfaz\nube.py). Con el botón Actualizar ahora se repite.
 4. Si falta un día, en GitHub, Actions, Lectura diaria de remates, Run workflow con modo real y la fecha AAAA-MM-DD. Después Actualizar ahora en la agenda. No hay una forma de cargar en la base real una edición leída a mano en el PC, y solo haría falta si fallan GitHub o Supabase.
 

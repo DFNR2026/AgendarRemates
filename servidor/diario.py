@@ -16,7 +16,7 @@ Pasos.
 Estados de la marca. listo, incompleta (Haiku o páginas pendientes en el último intento), sin_remates (el diario se leyó
 y no trae la sección) y fallida (en el último intento no se pudo leer la edición). Solo se escribe una marca al terminar
 bien o en el último intento. Si hay marca no se vuelve a intentar, salvo que sea fallida (F2-05, 30 de Octubre) o sin_remates
-(22 de Diciembre).
+(22 de Diciembre). Una edición sin remates que se vuelve a leer completa un día después queda listo con sin_remates_confirmado (1 de Enero de 2027).
 7. En el último intento, después de la edición de hoy, revisa los 7 días anteriores y lee hasta 2 sin marca o con marca
    fallida (F2-05). Así un día que la nube no leyó no se pierde para siempre.
 
@@ -69,7 +69,7 @@ def zip_carpeta(carpeta: Path, destino: Path, base: Path) -> None:
 
 def revisar_captura(fecha: str) -> dict:
     """Mira capturas/FECHA/navegacion.json. Devuelve {problema, sin_remates, paginas, alarmas}."""
-    from motor.procesar_edicion import desde_captura, A_MEDIAS
+    from motor.procesar_edicion import desde_captura, sin_remates_confirmado, A_MEDIAS
     from motor.sincronizacion import PAGINA_NO_EXISTE
     nav_p = CAPTURAS / fecha / "navegacion.json"
     if not nav_p.exists():
@@ -86,7 +86,7 @@ def revisar_captura(fecha: str) -> dict:
                 "paginas": 0, "alarmas": alarmas}
     if paginas == 0:
         return {"problema": "Se leyó el diario pero no apareció la sección 1616 Remates de propiedades.",
-                "sin_remates": True, "paginas": 0, "alarmas": alarmas}
+                "sin_remates": True, "confirmado": sin_remates_confirmado(nav, fecha), "paginas": 0, "alarmas": alarmas}
     if fallas:
         return {"problema": f"No se pudieron leer {len(fallas)} páginas del diario.", "sin_remates": False,
                 "paginas": paginas, "alarmas": alarmas}
@@ -187,7 +187,10 @@ def correr(E, fecha: str, modo: str, final: bool, ahora: datetime, leer=leer_dia
             return 2
         if rev["sin_remates"]:
             subir_captura()
-            poner_marca("sin_remates", rev["problema"], {"paginas": 0})
+            if rev.get("confirmado"):      # 1 de Enero de 2027. Leída completa un día después y sin remates. No hay nada más que reintentar
+                poner_marca("listo", "Ese día el diario no publicó remates de propiedades.", {"paginas": 0, "avisos": 0, "sin_remates_confirmado": True})
+            else:
+                poner_marca("sin_remates", rev["problema"], {"paginas": 0})
         else:
             poner_marca("fallida", rev["problema"])
         return 0

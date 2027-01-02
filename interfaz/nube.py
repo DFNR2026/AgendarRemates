@@ -125,7 +125,7 @@ def _actualizar(ruta_base, hoy, E, raiz, crear, dia_largo, out):
 
 
 def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
-    from motor.procesar_edicion import cargar_edicion, retomar_vale_vista, retomar_direccion, VV_ALARMA, DIR_ALARMA
+    from motor.procesar_edicion import cargar_edicion, retomar_vale_vista, retomar_direccion, VV_ALARMA, DIR_ALARMA, SIN_REMATES
     from motor.republicaciones import registrar_cambios
     h = dt.date.fromisoformat(hoy)
     desde = (h - dt.timedelta(days=DIAS_ATRAS)).isoformat()
@@ -156,7 +156,8 @@ def _actualizar_medido(ruta_base, hoy, E, raiz, crear, dia_largo, out, t):
                 else:
                     cargar.append(f)
             elif f in vacias:
-                if m.get("avisos"):
+                # 1 de Enero de 2027. Si la nube confirmó que ese día no hubo remates se carga otra vez, para apagar la franja ámbar.
+                if m.get("avisos") or (m.get("sin_remates_confirmado") and SIN_REMATES in locales[f]):
                     cargar.append(f)
             elif m.get("estado") == "listo" and any(l.startswith((VV_ALARMA, DIR_ALARMA)) for l in locales[f].splitlines()):
                 retomar.append(f)

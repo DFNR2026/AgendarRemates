@@ -97,6 +97,25 @@ D.correr(S, F, "real", True, AHORA, lector(DEL_DIA, 0), nada)
 revisar("sin remates en el último intento. marca sin_remates y sube la captura",
         (S.marca(f"marcas/{F}.json") or {}).get("estado") == "sin_remates" and f"capturas/{F}.zip" in S.a)
 
+# 1 de Enero de 2027. El diario no trajo clasificados ese día. Releída un día después y completa, queda listo y no se reintenta más.
+def _sin(leida, **k):
+    def leer(fecha):
+        d_ = D.CAPTURAS / fecha; d_.mkdir(parents=True, exist_ok=True)
+        nav = {"leida_en": leida, "cuerpos": {"A": fecha.replace("-", "/") + " n=8"}, "paginas_leidas": 8, "paginas_con_remates": [], "rollos": [],
+               "pistas_remates": [], "alarmas": ["Ninguna página de la edición trae la cornisa 1616"]} | k
+        (d_ / "navegacion.json").write_text(json.dumps(nav), encoding="utf-8")
+        return 0
+    return leer
+def _marca_sin(leer):
+    S_ = Supa(); D.correr(S_, F, "real", True, AHORA, leer, nada)
+    return S_.marca(f"marcas/{F}.json") or {}
+_luego = "2099-01-01T08:36:00"
+_m = _marca_sin(_sin(_luego))
+revisar("sin remates confirmado un día después. marca listo con 0 avisos", _m.get("estado") == "listo" and _m.get("sin_remates_confirmado") is True and _m.get("avisos") == 0, str(_m))
+for _n, _l in (("el mismo día", _sin(F + "T08:36:00")), ("con una página sin leer", _sin(_luego, paginas_leidas=7)),
+               ("con huellas de la sección", _sin(_luego, pistas_remates=["A3"])), ("con una captura vieja sin ese dato", _sin(_luego, pistas_remates=None))):
+    revisar(f"sin remates {_n}. NO se confirma y se reintenta", _marca_sin(_l).get("estado") == "sin_remates", str(_marca_sin(_l)))
+
 # 5. Todo bien
 S = Supa()
 r = D.correr(S, F, "real", False, AHORA, lector(DEL_DIA, 8), carga(nuevas=2))

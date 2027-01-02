@@ -272,6 +272,19 @@ _nav = lambda: (lambda k: (k.execute("SELECT COUNT(*) FROM avisos a JOIN edicion
 revisar("vacía. la edición sin remates queda en la base con 0 avisos", rv1["cargadas"] == ["2026-10-18"] and _nav() == (0, 1), str((rv1, _nav())))
 rv2 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
 revisar("vacía. mientras la nube siga sin avisos no se recarga", rv2["cargadas"] == [] and _nav() == (0, 1), str(rv2))
+# 1 de Enero de 2027. La nube confirma que ese día no hubo remates. La franja ámbar se apaga sola, una sola recarga y sin avisos en rojo.
+from motor.sincronizacion import estado_sincronizacion as _es
+_fr = lambda: (lambda e: (e["franja_negra"], e["franja_ambar"]))(_es(sqlite3.connect(bv), "2026-10-18"))
+revisar("sin remates. antes de confirmar sale la franja ámbar", any("18 de Octubre" in x for x in _fr()[1]), str(_fr()))
+_nc = dict(_nv, leida_en="2026-10-19T08:36:00", alarmas=[], pistas_remates=[], paginas_leidas=sum(int(str(v).split("n=")[-1]) for v in _nv["cuerpos"].values() if str(v).startswith("2026/10/18")))
+_bz = io.BytesIO()
+with zipfile.ZipFile(_bz, "w") as _z:
+    _z.writestr("capturas/2026-10-18/navegacion.json", json.dumps(_nc))
+SV_.a.update({"marcas/2026-10-18.json": b'{"estado": "listo", "avisos": 0, "sin_remates_confirmado": true}', "capturas/2026-10-18.zip": _bz.getvalue()})
+rc1 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
+rc2 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
+revisar("sin remates confirmado. se recarga una vez, sin problemas", rc1["cargadas"] == ["2026-10-18"] and rc1["problemas"] == [] and rc2["cargadas"] == [] and _nav() == (0, 1), str((rc1, rc2)))
+revisar("sin remates confirmado. ninguna franja por ese día", not any("18 de Octubre" in x for x in _fr()[1]) and not any(x.startswith("Falta") and "18 de Octubre" in x for x in _fr()[0]), str(_fr()))
 SV_.a.update({"marcas/2026-10-18.json": b'{"estado": "listo", "avisos": 145}', "capturas/2026-10-18.zip": zip_de(RAIZ / "capturas" / "2026-10-18", RAIZ)})
 rv3 = N.actualizar(bv, "2026-10-18", SV_, raiz=tv, base_real=t8 / "x.db", conf=C8)
 revisar("vacía. cuando la nube ya la leyó se baja la captura nueva y entran sus avisos", rv3["cargadas"] == ["2026-10-18"] and _nav() == (145, 1), str((rv3, _nav())))
